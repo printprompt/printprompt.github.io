@@ -1,0 +1,565 @@
+{
+ "help": [
+  {
+   "title": "Come funziona PrintPrompt?",
+   "icon": "ic_info",
+   "items": [
+    {
+     "n": 1,
+     "t": "Trovi sulla mappa un maker vicino a te: una persona con una stampante 3D che stampa per gli altri."
+    },
+    {
+     "n": 2,
+     "t": "Carichi il file del tuo oggetto (o lo crei con l'AI) e vedi subito una stima di prezzo e tempi."
+    },
+    {
+     "n": 3,
+     "t": "Invii la richiesta: il maker guarda il file e ti propone prezzo e data."
+    },
+    {
+     "n": 4,
+     "t": "Se ti va bene accetti, lui stampa e ti avvisa: passi a ritirare o te lo spedisce."
+    }
+   ]
+  },
+  {
+   "title": "Cos'è un file STL e dove lo trovo?",
+   "icon": "ic_description",
+   "items": [
+    {
+     "p": "È il file con la forma 3D dell'oggetto: il maker lo usa per stamparlo. Finisce con .stl."
+    },
+    {
+     "p": "Se non ce l'hai, puoi scaricarne uno già pronto da un sito di modelli 3D: cerca l'oggetto e scarica il file .stl. Molti sono gratuiti per uso personale; controlla la licenza del modello."
+    },
+    {
+     "p": "Oppure descrivi l'oggetto all'assistente AI: lo disegna per te."
+    }
+   ]
+  },
+  {
+   "title": "Filamento o resina?",
+   "icon": "ic_print",
+   "items": [
+    {
+     "p": "Filamento: la stampante scioglie un filo di plastica e costruisce l'oggetto strato dopo strato. È la scelta giusta per quasi tutto: oggetti robusti, economici, anche grandi."
+    },
+    {
+     "p": "Resina: una luce indurisce una resina liquida. Dettagli finissimi e superfici lisce, ideale per miniature e oggetti piccoli; costa di più ed è più fragile."
+    }
+   ]
+  },
+  {
+   "title": "Quale materiale scelgo?",
+   "icon": "ic_inventory_2",
+   "items": [
+    {
+     "p": "Non sei sicuro? Scrivi a cosa serve l'oggetto nelle note della richiesta: il maker ti consiglia."
+    }
+   ]
+  },
+  {
+   "title": "Come si calcola il prezzo?",
+   "icon": "ic_euro",
+   "items": [
+    {
+     "p": "La stima somma queste voci:"
+    },
+    {
+     "d": "Materiale: i grammi di plastica o resina per il prezzo al grammo del maker."
+    },
+    {
+     "d": "Stampa: le ore di lavoro della stampante per la tariffa oraria del maker."
+    },
+    {
+     "d": "Preparazione: un costo fisso per avviare il lavoro."
+    },
+    {
+     "d": "Servizio PrintPrompt: la percentuale indicata nella stima."
+    },
+    {
+     "d": "Spedizione, se la scegli."
+    },
+    {
+     "p": "È una stima: il prezzo vero te lo propone il maker dopo aver visto il file, e lo accetti tu prima che inizi a stampare."
+    }
+   ]
+  },
+  {
+   "title": "Come si paga?",
+   "icon": "ic_payments",
+   "items": [
+    {
+     "p": "Per ora il pagamento lo concordi direttamente con il maker, in chat: per esempio al ritiro o alla consegna. L'app non chiede mai i dati della tua carta."
+    }
+   ]
+  },
+  {
+   "title": "Come scelgo un maker affidabile?",
+   "icon": "ic_verified",
+   "items": [
+    {
+     "d": "Le recensioni si possono lasciare solo dopo una consegna vera."
+    },
+    {
+     "d": "\"Maker verificato\" vuol dire che abbiamo controllato il suo profilo e le sue stampanti."
+    },
+    {
+     "d": "Nella sua pagina vedi quante stampe ha consegnato e in quanto tempo risponde di solito."
+    },
+    {
+     "d": "Se qualcosa non va, tocca ⋮ e poi \"Segnala\": controlliamo noi."
+    }
+   ]
+  },
+  {
+   "title": "Ho una stampante: come divento maker?",
+   "icon": "ic_storefront",
+   "items": [
+    {
+     "n": 1,
+     "t": "Dal Profilo tocca \"Diventa maker\": scegli il nome, la zona e come consegni."
+    },
+    {
+     "n": 2,
+     "t": "Aggiungi le tue stampanti con una foto vera, i materiali e le tariffe."
+    },
+    {
+     "n": 3,
+     "t": "Compari sulla mappa: quando arriva una richiesta guardi il file e decidi tu se e a che prezzo stamparla."
+    }
+   ]
+  }
+ ],
+ "info": [
+  {
+   "title": "Come funziona",
+   "items": [
+    {
+     "p": "1. Cerca su Esplora i maker vicini a te: persone con una stampante 3D che stampano per gli altri."
+    },
+    {
+     "p": "2. Apri il profilo di un maker per vedere le stampanti, i materiali e una stima di prezzo e tempi."
+    },
+    {
+     "p": "3. Invia la richiesta con il tuo file STL: il maker ti fa un'offerta, tu la confermi e segui la stampa in chat."
+    },
+    {
+     "p": "Non hai il file? Nella scheda Crea descrivi l'oggetto: l'assistente AI lo disegna in 3D e tu ne regoli le misure."
+    },
+    {
+     "p": "Hai una stampante? Dal Profilo puoi diventare maker e decidere tu prezzi e disponibilità."
+    }
+   ]
+  },
+  {
+   "title": "Come calcoliamo le stime",
+   "items": [
+    {
+     "p": "Prezzo = (materiale + tempo di stampa + {0} € di preparazione) + {1}% di servizio + spedizione ({2} € in Italia, se scelta).",
+     "args": "formatNumber(Pricing.SETUP_FEE"
+    },
+    {
+     "p": "Materiale e tempo usano le tariffe del maker e i dati tecnici della stampante. Sono stime indicative: il prezzo finale lo conferma il maker."
+    }
+   ]
+  },
+  {
+   "title": "Informativa privacy",
+   "items": [
+    {
+     "p": "Quali dati raccogliamo:"
+    },
+    {
+     "d": "account: email e password (la password è cifrata e non la vediamo);"
+    },
+    {
+     "d": "prova senza account: se usi l'app senza registrarti creiamo un accesso anonimo, senza nome né email, e lo cancelliamo dopo 30 giorni senza uso;"
+    },
+    {
+     "d": "profilo maker, se lo crei: nome visibile, città, presentazione, modalità di consegna;"
+    },
+    {
+     "d": "posizione del maker: quella esatta resta privata; agli altri mostriamo solo la zona, arrotondata a circa 1 km;"
+    },
+    {
+     "d": "stampanti e foto che carichi, con le tariffe che scegli (per ogni stampante la foto è obbligatoria);"
+    },
+    {
+     "d": "la tua posizione attuale, solo se premi \"Vicino a me\": serve a centrare la mappa e a cercare i maker intorno a te; non la salviamo;"
+    },
+    {
+     "d": "i file STL che apri: li leggiamo sul telefono per misure e preventivo. Se invii una richiesta, il file va in uno spazio privato e lo vede solo il maker che hai scelto;"
+    },
+    {
+     "d": "recensioni: sono pubbliche e mostrano il tuo nome accorciato (es. \"Mario R.\") e il materiale stampato;"
+    },
+    {
+     "d": "foto profilo e galleria dei lavori dei maker: sono pubbliche nell'app;"
+    },
+    {
+     "d": "richieste e messaggi: li vedete tu e il maker. L'amministratore li legge solo per controllare una segnalazione o un problema di sicurezza. L'indirizzo di spedizione il maker lo vede solo dopo che hai accettato la sua offerta. La tua email non viene mai mostrata agli altri utenti;"
+    },
+    {
+     "d": "segnalazioni: se segnali qualcosa, salviamo il motivo, il testo che scrivi e una copia del contenuto segnalato. Chi segnali non vede chi sei; l'amministratore sì (nome ed email), per gestire la segnalazione;"
+    },
+    {
+     "d": "avvisi: quando l'amministratore decide su una segnalazione, nell'app ricevi un avviso (chi ha segnalato e chi è stato segnalato);"
+    },
+    {
+     "d": "dati tecnici in caso di errore: se l'app si chiude per un errore, al riavvio ci manda il tipo di errore, il punto del codice in cui è successo, il modello del telefono e le versioni di Android e dell'app, collegati al tuo account. Li usiamo solo per correggere i problemi;"
+    },
+    {
+     "d": "assistente AI: quello che scrivi nella scheda Crea e il codice del modello vengono inviati ad Anthropic (Claude), il servizio che genera i modelli. Non scrivere dati personali nelle descrizioni. Salviamo i tuoi modelli nel tuo account e un registro di quante richieste fai, per i limiti giornalieri."
+    },
+    {
+     "d": "avvisi sul telefono: per mandarti le notifiche salviamo un codice del telefono, dato da Firebase (Google), collegato al tuo account. Lo togliamo quando esci dall'account; gli avvisi si spengono dalle impostazioni del telefono."
+    },
+    {
+     "p": "Perché: far funzionare il servizio (account, ricerca dei maker, stime) e mantenerlo sicuro. Non vendiamo i dati e non li usiamo per pubblicità."
+    },
+    {
+     "p": "Dove: i dati sono conservati sui server di Supabase, il fornitore che ospita il database. Le mappe arrivano da OpenFreeMap: il telefono scarica le mappe della zona che guardi."
+    },
+    {
+     "p": "I tuoi diritti: puoi vedere e correggere i tuoi dati dal Profilo, e cancellare tutto con \"Elimina account\". Puoi anche chiedere una copia dei tuoi dati o fare reclamo al Garante per la protezione dei dati personali."
+    }
+   ]
+  },
+  {
+   "title": "Condizioni d'uso",
+   "items": [
+    {
+     "d": "PrintPrompt mette in contatto chi vuole stampare un oggetto con i maker della zona. Il servizio è in fase di prova."
+    },
+    {
+     "d": "Per usare PrintPrompt devi avere almeno 18 anni."
+    },
+    {
+     "d": "Prezzi e tempi mostrati sono stime: il prezzo finale lo propone il maker e il cliente lo accetta prima della stampa."
+    },
+    {
+     "d": "Per ora il pagamento si concorda direttamente tra cliente e maker, fuori dall'app."
+    },
+    {
+     "d": "Ogni maker è responsabile delle proprie stampe e di quello che dichiara nel profilo."
+    },
+    {
+     "d": "Ogni stampante deve avere una foto vera, scattata da chi la registra. Caricandola ci permetti di usarla, con il tuo nome, come foto di quel modello nel catalogo. Se elimini l'account puoi chiederci di toglierla."
+    },
+    {
+     "d": "Le foto non devono contenere persone riconoscibili, dati personali o immagini di altri senza permesso."
+    },
+    {
+     "d": "Le recensioni si lasciano solo dopo una consegna e devono raccontare un'esperienza reale. Possiamo nascondere quelle offensive, false o fuori tema."
+    },
+    {
+     "d": "Il badge \"Maker verificato\" lo assegna PrintPrompt dopo aver controllato il profilo e le stampanti del maker; può essere tolto se le informazioni non sono più corrette."
+    },
+    {
+     "d": "È vietato usare l'app per oggetti illegali o pericolosi (per esempio armi o parti di armi) o che violano diritti di altri."
+    },
+    {
+     "d": "I modelli creati con l'assistente AI possono contenere errori: controlla misure e stampabilità prima di stampare. Ogni utente ha un numero limitato di creazioni al giorno; regolare le misure con i cursori è sempre gratis."
+    },
+    {
+     "d": "Puoi segnalare profili, foto, recensioni e richieste che non rispettano queste regole: tocca ⋮ o \"Segnala\". Le segnalazioni false o fatte per dispetto non sono ammesse."
+    },
+    {
+     "d": "Esaminiamo ogni segnalazione e possiamo rimuovere foto, nascondere recensioni o sospendere account. Chi è coinvolto riceve un avviso nell'app con il motivo della decisione."
+    }
+   ]
+  },
+  {
+   "title": "Riconoscimenti",
+   "items": [
+    {
+     "p": "Dati delle mappe © contributori di OpenStreetMap, licenza ODbL."
+    },
+    {
+     "p": "Mappe servite da OpenFreeMap, visualizzate con MapLibre."
+    },
+    {
+     "p": "Icone Material Symbols di Google, licenza Apache 2.0."
+    },
+    {
+     "p": "I modelli 3D li costruisce OpenSCAD 2025.01 (versione WebAssembly), software libero con licenza GNU GPL 2 o successiva. Codice sorgente: github.com/openscad/openscad e github.com/lorenzowritescode/openscad-wasm."
+    },
+    {
+     "p": "Font Liberation Sans, licenza SIL Open Font License 1.1."
+    },
+    {
+     "p": "Modelli generati con Claude di Anthropic."
+    },
+    {
+     "p": "Database e accessi: Supabase."
+    },
+    {
+     "p": "Avvisi sul telefono: Firebase Cloud Messaging di Google."
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "PLA",
+   "tr": false,
+   "scores": [
+    2,
+    1,
+    1,
+    5
+   ],
+   "good": "Oggetti da casa, prototipi, regali, miniature grandi. Il più economico e facile.",
+   "avoid": "Sole e auto d'estate: si deforma sopra i 55 °C."
+  },
+  {
+   "name": "PETG",
+   "tr": false,
+   "scores": [
+    3,
+    3,
+    3,
+    4
+   ],
+   "good": "Pezzi da esterno, supporti, contenitori, ricambi che devono flettere un po'.",
+   "avoid": "Dettagli finissimi: lascia qualche filo."
+  },
+  {
+   "name": "TPU",
+   "tr": false,
+   "scores": [
+    2,
+    2,
+    5,
+    3
+   ],
+   "good": "Gomma flessibile: guarnizioni, cover, piedini, ruote morbide.",
+   "avoid": "Pezzi rigidi o molto precisi."
+  },
+  {
+   "name": "ABS",
+   "tr": false,
+   "scores": [
+    4,
+    4,
+    2,
+    2
+   ],
+   "good": "Pezzi tecnici e da auto, resistenti al calore; si può levigare.",
+   "avoid": "Chi stampa senza camera chiusa: si crepa."
+  },
+  {
+   "name": "ASA",
+   "tr": false,
+   "scores": [
+    4,
+    5,
+    2,
+    2
+   ],
+   "good": "Come l'ABS ma resiste al sole: esterni, giardino, auto.",
+   "avoid": "Oggetti per alimenti."
+  },
+  {
+   "name": "PC",
+   "tr": false,
+   "scores": [
+    5,
+    4,
+    2,
+    1
+   ],
+   "good": "Il più robusto: staffe, ingranaggi, pezzi sotto sforzo.",
+   "avoid": "Budget basso: costa e serve una stampante adatta."
+  },
+  {
+   "name": "PA / PA-CF",
+   "tr": false,
+   "scores": [
+    5,
+    4,
+    3,
+    1
+   ],
+   "good": "Nylon (anche con fibra di carbonio): ingranaggi, cerniere, pezzi meccanici.",
+   "avoid": "Ambienti umidi senza essiccazione."
+  },
+  {
+   "name": "Resina",
+   "tr": true,
+   "scores": [
+    2,
+    1,
+    1,
+    3
+   ],
+   "good": "Dettagli finissimi: miniature, gioielli, modellini dentali.",
+   "avoid": "Pezzi grandi o da esterno: è fragile e ingiallisce."
+  }
+ ],
+ "tutorial": [
+  {
+   "emoji": "👋",
+   "title": "Benvenuto su PrintPrompt",
+   "body": "Il modo più semplice per far stampare in 3D quello che ti serve, da qualcuno vicino a te.",
+   "bullets": [
+    "Trovi i maker della tua zona",
+    "Vedi subito una stima di prezzo e tempi",
+    "Vi accordate in chat e ritiri il pezzo"
+   ]
+  },
+  {
+   "emoji": "🗺",
+   "title": "Esplora",
+   "body": "La mappa mostra chi stampa vicino a te. Spostala, usa i filtri e tocca un maker per vederne il profilo.",
+   "bullets": [
+    "Filtri per materiale, consegna e prezzo",
+    "Profilo con stampanti, vetrina e recensioni",
+    "Vetrina: oggetti già pronti da ordinare"
+   ]
+  },
+  {
+   "emoji": "✨",
+   "title": "Crea con l'AI",
+   "body": "Non hai il file? Descrivi l'oggetto o fotografa un pezzo rotto: l'AI disegna il modello 3D.",
+   "bullets": [
+    "Regoli le misure con i cursori",
+    "Salvi i modelli in \"I miei modelli\"",
+    "Lo mandi a un maker con un tocco"
+   ]
+  },
+  {
+   "emoji": "📤",
+   "title": "Chiedi una stampa",
+   "body": "Carica il file STL nella pagina del maker: vedi subito prezzo e tempi stimati, scegli materiale, colore e consegna.",
+   "bullets": [
+    "Controllo automatico del file (e riparazione)",
+    "Codici sconto e sconti quantità",
+    "Ritiro di persona o spedizione"
+   ]
+  },
+  {
+   "emoji": "💬",
+   "title": "Chat e offerte",
+   "body": "Ogni richiesta ha la sua chat: il maker ti manda un'offerta, tu la accetti e segui la stampa passo passo.",
+   "bullets": [
+    "Notifiche a ogni novità",
+    "✨ Suggerisci e Riassunto per fare prima",
+    "Codice di ritiro e recensione alla fine"
+   ]
+  },
+  {
+   "emoji": "👤",
+   "title": "Il tuo profilo",
+   "body": "Qui trovi preferiti, collezioni, desideri, sfide, impostazioni e questa guida.",
+   "bullets": [
+    "Tema chiaro o scuro e lingua",
+    "Avvisi per i nuovi maker vicini",
+    "Profilo pubblico facoltativo"
+   ]
+  },
+  {
+   "emoji": "🖨",
+   "title": "Hai una stampante?",
+   "body": "Diventa maker: aggiungi le tue stampanti, imposta le tariffe e ricevi richieste dalla tua zona.",
+   "bullets": [
+    "Vetrina, galleria e listino per materiale",
+    "Team per farti aiutare",
+    "Maker Pro per essere in evidenza"
+   ]
+  }
+ ],
+ "makerGuides": [
+  {
+   "emoji": "📐",
+   "it": [
+    "Calibrare il piatto e il primo strato",
+    "• Pulisci il piatto con alcol isopropilico prima di ogni stampa.\n• Livella (o fai l'auto-livellamento) a piatto e ugello alla temperatura di lavoro.\n• Il primo strato deve essere appena schiacciato e senza buchi: se i fili si staccano alza la regolazione Z di 0,02 mm per volta, se sono trasparenti e raschiati abbassala.\n• Stampa un quadrato di 150 mm per controllare tutto il piatto prima di un lavoro per un cliente."
+   ],
+   "en": [
+    "Calibrating the bed and first layer",
+    "• Clean the bed with isopropyl alcohol before every print.\n• Level it (or run auto-leveling) with bed and nozzle at working temperature.\n• The first layer should be just squished with no gaps: if lines lift, raise the Z offset by 0.02 mm at a time; if they look transparent and scraped, lower it.\n• Print a 150 mm square to check the whole bed before a customer job."
+   ],
+   "es": [
+    "Calibrar la cama y la primera capa",
+    "• Limpia la cama con alcohol isopropílico antes de cada impresión.\n• Nivélala (o usa el autonivelado) con cama y boquilla a temperatura de trabajo.\n• La primera capa debe quedar justo aplastada y sin huecos: si las líneas se levantan, sube el Z offset 0,02 mm cada vez; si se ven transparentes y raspadas, bájalo.\n• Imprime un cuadrado de 150 mm para revisar toda la cama antes de un trabajo para un cliente."
+   ]
+  },
+  {
+   "emoji": "🧵",
+   "it": [
+    "Scegliere il materiale",
+    "• PLA: facile, economico, ma si deforma sopra i 55 °C (non lasciarlo in auto al sole).\n• PETG: più resistente e tollera l'umidità e un po' di calore (fino a circa 70 °C); tende a fare fili.\n• ABS/ASA: regge il caldo e il sole (ASA anche all'aperto) ma serve camera chiusa e ventilazione.\n• TPU: flessibile; stampa lento e, se puoi, con estrusore a trasmissione diretta.\n• Nylon e policarbonato: molto resistenti ma vanno tenuti asciutti e stampati ad alta temperatura.\n• I valori sono indicativi: leggi sempre quelli scritti sulla bobina."
+   ],
+   "en": [
+    "Choosing a material",
+    "• PLA: easy and cheap, but it softens above 55 °C (don't leave it in a sunny car).\n• PETG: tougher, handles moisture and some heat (up to about 70 °C); tends to string.\n• ABS/ASA: handles heat and sun (ASA also outdoors) but needs an enclosure and ventilation.\n• TPU: flexible; print slowly and, if possible, with a direct-drive extruder.\n• Nylon and polycarbonate: very strong but must be kept dry and printed hot.\n• Values are indicative: always check the ones printed on the spool."
+   ],
+   "es": [
+    "Elegir el material",
+    "• PLA: fácil y barato, pero se ablanda por encima de 55 °C (no lo dejes en un coche al sol).\n• PETG: más resistente, tolera humedad y algo de calor (hasta unos 70 °C); tiende a hacer hilos.\n• ABS/ASA: aguanta calor y sol (ASA también en exteriores) pero necesita cámara cerrada y ventilación.\n• TPU: flexible; imprime despacio y, si puedes, con extrusor de transmisión directa.\n• Nailon y policarbonato: muy resistentes pero hay que mantenerlos secos e imprimir a alta temperatura.\n• Los valores son orientativos: consulta siempre los de la bobina."
+   ]
+  },
+  {
+   "emoji": "🌡",
+   "it": [
+    "Temperatura, fili e ritrazione",
+    "• Se vedi fili tra le parti: asciuga il filamento, abbassa la temperatura di 5–10 °C e aumenta la ritrazione a piccoli passi.\n• Stampa una «torre di temperatura» per ogni bobina nuova e segna il valore migliore.\n• Se il pezzo ha sbavature agli angoli, rallenta le pareti esterne.\n• Il filamento umido scoppietta e fa bolle: asciugalo 4–6 ore a 45–55 °C (PLA) o 65 °C (PETG)."
+   ],
+   "en": [
+    "Temperature, stringing and retraction",
+    "• If you see strings between parts: dry the filament, lower the temperature by 5–10 °C and raise retraction in small steps.\n• Print a temperature tower for every new spool and note the best value.\n• If corners look blobby, slow down the outer walls.\n• Wet filament pops and bubbles: dry it for 4–6 hours at 45–55 °C (PLA) or 65 °C (PETG)."
+   ],
+   "es": [
+    "Temperatura, hilos y retracción",
+    "• Si ves hilos entre las partes: seca el filamento, baja la temperatura 5–10 °C y sube la retracción poco a poco.\n• Imprime una «torre de temperatura» con cada bobina nueva y anota el mejor valor.\n• Si las esquinas quedan con grumos, baja la velocidad de las paredes exteriores.\n• El filamento húmedo chisporrotea y hace burbujas: sécalo 4–6 horas a 45–55 °C (PLA) o 65 °C (PETG)."
+   ]
+  },
+  {
+   "emoji": "🧲",
+   "it": [
+    "Aderenza e warping",
+    "• I bordi che si sollevano (warping) si riducono con piatto caldo, nessuna corrente d'aria e un brim di 5–8 mm.\n• Per ABS/ASA usa la camera chiusa; per PETG su piatto liscio metti un velo di colla stick come distaccante.\n• Pezzi alti e sottili: aggiungi un brim e riduci la velocità.\n• Se il pezzo non si stacca, lascia raffreddare il piatto: spesso si stacca da solo."
+   ],
+   "en": [
+    "Adhesion and warping",
+    "• Lifting corners (warping) are reduced with a hot bed, no drafts and a 5–8 mm brim.\n• For ABS/ASA use an enclosure; for PETG on a smooth bed put a thin layer of glue stick as a release agent.\n• Tall, thin parts: add a brim and slow down.\n• If the part won't come off, let the bed cool: it often pops off on its own."
+   ],
+   "es": [
+    "Adhesión y warping",
+    "• Las esquinas que se levantan (warping) se reducen con cama caliente, sin corrientes de aire y un brim de 5–8 mm.\n• Para ABS/ASA usa cámara cerrada; para PETG en cama lisa pon una capa fina de pegamento en barra como separador.\n• Piezas altas y delgadas: añade un brim y reduce la velocidad.\n• Si la pieza no se despega, deja enfriar la cama: muchas veces se suelta sola."
+   ]
+  },
+  {
+   "emoji": "🧱",
+   "it": [
+    "Supporti e orientamento",
+    "• Gli sbalzi oltre 45° hanno bisogno di supporti: ruota il pezzo per averne meno (l'app ti suggerisce l'orientamento).\n• Appoggia sempre la faccia più grande e piatta sul piatto: è la più solida.\n• Le parti che devono resistere si stampano con gli strati nel verso del carico, non di traverso: gli strati sono il punto debole.\n• Per le superfici a vista metti i supporti dove non si vedono."
+   ],
+   "en": [
+    "Supports and orientation",
+    "• Overhangs beyond 45° need supports: rotate the part to get fewer (the app suggests the orientation).\n• Always put the largest flat face on the bed: it's the strongest.\n• Parts that must hold a load should have layers running along the load, not across: layers are the weak point.\n• For visible surfaces, place supports where they won't be seen."
+   ],
+   "es": [
+    "Soportes y orientación",
+    "• Los voladizos de más de 45° necesitan soportes: gira la pieza para tener menos (la app te sugiere la orientación).\n• Apoya siempre la cara más grande y plana en la cama: es la más sólida.\n• Las piezas que deben resistir se imprimen con las capas en el sentido de la carga, no de través: las capas son el punto débil.\n• En las superficies a la vista, pon los soportes donde no se vean."
+   ]
+  },
+  {
+   "emoji": "💶",
+   "it": [
+    "Fare un preventivo giusto",
+    "• Somma filamento, corrente, usura della macchina e il tuo tempo: la sezione «Costi reali» nelle Impostazioni lo fa per te.\n• Metti un prezzo minimo per lavoro: un pezzo piccolo costa comunque tempo di preparazione.\n• Aggiungi una quota per gli scarti: circa il 5–10% dei lavori va rifatto.\n• Per urgenze e rifiniture (carteggiatura, vernice) chiedi un extra: lo imposti da listino.\n• Controlla il margine vero di ogni lavoro nella Contabilità."
+   ],
+   "en": [
+    "Pricing a job properly",
+    "• Add up filament, electricity, machine wear and your own time: the «Real costs» section in Settings does it for you.\n• Set a minimum price per job: even a tiny part takes setup time.\n• Add a share for failures: about 5–10% of jobs need to be redone.\n• For rush jobs and finishing (sanding, paint) charge extra: you set it from your price list.\n• Check the real margin of every job in the Accounts screen."
+   ],
+   "es": [
+    "Hacer un presupuesto justo",
+    "• Suma filamento, electricidad, desgaste de la máquina y tu tiempo: la sección «Costes reales» en Ajustes lo hace por ti.\n• Pon un precio mínimo por trabajo: una pieza pequeña también lleva tiempo de preparación.\n• Añade una parte para fallos: alrededor del 5–10% de los trabajos hay que rehacerlos.\n• Para urgencias y acabados (lijado, pintura) cobra un extra: lo configuras en tu tarifa.\n• Revisa el margen real de cada trabajo en Contabilidad."
+   ]
+  }
+ ]
+}

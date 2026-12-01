@@ -1,0 +1,7 @@
+Convertitore dei file STEP e IGES di PrintPrompt (punto 108).
+
+occt-import-js 0.0.23 — https://github.com/kovacsv/occt-import-js — licenza LGPL-2.1 (LICENSE-occt-import-js.txt)
+Open CASCADE Technology — https://dev.opencascade.org — licenza LGPL-2.1 con eccezione (LICENSE-OpenCascade.txt)
+
+I due file occt-import-js.js e occt-import-js.wasm sono usati così come pubblicati su npm, senza modifiche,
+e caricati a parte dal resto del programma: si possono sostituire con un'altra versione della libreria.

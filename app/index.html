@@ -15,17 +15,14 @@
 <body>
 <header class="top">
   <a class="brand" href="#/"><img src="../icon.svg" alt="" width="28" height="28"><span>PrintPrompt</span></a>
-  <nav>
-    <a href="#/" data-nav="explore">Esplora</a>
-    <a href="#/cerca" data-nav="search">Cerca</a>
-    <a href="#/richieste" data-nav="requests">Le mie chat</a>
-    <a href="#/accedi" id="nav-account" data-nav="account">Accedi</a>
-  </nav>
+  <nav></nav>
 </header>
 <main id="view" aria-live="polite"></main>
+<nav id="tabbar" aria-label="Menu"></nav>
 <div id="toast" role="status" hidden></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script type="module" src="app.js"></script>
-<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.ppInstall = e; });</script>
 </body>
 </html>

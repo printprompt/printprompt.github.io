@@ -1,0 +1,18 @@
+PrintPrompt · componenti di terze parti in questa cartella
+==========================================================
+
+openscad.js
+  OpenSCAD 2025.01.19 compilato in WebAssembly (pacchetto npm "openscad-wasm-prebuilt" 1.2.0).
+  Licenza: GNU General Public License versione 2 o successiva (vedi LICENSE-OpenSCAD.txt).
+  Codice sorgente:
+    - OpenSCAD: https://github.com/openscad/openscad
+    - versione WebAssembly: https://github.com/lorenzowritescode/openscad-wasm
+  Modifica di PrintPrompt: una sola riga in initWasm(), per tenere in memoria il
+  programma compilato e riusarlo a ogni modello:
+    const wasmBinary = await (globalThis.__ppWasm ??= wasm());
+  OpenSCAD gira come programma separato: l'app gli passa un file di testo (.scad)
+  e riceve un file STL.
+
+LiberationSans-Regular.ttf, LiberationSans-Bold.ttf
+  Font Liberation Sans, licenza SIL Open Font License 1.1 (vedi LICENSE-LiberationFonts.txt).
+  Sorgente: https://github.com/liberationfonts/liberation-fonts
