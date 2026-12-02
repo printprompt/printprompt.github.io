@@ -1,9 +1,9 @@
 // PrintPrompt web: rende il sito installabile e lo apre anche con rete debole.
 // Le pagine del sito si prendono prima dalla rete (sempre aggiornate) e, se manca, dalla copia salvata.
 // I dati (Supabase) e le mappe non vengono mai salvati qui.
-const CACHE = "printprompt-web-v27";
+const CACHE = "printprompt-web-v28";
 const ENGINE = "printprompt-openscad-2025.01";   // il motore 3D resta anche quando il sito si aggiorna
-const SHELL = ["./", "./index.html", "./app.css", "./app.js", "./core.js", "./push.js", "./crash.js", "./estimate.js", "./guides.json", "./pages/explore.js", "./pages/requests.js", "./pages/order.js", "./pages/create.js", "./pages/maker.js", "./pages/community.js", "./pages/maker2.js", "./ai.js", "./scad.js", "./scad-worker.js", "./stl.js", "./formats.js", "./live.js", "./embed.js", "./idee.js", "./aiphoto.js", "./slicing.js", "./layers.js", "./slice-worker.js", "./sliceui.js", "./occt-worker.js", "./pages/account.js", "./pages/lists.js", "./config.js", "./i18n.js", "./slicer.js", "./i18n/en.json", "./i18n/es.json", "./i18n/server.json", "../icon.svg"];
+const SHELL = ["./", "./index.html", "./app.css", "./app.js", "./icons.js", "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "./core.js", "./push.js", "./crash.js", "./estimate.js", "./guides.json", "./pages/explore.js", "./pages/requests.js", "./pages/order.js", "./pages/create.js", "./pages/maker.js", "./pages/community.js", "./pages/maker2.js", "./ai.js", "./scad.js", "./scad-worker.js", "./stl.js", "./formats.js", "./live.js", "./embed.js", "./idee.js", "./aiphoto.js", "./slicing.js", "./layers.js", "./slice-worker.js", "./sliceui.js", "./occt-worker.js", "./pages/account.js", "./pages/lists.js", "./config.js", "./i18n.js", "./slicer.js", "./i18n/en.json", "./i18n/es.json", "./i18n/server.json", "../icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

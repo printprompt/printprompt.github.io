@@ -465,3 +465,121 @@ button.chip { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-w
 #vc-mic.listening { background: var(--bad); color: #fff; }
 /* 131 · timelapse */
 .tl-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--line, #eee); display: block; margin-bottom: 6px; }
+
+/* ===================== Restyling · stile "Bobina blu" (identità unica di sito, web app e app Android) =====================
+   Blu e blu notte presi dall'icona dell'app, arancio filamento solo per "Crea con l'AI".
+   Font: Space Grotesk per i titoli, Inter per il testo (file in fonts/, licenza OFL). */
+@font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/space_grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+:root, :root[data-theme="light"] {
+  --bg: #ffffff; --fg: #0B1630; --muted: #4B5670; --line: #E4E9F0; --chip: #F1F4F8;
+  --accent: #025F9B; --on-accent: #ffffff; --accent-soft: #E6EFF6;
+  --ink: #0B1630; --on-ink: #ffffff; --night: #010037;
+  --ai: #C2410C; --ai-soft: #FFEDE3; --ai-ink: #9A3412;
+  --good: #047A42; --bad: #C81E1E; --radius: 14px;
+  --shadow: 0 2px 8px rgba(1, 0, 55, .14); --sheet-shadow: 0 -6px 24px rgba(1, 0, 55, .12);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-title: "Space Grotesk", "Inter", system-ui, sans-serif;
+  font-family: var(--font);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A0F1E; --fg: #EEF2F8; --muted: #A9B3C6; --line: #253047; --chip: #161E31;
+    --accent: #5FB0E8; --on-accent: #01223A; --accent-soft: #10304A;
+    --ink: #EEF2F8; --on-ink: #0A0F1E; --night: #010037;
+    --ai: #FF8A57; --ai-soft: #3A1C0E; --ai-ink: #FFC7A8;
+    --good: #4ADE80; --bad: #FF8A7A;
+    --shadow: 0 2px 8px rgba(0, 0, 0, .5); --sheet-shadow: 0 -6px 24px rgba(0, 0, 0, .5);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A0F1E; --fg: #EEF2F8; --muted: #A9B3C6; --line: #253047; --chip: #161E31;
+  --accent: #5FB0E8; --on-accent: #01223A; --accent-soft: #10304A;
+  --ink: #EEF2F8; --on-ink: #0A0F1E;
+  --ai: #FF8A57; --ai-soft: #3A1C0E; --ai-ink: #FFC7A8;
+  --good: #4ADE80; --bad: #FF8A7A;
+  --shadow: 0 2px 8px rgba(0, 0, 0, .5); --sheet-shadow: 0 -6px 24px rgba(0, 0, 0, .5);
+}
+:root[data-contrast] { --muted: var(--fg); --line: var(--fg); }
+
+h1, h2, h3, .brand, .offer .price { font-family: var(--font-title); letter-spacing: -0.3px; }
+h1 { font-weight: 700; }
+.ic { display: block; flex: none; }
+
+/* bottoni e chip a pillola */
+.btn { border-radius: 999px; font-weight: 600; }
+.btn.ink { background: var(--ink); color: var(--on-ink); }
+.btn.ai { background: var(--ai-soft); color: var(--ai-ink); }
+.btn.ai .ic { color: var(--ai); }
+.btn.ghost { background: var(--chip); color: var(--fg); }
+.chip { background: var(--chip); }
+.chip.dark { background: var(--ink); color: var(--on-ink); }
+.chip.green { background: #E5F4EC; color: #046C3A; }
+:root[data-theme="dark"] .chip.green { background: #0F2E1E; color: #86EFAC; }
+input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], textarea, select { border-radius: 12px; }
+
+/* barra in alto e barra in basso */
+.top { background: var(--bg); }
+.top nav a.on { background: var(--accent-soft); color: var(--accent); }
+.top nav .ti { display: inline-flex; }
+@media (max-width: 700px) {
+  #tabbar { padding-top: 6px; }
+  #tabbar a { color: var(--muted); font-weight: 500; }
+  #tabbar a.on { background: none; color: var(--accent); font-weight: 600; }
+  #tabbar a .ti { display: inline-flex; }
+}
+
+/* schede e maker */
+.card { border-radius: 18px; }
+.maker { border-radius: 16px; border-color: var(--line); }
+.maker:hover { background: var(--chip); }
+.pin { width: 22px; height: 22px; background: var(--accent); border: 3px solid #fff; box-shadow: var(--shadow); }
+.pin.on { background: var(--accent); box-shadow: 0 0 0 4px rgba(4, 122, 66, .35), var(--shadow); }
+.empty-ico { color: var(--accent); display: flex; justify-content: center; }
+.banner { border-radius: 16px; }
+
+/* ---------- Esplora: mappa protagonista + pannello dei maker ---------- */
+.explore { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.explore #map { position: sticky; top: 72px; height: 76vh; min-height: 420px; margin: 0; border-radius: 20px; }
+.ex-float { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+.ex-search { display: flex; align-items: center; gap: 8px; height: 54px; padding: 0 7px 0 18px; border-radius: 27px; background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--fg); }
+.ex-search input[type=search] { flex: 1; background: none; border: 0; padding: 0; min-height: 40px; font-size: 16px; font-weight: 500; outline: none; }
+.ex-search .round { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.ex-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.ex-chips .chip, .ex-chips .fbtn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 19px; background: var(--bg);
+  border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 14px; font-weight: 500; cursor: pointer; color: var(--fg); margin: 0; }
+.ex-chips .chip input { position: absolute; opacity: 0; pointer-events: none; }
+.ex-chips .chip:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.ex-chips .chip:has(input:focus-visible), .ex-chips .fbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ex-chips .fbtn[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.fpanel { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); display: grid; gap: 10px; }
+.fpanel[hidden] { display: none; }
+.fpanel label.chip { margin: 0; display: inline-flex; gap: 6px; align-items: center; }
+.fpanel .lbl { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0; }
+.ex-sheet { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.ex-sheet .handle { display: none; }
+.ex-head { display: flex; align-items: baseline; gap: 8px; }
+.ex-head h2 { margin: 0; font-size: 22px; }
+.ex-cta { display: flex; gap: 10px; }
+.ex-cta .btn { flex: 1; min-height: 54px; font-size: 15px; }
+.ex-sheet h2.sub { font-size: 18px; margin: 10px 0 0; }
+.shortcuts { margin: 0; }
+.shortcut { flex-direction: row; align-items: center; gap: 10px; background: var(--chip); border-radius: 14px; }
+.shortcut .ic { color: var(--accent); }
+
+@media (max-width: 700px) {
+  .explore { display: block; position: relative; margin: -16px -16px 0; }
+  .explore #map { position: fixed; left: 0; right: 0; top: 0; height: 62vh; min-height: 0; border-radius: 0; z-index: 0; }
+  .ex-float { position: relative; z-index: 3; padding: 12px 12px 0; pointer-events: none; }
+  .ex-float > * { pointer-events: auto; }
+  .ex-search { border: 0; }
+  .ex-chips .chip, .ex-chips .fbtn { border: 0; }
+  .ex-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  .ex-sheet { position: relative; z-index: 2; margin-top: calc(62vh - 210px); min-height: 60vh; background: var(--bg);
+    border-radius: 28px 28px 0 0; box-shadow: var(--sheet-shadow); padding: 10px 16px 24px; }
+  .ex-sheet .handle { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); align-self: center; }
+  .explore .maplibregl-ctrl-top-right { top: 130px; }
+}
+@media (prefers-reduced-motion: no-preference) { .btn, .chip, .maker, .shortcut { transition: background-color .15s, color .15s; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ex-chips .chip { position: relative; }

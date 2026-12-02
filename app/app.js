@@ -2,6 +2,7 @@
 // Stesso database e stesse funzioni dell'app Android: il sito fa quello che fa l'app.
 import { sb, state, t, T, esc, view, leavePage, errText, isGuest, refreshMe } from "./core.js";
 import { initI18n } from "./i18n.js";
+import { ic } from "./icons.js";
 
 // [indirizzo, modulo, funzione]  — i gruppi (…) diventano gli argomenti della funzione
 export const ROUTES = [
@@ -93,15 +94,14 @@ export const ROUTES = [
 ];
 // Schede in alto (e in basso sul telefono), come nell'app
 export const TABS = [
-  ["explore", "#/", "🧭", "Esplora"],
-  ["create", "#/crea", "✨", "Crea"],
-  ["requests", "#/richieste", "🧾", "Richieste"],
-  ["chat", "#/chat", "💬", "Chat"],
-  ["profile", "#/profilo", "👤", "Profilo"],
+  ["explore", "#/", "explore", "Esplora"],
+  ["requests", "#/richieste", "requests", "Richieste"],
+  ["chat", "#/chat", "chat", "Chat"],
+  ["profile", "#/profilo", "profile", "Profilo"],
 ];
 const tabOf = (path) => path === "/chat" ? "chat"
   : /^\/(richieste|chat|nuova|aperte|pagament|cliente)/.test(path) ? "requests"
-  : /^\/(crea|modelli|libreria)/.test(path) ? "create"
+  : /^\/(crea|modelli|libreria)/.test(path) ? "explore"
   : /^\/(profilo|accedi|password|impostazioni|sicurezza|preferiti|bloccati|invita|desideri|collezioni|ricerche|mie-stampe|oggetti-salvati|aiuto|info|materiali|tutorial|calcola|cambia-password|maker\/|community|seguiti|settimana|forum|eventi|gruppi|classifica|sfide|u\/)/.test(path) ? "profile"
   : /^\/admin/.test(path) ? "admin"
   : "explore";
@@ -109,8 +109,8 @@ const tabOf = (path) => path === "/chat" ? "chat"
 function drawNav() {
   const nav = document.querySelector(".top nav");
   const bottom = document.getElementById("tabbar");
-  const html = (cls) => TABS.map(([k, h, i, l]) => `<a href="${h}" data-nav="${k}" class="${cls}"><span class="ti">${i}</span><span>${esc(t(l))}</span></a>`).join("")
-    + (state.me?.is_admin ? `<a href="#/admin" data-nav="admin" class="${cls}"><span class="ti">🛡️</span><span>${T("Admin")}</span></a>` : "");
+  const html = (cls) => TABS.map(([k, h, i, l]) => `<a href="${h}" data-nav="${k}" class="${cls}"><span class="ti">${ic(i, 20)}</span><span>${esc(t(l))}</span></a>`).join("")
+    + (state.me?.is_admin ? `<a href="#/admin" data-nav="admin" class="${cls}"><span class="ti">${ic("shield", 20)}</span><span>${T("Admin")}</span></a>` : "");
   const lang = nav.querySelector("#lang");
   nav.innerHTML = html("");
   if (lang) nav.appendChild(lang);

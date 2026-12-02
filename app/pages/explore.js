@@ -9,6 +9,7 @@ import { quote, MATERIALS, PRICING, shipCost } from "../estimate.js";
 import { loadStlFile, size as sizeLabel } from "../stl.js";
 import { MODEL_ACCEPT } from "../formats.js";
 import { embedDialog } from "../embed.js";
+import { ic } from "../icons.js";
 
 const ITALY = [12.5, 42.5];
 const fav = { async get(id) { if (isGuest()) return false; const r = await sb.from("favorite_makers").select("maker_id").eq("user_id", myId()).eq("maker_id", id).maybeSingle(); return !!r.data; } };
@@ -33,29 +34,46 @@ export async function explore() {
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
   const f = { tech: null, mat: params.get("mat") || null, pickup: false, shipping: false, now: false, sort: "near", within: null, open: false, printer: "", color: "", heat: false };
   const v = view();
-  const shortcuts = [["#/crea", "✨", "Crea con l'AI"], ["#/aperte/nuova", "📣", "Richiesta aperta"], ["#/calcola", "🧮", "Calcola prezzo"], ["#/catalogo", "🖨️", "Stampanti"],
-    ["#/preferiti", "♥", "Preferiti"], ["#/pagamenti", "💳", "Pagamenti"], ["#/modelli", "📦", "I miei modelli"], ["#/invita", "🎁", "Invita amici"], ["#/maker/profilo", "🧑‍🔧", "Diventa maker"]]
+  const shortcuts = [["#/aperte/nuova", "megaphone", "Richiesta aperta"], ["#/calcola", "calc", "Calcola prezzo"], ["#/catalogo", "printer", "Stampanti"],
+    ["#/preferiti", "heart", "Preferiti"], ["#/pagamenti", "card", "Pagamenti"], ["#/modelli", "box", "I miei modelli"], ["#/invita", "gift", "Invita amici"], ["#/maker/profilo", "wrench", "Diventa maker"]]
     .filter(([h]) => hasRoute(h));
   v.innerHTML = `
-    <div class="explore-top"><h1>${T("Dove vuoi stampare?")}</h1>
-      <form class="searchbar" id="place"><input type="search" id="pq" placeholder="${T("Città o indirizzo")}"><button class="btn ghost">${T("Cerca")}</button>
-      <button type="button" class="btn ghost" id="near">📍 ${T("Vicino a me")}</button></form>
-      <div class="row filters" id="fbar">
+    <div class="explore">
+    <div class="ex-float">
+      <h1 class="sr-only">${T("Dove vuoi stampare?")}</h1>
+      <form class="ex-search" id="place" role="search">${ic("search", 20)}<input type="search" id="pq" placeholder="${T("Dove vuoi stampare?")}" aria-label="${T("Città o indirizzo")}">
+        <button type="button" class="btn round" id="near" aria-label="${T("Vicino a me")}" title="${T("Vicino a me")}">${ic("locate", 18)}</button></form>
+      <div class="ex-chips" id="fbar">
         <label class="chip"><input type="radio" name="tech" value="" checked> ${T("Tutti")}</label>
         <label class="chip"><input type="radio" name="tech" value="FDM"> ${T("Filamento")}</label>
         <label class="chip"><input type="radio" name="tech" value="Resina"> ${T("Resina")}</label>
+        <button type="button" class="fbtn" id="ftoggle" aria-expanded="false" aria-controls="fpanel">${ic("filter", 16)} ${T("Filtri")}</button>
+      </div>
+      <div class="fpanel" id="fpanel" hidden>
         <select id="mat" aria-label="${T("Materiale")}" style="width:auto"><option value="">${T("Qualsiasi materiale")}</option>${MATERIALS.ALL.map((m) => `<option ${f.mat === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
-        <label class="chip"><input type="checkbox" id="fp"> ${T("Ritiro di persona")}</label>
-        <label class="chip"><input type="checkbox" id="fs"> ${T("Spedizione")}</label>
-        <label class="chip"><input type="checkbox" id="fn"> ${T("Disponibili ora")}</label>
-        <button type="button" class="btn ghost small" id="more">${T("Altri filtri")}</button>
-        <button type="button" class="btn ghost small" id="reset">${T("Azzera")}</button></div>
-      <div class="row" id="sorts">${[["near", "Più vicini"], ["price", "Prezzo"], ["rating", "Voto"], ["resp", "Rispondono prima"], ["value", "Qualità/prezzo"]].map(([k, l]) => `<label class="chip"><input type="radio" name="sort" value="${k}" ${k === "near" ? "checked" : ""}> ${T(l)}</label>`).join("")}</div>
+        <div class="row">
+          <label class="chip"><input type="checkbox" id="fp"> ${T("Ritiro di persona")}</label>
+          <label class="chip"><input type="checkbox" id="fs"> ${T("Spedizione")}</label>
+          <label class="chip"><input type="checkbox" id="fn"> ${T("Disponibili ora")}</label>
+        </div>
+        <p class="lbl">${T("Ordina per")}</p>
+        <div class="row" id="sorts">${[["near", "Più vicini"], ["price", "Prezzo"], ["rating", "Voto"], ["resp", "Rispondono prima"], ["value", "Qualità/prezzo"]].map(([k, l]) => `<label class="chip"><input type="radio" name="sort" value="${k}" ${k === "near" ? "checked" : ""}> ${T(l)}</label>`).join("")}</div>
+        <div class="row"><button type="button" class="btn ghost small" id="more">${T("Altri filtri")}</button>
+          <button type="button" class="btn ghost small" id="reset">${T("Azzera")}</button></div>
+      </div>
     </div>
-    <div id="ongoing"></div>
-    <div class="explore-grid"><div id="map"></div><div><div class="row"><h2 class="grow" id="count">${T("Cerco i maker…")}</h2></div><div class="list" id="makers"></div></div></div>
-    ${shortcuts.length ? `<h2>${T("Suggerimenti")}</h2><div class="shortcuts">${shortcuts.map(([h, i, l]) => `<a class="shortcut" href="${h}"><span>${i}</span>${T(l)}</a>`).join("")}</div>` : ""}
-    <div class="banner"><span class="grow">📱 ${T("L'app Android ha anche avvisi sul telefono, widget e collegamento alla stampante.")}</span><a class="btn small" href="${PLAY_URL}" target="_blank" rel="noopener">${T("Scarica l'app")}</a></div>`;
+    <div id="map"></div>
+    <section class="ex-sheet" aria-labelledby="count">
+      <div class="handle" aria-hidden="true"></div>
+      <div id="ongoing"></div>
+      <div class="ex-head"><h2 class="grow" id="count">${T("Cerco i maker…")}</h2></div>
+      <div class="ex-cta"><button type="button" class="btn ink" id="upstl">${ic("upload", 20)} ${T("Carica STL")}</button>
+        <a class="btn ai" href="#/crea">${ic("sparkle", 20)} ${T("Crea con l'AI")}</a></div>
+      <div class="list" id="makers"></div>
+      ${shortcuts.length ? `<h2 class="sub">${T("Suggerimenti")}</h2><div class="shortcuts">${shortcuts.map(([h, i, l]) => `<a class="shortcut" href="${h}">${ic(i, 20)}${T(l)}</a>`).join("")}</div>` : ""}
+      <div class="banner">${ic("phone", 20)}<span class="grow">${T("L'app Android ha anche avvisi sul telefono, widget e collegamento alla stampante.")}</span><a class="btn small" href="${PLAY_URL}" target="_blank" rel="noopener">${T("Scarica l'app")}</a></div>
+    </section>
+    </div>`;
   ongoingCard().catch(() => {});
   let map = null;
   try {
@@ -110,7 +128,7 @@ export async function explore() {
     const out = filtered();
     $("count").textContent = out.length === 1 ? t("1 maker nella zona della mappa") : t("{0} maker nella zona della mappa", out.length);
     $("makers").innerHTML = out.length ? out.map((m) => makerRow(m, live[m.id], resp[m.id])).join("")
-      : empty("🗺️", list.length ? t("Nessun maker con questi filtri in questa zona") : t("Nessun maker in questa zona: allarga la mappa"), t("Apri un maker: nella sua pagina carichi il file e vedi subito prezzo e tempi."));
+      : empty(ic("map", 44), list.length ? t("Nessun maker con questi filtri in questa zona") : t("Nessun maker in questa zona: allarga la mappa"), t("Apri un maker: nella sua pagina carichi il file e vedi subito prezzo e tempi."));
     if (!map) return;
     markers.forEach((mk) => mk.remove());
     markers = out.map((m) => {
@@ -159,6 +177,21 @@ export async function explore() {
     }
     if (f.heat && map && !map.getSource("pp-makers") && map.isStyleLoaded()) render();
     await load();
+  };
+  $("ftoggle").onclick = (e) => { const p = $("fpanel"); p.hidden = !p.hidden; e.currentTarget.setAttribute("aria-expanded", String(!p.hidden)); };
+  // Carica STL: il file resta in state.stl e si usa aprendo un maker (come in Crea con l'AI)
+  $("upstl").onclick = () => {
+    const i = document.createElement("input"); i.type = "file"; i.accept = MODEL_ACCEPT;
+    i.onchange = async () => {
+      if (!i.files[0]) return;
+      try {
+        const s = await loadStlFile(i.files[0]);
+        state.stl = { name: s.name, file: s.file || i.files[0], original: s.original || null, from: s.from || "", parts: s.parts || 1, pos: s.pos, modified: false, unit: "mm", scale: 100, tiny: Math.max(s.info.x, s.info.y, s.info.z) < 5 };
+        toast(t("Modello pronto: scegli un maker per vedere prezzo e tempi"));
+        $("makers")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (e) { toast(errText(e)); }
+    };
+    i.click();
   };
   // posizione e ricerca del posto
   const go = (lat, lng, r, zoom) => { center = { lat, lng }; radius = r; map?.flyTo({ center: [lng, lat], zoom }); load(); };
