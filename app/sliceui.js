@@ -29,11 +29,11 @@ export function sliceOptions(model, material, { layer = 0.2, infill = 15, walls 
 }
 
 /** Prezzo dal risultato dello slicing, con le stesse regole del preventivo (quote in estimate.js). */
-export function quoteFromSlice(stats, { hourlyRate, gramRate, quantity = 1, shipping = false }) {
+export function quoteFromSlice(stats, { hourlyRate, gramRate, quantity = 1, shipping = false, shipFn = null }) {
   const q = Math.max(1, quantity), setup = 3;
   const grams = stats.grams * q, minutes = Math.max(0, stats.minutes - setup) * q + setup;
   const materialCost = grams * gramRate, machineCost = (minutes / 60) * hourlyRate;
-  const subtotal = materialCost + machineCost + PRICING.SETUP_FEE, commission = subtotal * PRICING.COMMISSION, ship = shipping ? PRICING.SHIPPING_ITALY : 0;
+  const subtotal = materialCost + machineCost + PRICING.SETUP_FEE, commission = subtotal * PRICING.COMMISSION, ship = shipping ? (shipFn ? shipFn(subtotal + commission) : PRICING.SHIPPING_ITALY) : 0;
   const printDays = Math.max(1, Math.ceil(minutes / 60 / PRICING.PRINT_HOURS_PER_DAY));
   const ready = Math.max(1, PRICING.QUEUE_DAYS + printDays + PRICING.MARGIN_DAYS - 1);
   return { quantity: q, grams, minutes, materialCost, machineCost, setupFee: PRICING.SETUP_FEE, subtotal, commission, shipping: ship,

@@ -41,14 +41,14 @@ export async function profile() {
   const shortcuts = [
     ["#/pagamenti", "💳", "Pagamenti"], ["#/richieste", "🧾", "Richieste"], ["#/aperte", "📣", "Richieste aperte"],
     m && ["#/maker/guadagni", "📊", "Guadagni"], m && ["#/maker/vetrina", "🏪", "Vetrina"], m && ["#/maker/lavagna", "🗂️", "Lavagna"],
-    m && ["#/maker/agenda", "📅", "Agenda"], m && ["#/maker/magazzino", "📦", "Magazzino"], m && ["#/maker/contabilita", "💶", "Contabilità"],
+    m && ["#/maker/agenda", "📅", "Agenda"], m && ["#/maker/magazzino", "📦", "Magazzino"], m && ["#/maker/manutenzione", "🔧", "Manutenzione"], m && ["#/maker/contabilita", "💶", "Contabilità"],
     m && ["#/maker/subappalti", "🤝", "Subappalti"], m && ["#/maker/guide", "❓", "Guide per maker"],
     ["#/classifica/citta", "⭐", "Classifica per città"], communityOn && ["#/community", "👥", "Community"],
     ["#/sicurezza", "🔒", "Sicurezza"], apiOn && ["#/maker/api", "🧩", "API per negozi"], m && ["#/maker/statistiche", "📈", "Statistiche"],
     ["#/desideri", "💗", "Desideri"], ["#/collezioni", "📁", "Collezioni"], ["#/gruppo", "👫", "Ordini di gruppo"], ["#/sfide", "🏆", "Sfide"],
     ["#/maker/team", "🧑‍🤝‍🧑", "Team"], ["#/ricerche", "🔎", "Ricerche salvate"], ["#/mie-stampe", "🧊", "Le mie stampe"],
     ["#/tutorial", "🎓", "Tutorial"], ["#/preferiti", "♥", "Preferiti"], ["#/oggetti-salvati", "🛍️", "Oggetti salvati"],
-    ["#/modelli", "✨", "I miei modelli"], ["#/invita", "🎁", "Invita amici"], ["#/calcola", "🧮", "Calcola prezzo"], ["#/aiuto", "💡", "Guida"],
+    ["#/modelli", "✨", "I miei modelli"], ["#/invita", "🎁", "Invita amici"], ["#/calcola", "🧮", "Calcola prezzo"], !isGuest() && ["#/difetti", "🩺", "Stampa venuta male?"], !isGuest() && ["#/assistente", "🎤", "Assistente vocale"], ["#/aiuto", "💡", "Guida"],
   ].filter(Boolean).filter(([h]) => hasRoute(h));
   const n = completed.length;
   const [level, next, perk] = n >= 15 ? ["Oro", null, "Commissione dimezzata e spedizione gratis"] : n >= 5 ? ["Argento", 15, "Spedizione gratis sopra i 30 €"] : ["Bronzo", 5, "Inizia a stampare per salire di livello"];

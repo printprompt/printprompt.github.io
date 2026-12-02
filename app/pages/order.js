@@ -5,13 +5,14 @@ import {
   confirmBox, formBox, dialog, avatar, fmtDay, fmtDateTime, fmtWhen, euro, num, km, stars, needAccount, requireAccount, share,
   every, onLeave, hasRoute, parseDecimal, fmtMinutes, notify, pushCall, statusPill, pickFile, saveBlob, photo as photoUrl,
 } from "../core.js";
-import { quote, MATERIALS, shellFraction } from "../estimate.js";
+import { quote, MATERIALS, shellFraction, shipCost, shipSizeClass, shipRatesOk } from "../estimate.js";
 import { UNITS, UNIT_LABEL, analyze, repair, bestOrientation, difficulty, writeStl, loadStlFile, checks, size as sizeLabel, viewer } from "../stl.js";
 import { aiAssist } from "../ai.js";
 import { render as scadRender, holeScad } from "../scad.js";
 import { readStl } from "../slicer.js";
 import { MODEL_ACCEPT, isModelName, formatLabel } from "../formats.js";
 import { sliceCard, sliceOptions, quoteFromSlice } from "../sliceui.js";
+import { offerCompare } from "../idee.js";
 
 // --------------------------------------------------------------- modifiche al pezzo (StlEdit nell'app)
 const bbox = (p) => { const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < p.length; i++) { const a = i % 3; if (p[i] < min[a]) min[a] = p[i]; if (p[i] > max[a]) max[a] = p[i]; } return { min, max }; };
@@ -311,7 +312,7 @@ export async function newRequest(makerId) {
     <h2>${T("Consegna")}</h2><div class="row">${m.offers_pickup ? `<label class="chip"><input type="radio" name="dl" value="pickup"${f.delivery === "pickup" ? " checked" : ""}> ${T("Ritiro di persona")}</label>` : ""}
       ${m.offers_shipping ? `<label class="chip"><input type="radio" name="dl" value="shipping"${f.delivery === "shipping" ? " checked" : ""}> ${T("Spedizione")}</label>` : ""}</div>
     <p class="small" id="pickup-line">${m.city ? "📍 " + T("Ritiro in zona {0}: l'indirizzo esatto lo concordate in chat.", m.city) : ""}</p>
-    <div id="ship">${addressFields("a")}<p class="small muted">${T("Il maker vedrà l'indirizzo solo dopo che avrai accettato la sua offerta.")}</p></div>
+    <div id="ship"><p class="ship-cost" id="shipcost"></p>${addressFields("a")}<p class="small muted">${T("Il maker vedrà l'indirizzo solo dopo che avrai accettato la sua offerta.")}</p></div>
     <div class="card"><label for="pdate" id="pdate-l"></label><input type="date" id="pdate" min="${today}">
       ${m.urgent_pct > 0 ? `<label class="check"><input type="checkbox" id="urgent"> ⚡ ${T("Urgente (+{0}%)", m.urgent_pct)} <span class="small muted">${T("Il maker lo mette in cima alla coda.")}</span></label>` : ""}</div>
     <label for="nt">${T("Note per il maker (facoltative)")}</label><textarea id="nt" maxlength="900" rows="3" placeholder="${T("Es. serve resistente al calore, finitura liscia, entro venerdì")}"></textarea>
@@ -321,6 +322,7 @@ export async function newRequest(makerId) {
       ${m.gift_enabled ? `<label class="check"><input type="checkbox" id="gift"> 🎁 ${T("È un regalo: confezione e biglietto")} · ${Number(m.gift_price) > 0 ? euro(m.gift_price) : T("gratis")}</label>
         <div id="gift-box" hidden><input id="gift-card" maxlength="200" placeholder="${T("Es. Buon compleanno Marco!")}" aria-label="${T("Biglietto (facoltativo)")}"><p class="small muted">${T("Il maker incarta il pezzo, scrive il biglietto e non mette il prezzo nel pacco.")}</p></div>` : ""}</div>` : ""}
     <div class="row"><input id="promo" maxlength="16" placeholder="${T("Codice sconto (facoltativo)")}" style="text-transform:uppercase" class="grow"><button type="button" class="btn ghost small" id="promo-ok">${T("Applica")}</button></div>
+    <label class="check"><input type="checkbox" id="conf"> <span><strong>🔒 ${T("Richiesta riservata")}</strong><br><span class="small muted">${T("Il maker apre il file solo dopo aver accettato un accordo di riservatezza. Utile per prototipi e pezzi non ancora pubblici.")}</span></span></label>
     ${similar.length ? `<details class="card"><summary><strong>📨 ${T("Chiedi anche ad altri maker (fino a 3)")}</strong></summary><p class="small muted">${T("Mandi la stessa richiesta anche a loro e poi confronti le offerte. Accetti solo quella che preferisci.")}</p>
       ${similar.slice(0, 6).map((s) => `<label class="check"><input type="checkbox" data-also="${esc(s.id)}"> <strong translate="no">${esc(s.display_name)}</strong> <span class="small muted">${esc([s.city, km(s.distance_km), s.rating_count ? "★ " + num(s.rating_avg, 1) : ""].filter(Boolean).join(" · "))}</span></label>`).join("")}</details>` : ""}
     ${away ? `<p>🏖 ${esc(away)}</p>` : ""}${m.min_price > 0 ? `<p>💶 ${T("Ordine minimo {0} €", num(m.min_price))}</p>` : ""}
@@ -373,9 +375,10 @@ export async function newRequest(makerId) {
     const a = stl.info(), p = mp();
     if (!a || !p.model) return null;
     const sliced = f.sliced && f.sliced.key === sliceKey() ? f.sliced.stats : null;
-    const qd = sliced ? quoteFromSlice(sliced, { hourlyRate: Number(p.hourly_rate), gramRate: Number(p.gram_rate), quantity: f.qty, shipping: f.delivery === "shipping" })
+    const shipFn = (goods) => shipCost(m.ship_rates, a.x, a.y, a.z, f.qty, goods);
+    const qd = sliced ? quoteFromSlice(sliced, { hourlyRate: Number(p.hourly_rate), gramRate: Number(p.gram_rate), quantity: f.qty, shipping: f.delivery === "shipping", shipFn })
       : quote({ model: p.model, hourlyRate: Number(p.hourly_rate), gramRate: Number(p.gram_rate), material: f.material, volumeCm3: a.cm3, heightMm: a.z,
-      quantity: f.qty, shipping: f.delivery === "shipping", params: { shell: stl.shell(), infill: f.infill / 100 } });
+      quantity: f.qty, shipping: f.delivery === "shipping", params: { shell: stl.shell(), infill: f.infill / 100 }, shipFn });
     if (!qd) return null;
     const qtyPct = m.qty_discount_pct > 0 && f.qty >= (m.qty_discount_min || 5) ? m.qty_discount_pct : null;
     const discounts = [qtyPct, firstPct > 0 ? firstPct : null, f.promo?.pct, bonusPct > 0 ? bonusPct : null, eduPct, flashPct, loyaltyPct].filter((x) => x > 0);
@@ -396,6 +399,9 @@ export async function newRequest(makerId) {
     $("strength").textContent = strength();
     const ship = f.delivery === "shipping";
     $("ship").hidden = !ship; $("pickup-line").hidden = ship;
+    if (ship) { const sc = $("shipcost"), cr = a ? compute() : null; if (sc) sc.innerHTML = !cr ? "" : cr.qd.shipping === 0 ? `📦 ${T("Spedizione gratis (ordini sopra {0} €)", num(+m.ship_rates?.free_over || 0))}`
+      : shipRatesOk(m.ship_rates) ? `📦 ${T("Spedizione {0} € · {1}", num(cr.qd.shipping), { s: t("pacco piccolo"), m: t("pacco medio"), l: t("pacco grande") }[shipSizeClass(a.x, a.y, a.z, f.qty)])}${m.ship_rates.free_over > 0 ? `<br><span class="small muted">${T("Gratis sopra {0} €", num(+m.ship_rates.free_over))}</span>` : ""}`
+      : `📦 ${T("Spedizione stimata {0} €", num(cr.qd.shipping))}`; }
     $("pdate-l").textContent = "🗓 " + (ship ? t("Entro quando ti serve?") : t("Quando vorresti ritirarlo?"));
     const sn = $("svc-note"); if (sn) sn.textContent = t("I servizi \"al pezzo\" contano per {0} pezzi.", f.qty);
     const r = compute();
@@ -529,6 +535,7 @@ export async function newRequest(makerId) {
         p_est_volume: round2(a.cm3), p_size_x: round2(a.x), p_size_y: round2(a.y), p_size_z: round2(a.z), p_address: addr };
       await rpc("create_request", { p_id: id, p_maker: makerId, p_printer: p.id, p_file_path: path, p_notes: notes, p_est_total: r?.total ?? null, ...base });
       path = null;
+      if ($("conf")?.checked) await rpc("request_set_confidential", { p_id: id, p_on: true }).catch(() => {});   // 125: prima delle copie
       if (f.promo) await rpc("promo_redeem", { p_request: id, p_code: f.promo.code }).catch(() => {});
       if (bonusPct > 0) await rpc("bonus_use", { p_request: id }).catch(() => {});
       if ((f.urgent && m.urgent_pct > 0) || f.date) await rpc("request_set_prefs", { p_request: id, p_urgent: f.urgent && m.urgent_pct > 0, p_date: f.date || null }).catch(() => {});
@@ -591,7 +598,7 @@ export async function openRequests() {
       ${o.status === "assigned" && o.request_id ? `<a class="btn wide" href="#/chat/${esc(o.request_id)}">${T("Apri la richiesta")}</a>`
         : o.status === "open" ? `<div class="row"><button class="btn small" data-x="toggle" data-id="${esc(o.id)}" ${o.offer_count ? "" : "disabled"}>${open === o.id ? T("Nascondi offerte") : T("Vedi offerte")}</button>
           <button class="btn ghost small" data-x="close" data-id="${esc(o.id)}">${T("Chiudi")}</button></div>` : ""}
-      ${open === o.id ? [...offers].sort((a, b) => a.price - b.price).map((x, i) => `<div class="offer-row">${i === 0 && offers.length > 1 ? `<p class="small"><strong>🏆 ${T("Offerta più bassa")}</strong></p>` : ""}
+      ${open === o.id ? offerCompare(offers) : ""}${open === o.id ? [...offers].sort((a, b) => a.price - b.price).map((x, i) => `<div class="offer-row">${i === 0 && offers.length > 1 ? `<p class="small"><strong>🏆 ${T("Offerta più bassa")}</strong></p>` : ""}
         <div class="row">${avatar(x.maker_name)}<div class="grow"><strong translate="no">${esc(x.maker_name)}</strong><br><span class="small">${x.rating_count ? `★ ${num(x.rating_avg, 1)} (${x.rating_count})` : T("Nuovo")}</span></div><strong class="big">${euro(x.price)}</strong></div>
         <p class="small muted">${esc([x.printer_name, t("pronta il {0}", fmtDay(x.ready_date)), x.distance_km != null ? km(x.distance_km) : ""].filter(Boolean).join(" · "))}</p>
         ${x.note ? `<p translate="no">“${esc(x.note)}”</p>` : ""}<div class="row"><button class="btn small" data-x="choose" data-id="${esc(x.id)}|${esc(x.maker_name)}|${x.price}">${T("Scegli")}</button><a class="btn ghost small" href="#/m/${esc(x.maker_id)}">${T("Profilo")}</a></div></div>`).join("") : ""}</div>`).join("")
@@ -621,6 +628,7 @@ async function nearOpen() {
       ${o.size_x != null ? `<p class="small">${T("Misure")}: ${esc(sizeLabel(o.size_x, o.size_y, o.size_z))}</p>` : ""}${o.est_volume_cm3 != null ? `<p class="small">${T("Volume del pezzo")}: ${num(o.est_volume_cm3, 1)} cm³</p>` : ""}
       ${o.notes ? `<p translate="no">“${esc(o.notes)}”</p>` : ""}<p class="small"><strong>${o.offer_count === 0 ? T("Nessuna offerta per ora: sii il primo!") : T("{0} offerte già fatte", o.offer_count)}</strong> · ${esc(countdown(o.expires_at))}</p>
       ${o.my_price != null ? chip(T("La tua offerta: {0} €", num(o.my_price)), "dark") : ""}
+      ${o.reverse_auction ? `<p class="small reverse-note">🔻 ${o.best_price != null ? T("Asta al ribasso: l'offerta più bassa è {0} €. Per entrare fai meno.", num(+o.best_price)) : T("Asta al ribasso: fai la prima offerta.")}</p>` : ""}
       <div class="row"><button class="btn small" data-offer="${esc(o.id)}">${o.my_price == null ? T("Fai un'offerta") : T("Cambia offerta")}</button><button class="btn ghost small" data-file="${esc(o.file_path)}" data-name="${esc(o.file_name)}">⬇ ${T("File")}</button></div></div>`).join("")
       : empty("📍", t("Nessuna richiesta aperta vicino a te"), t("Quando qualcuno nella tua zona pubblica un file, lo trovi qui. Mettiti \"Disponibile ora\" dal Profilo per farti trovare."));
     $("ol").querySelectorAll("[data-file]").forEach((b) => (b.onclick = async () => { try { const { data, error } = await sb.storage.from("request-files").download(b.dataset.file); if (error) throw error; saveBlob(data, b.dataset.name); toast(t("File salvato")); } catch (e) { toast(errText(e)); } }));
@@ -660,6 +668,8 @@ export async function newOpenRequest() {
     <h3>${T("Maker entro")}</h3><div class="row">${[10, 30, 60, 100, 300].map((r) => `<label class="chip"><input type="radio" name="rad" value="${r}"${r === 30 ? " checked" : ""}> ${r} km</label>`).join("")}</div><p class="small" id="rad-hint" hidden>${T("Con un raggio così ampio conviene la spedizione.")}</p>
     <h3>${T("Per quanto tempo accetti offerte")}</h3><div class="row">${[[24, "⚡ " + t("24 ore (asta lampo)")], [72, t("3 giorni")], [168, t("7 giorni")]].map(([h, l]) => `<label class="chip"><input type="radio" name="hrs" value="${h}"${h === 168 ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div>
     <p class="small muted">${T("Alla fine ti avvisiamo con il numero di offerte e la più bassa: scegli tu il maker.")}</p>
+    <label class="row"><input type="checkbox" id="rev"> 🔻 ${T("Asta al ribasso")}</label>
+    <p class="small muted">${T("I maker vedono l'offerta più bassa e per entrare devono fare meno.")}</p>
     <label for="nt">${T("Note per i maker (facoltative)")}</label><textarea id="nt" maxlength="900" rows="3"></textarea></div>
     <aside><p class="bad small" id="err" hidden></p><button class="btn wide" id="send">${T("Pubblica la richiesta")}</button></aside></div>`;
   const stl = stlBox($("stlbox"), () => {});
@@ -712,6 +722,7 @@ export async function newOpenRequest() {
         p_est_volume: round2(a.cm3), p_size_x: round2(a.x), p_size_y: round2(a.y), p_size_z: round2(a.z), p_lat: lat, p_lng: lng, p_city: place, p_radius_km: f.radius, p_address: addr });
       path = null;
       if (f.hours !== 168) await rpc("open_request_set_duration", { p_id: id, p_hours: f.hours }).catch(() => {});
+      if ($("rev")?.checked) await rpc("open_request_set_reverse", { p_id: id, p_on: true }).catch(() => {});
       pushCall({ open_request_id: id });
       state.stl = null;
       toast(t("Richiesta pubblicata: i maker vicini possono farti un'offerta."));

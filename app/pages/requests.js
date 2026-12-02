@@ -14,6 +14,7 @@ import { readStl } from "../slicer.js";
 import { liveCard } from "../live.js";
 import { PRICING } from "../estimate.js";
 import { aiAssist, chatLines } from "../ai.js";
+import { qcCard, ndaCard } from "../idee.js";
 
 const STEPS = ["sent", "offered", "accepted", "printing", "ready", "completed"];
 const ACTIVE = ["inquiry", "sent", "offered", "accepted", "printing", "ready"];
@@ -221,6 +222,7 @@ async function drawCards(ctx) {
     <h2>${esc(statusLabel(s, d.delivery, isCustomer))}</h2>${statusHelp(d)}
     ${closed && d.cancel_reason ? `<p class="small">${T("Motivo: {0}", tServer(d.cancel_reason))}</p>` : ""}
     ${!closed && s !== "inquiry" ? `<div class="steps">${STEPS.map((x, i) => `<span class="${i <= STEPS.indexOf(s) ? "on" : ""}"></span>`).join("")}</div>` : ""}</div>`);
+  out.push(`<div id="nda"></div>`);   // 125: richiesta riservata
   // 106: stampa in diretta (la riempie live.js)
   if (["accepted", "printing", "ready"].includes(s)) out.push(`<div id="live"></div>`);
   if (isCustomer && ["inquiry", "sent"].includes(s)) out.push(`<p class="small muted">${ex.other_seen_at ? "👀 " + T("{0} ha visto la richiesta {1}", d.maker_name, fmtWhen(ex.other_seen_at)) : T("{0} non ha ancora aperto la richiesta", d.maker_name)}</p>`);
@@ -308,6 +310,8 @@ async function drawCards(ctx) {
       ${isCustomer && st === "pending" ? `<p class="small muted">${T("Controlla che il pezzo sia come lo volevi prima del ritiro o della spedizione.")}</p><div class="row"><button class="btn small" data-act="photoOk">${T("Va bene")}</button><button class="btn ghost small" data-act="photoFix">${T("Chiedi correzione")}</button></div>` : ""}
       ${!isCustomer && s !== "completed" ? `${ex.final_photo_path ? "" : `<p class="small muted">${T("Prima di consegnare manda una foto del pezzo: il cliente la conferma e si evitano sorprese.")}</p>`}<button class="btn ghost small" data-act="finalPhoto">${ex.final_photo_path ? T("Manda una nuova foto") : T("Manda la foto")}</button>` : ""}</div>`);
   }
+  // 122 · Controllo qualità con il calibro
+  if (["printing", "ready", "completed"].includes(s)) out.push(`<div id="qc"></div>`);
   // Controllo difetti con l'AI (solo il maker, sulla foto del pezzo finito)
   if (!isCustomer && ex.final_photo_path && s !== "cancelled") out.push(`<div class="card"><h3>🔎 ${T("Controllo difetti con l'AI")}</h3><div id="defect">
     <p class="small muted">${T("Prima di consegnare, l'AI guarda la foto del pezzo e segnala difetti visibili (fili, bave, strati irregolari, deformazioni) con un consiglio per ognuno.")}</p>
@@ -362,6 +366,8 @@ async function drawCards(ctx) {
   wireFile(ctx);
   loadPrivatePhotos($("cards"));
   if ($("live")) liveCard($("live"), id, { waiting: ["accepted", "printing"].includes(s) });
+  if ($("nda")) ndaCard($("nda"), { id, customer: isCustomer, reload: ctx.reload });
+  if ($("qc")) qcCard($("qc"), { id, me: ctx.me, maker: !isCustomer, status: s, reload: ctx.reload });
 }
 
 function statusHelp(d) {

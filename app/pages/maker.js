@@ -44,7 +44,12 @@ export async function makerProfile() {
       <label for="mb">${T("Presentazione (facoltativa)")}</label><textarea id="mb" maxlength="300" rows="3" placeholder="${T("Es. Stampo in PLA e PETG, rispondo entro sera.")}">${esc(m?.bio || "")}</textarea></div>
     <div class="card"><h2>${T("Consegna")}</h2>
       <label class="check"><input type="checkbox" id="mp" ${m ? (m.offers_pickup ? "checked" : "") : "checked"}> <span><strong>${T("Ritiro di persona")}</strong><br><span class="small muted">${T("Il cliente passa a prendere il pezzo")}</span></span></label>
-      <label class="check"><input type="checkbox" id="ms" ${m?.offers_shipping ? "checked" : ""}> <span><strong>${T("Spedisco")}</strong><br><span class="small muted">${T("Spedizione in Italia, costo stimato {0} €", num(7))}</span></span></label></div>
+      <label class="check"><input type="checkbox" id="ms" ${m?.offers_shipping ? "checked" : ""}> <span><strong>${T("Spedisco")}</strong><br><span class="small muted">${T("Spedizione in Italia, costo stimato {0} €", num(7))}</span></span></label>
+      <div class="ship-rates" id="sr" ${m?.offers_shipping ? "" : "hidden"}><strong>📦 ${T("Le tue spese di spedizione")}</strong>
+        <span class="small muted">${T("Scegli quanto chiedi per pacco: la misura la calcoliamo dal file. Se non scrivi niente usiamo {0} €.", num(7))}</span>
+        <div class="row"><label class="grow">${T("Piccolo €")}<input id="srs" inputmode="decimal" value="${m?.ship_rates?.s != null ? esc(num(+m.ship_rates.s)) : ""}"></label><label class="grow">${T("Medio €")}<input id="srm" inputmode="decimal" value="${m?.ship_rates?.m != null ? esc(num(+m.ship_rates.m)) : ""}"></label><label class="grow">${T("Grande €")}<input id="srl" inputmode="decimal" value="${m?.ship_rates?.l != null ? esc(num(+m.ship_rates.l)) : ""}"></label></div>
+        <label>${T("Gratis sopra (€, facoltativo)")}<input id="srf" inputmode="decimal" value="${m?.ship_rates?.free_over != null ? esc(num(+m.ship_rates.free_over)) : ""}"></label>
+        <span class="small muted">${T("Piccolo: fino a 25 cm · medio: fino a 45 cm · grande: oltre.")}</span></div></div>
     <div class="card"><h2>${T("Posizione")}</h2><p id="loc-l"><strong>${f.lat != null ? T("Posizione impostata") : T("Non ancora impostata")}</strong></p>
       <p class="small muted">${T("Gli altri vedono solo la zona, arrotondata a circa 1 km. La posizione esatta resta privata.")}</p>
       <button class="btn ghost" id="gps">📍 ${T("Usa la mia posizione attuale")}</button>
@@ -52,6 +57,7 @@ export async function makerProfile() {
     <p class="bad" id="err" hidden></p><button class="btn wide" id="save">${m ? T("Salva modifiche") : T("Crea profilo maker")}</button>
     ${m ? `<div id="media"></div>` : ""}</div>`;
   const setLoc = (lat, lng, note) => { f.lat = lat; f.lng = lng; $("loc-l").innerHTML = `<strong>${esc(note)}</strong>`; };
+  $("ms").addEventListener("change", () => { $("sr").hidden = !$("ms").checked; });   // 124
   $("gps").onclick = () => {
     if (!navigator.geolocation) return toast(t("Posizione non disponibile: attiva la localizzazione o cerca un indirizzo."));
     $("gps").textContent = t("Cerco la posizione…");
@@ -74,14 +80,18 @@ export async function makerProfile() {
   };
   $("save").onclick = async () => {
     const name = $("mn").value.trim(), city = $("mc").value.trim(), pickup = $("mp").checked, shipping = $("ms").checked;
+    // 124: spese di spedizione (tutte e tre o nessuna)
+    const sr = ["srs", "srm", "srl", "srf"].map((k) => $(k)?.value.trim() || ""), srN = sr.map((x) => (x ? parseDecimal(x) : null));
+    const srAny = sr.slice(0, 3).some(Boolean), srBad = shipping && srAny && (srN.slice(0, 3).some((x) => x == null) || (sr[3] && srN[3] == null));
     const problem = name.length < 2 ? t("Il nome deve avere almeno 2 caratteri.") : name.length > 60 ? t("Il nome può avere al massimo 60 caratteri.")
-      : !city ? t("Scrivi la tua città.") : f.lat == null ? t("Imposta la posizione.") : !pickup && !shipping ? t("Scegli almeno ritiro di persona o spedizione.") : null;
+      : !city ? t("Scrivi la tua città.") : f.lat == null ? t("Imposta la posizione.") : !pickup && !shipping ? t("Scegli almeno ritiro di persona o spedizione.") : srBad ? t("Scrivi il prezzo per tutte e tre le misure.") : null;
     $("err").hidden = !problem; $("err").textContent = problem || "";
     if (problem) return;
     const b = $("save"); b.disabled = true; b.textContent = t("Salvo…");
     try {
       await q(sb.from("makers").upsert({ id: myId(), display_name: name, city, bio: $("mb").value.trim().slice(0, 300), offers_pickup: pickup, offers_shipping: shipping, active: m ? m.active : true }));
       await rpc("set_my_location", { p_lat: f.lat, p_lng: f.lng });
+      if (shipping && (srAny || m?.ship_rates)) await rpc("maker_set_ship_rates", { p_rates: srAny ? { s: srN[0], m: srN[1], l: srN[2], free_over: srN[3] } : null });
       await refreshMe().catch(() => {});
       toast(m ? t("Profilo salvato") : t("Benvenuto tra i maker! Ora aggiungi una stampante."));
       location.hash = m ? back : "#/maker/stampante/nuova";
@@ -418,28 +428,31 @@ export async function spools() {
   v.innerHTML = `${backBar(t("Magazzino filamenti"), back)}<div class="narrow">
     <p class="muted">${T("Segna le tue bobine: quando un lavoro della lavagna è pronto, i grammi si scalano da soli e ti avvisiamo quando una sta finendo.")}</p>
     <button class="btn wide" id="add">+ ${T("Aggiungi una bobina")}</button>
+    <button class="btn ghost wide" id="scan" style="margin-top:8px">📷 ${T("Scansiona il codice della bobina")}</button>
     <div class="list" style="margin-top:12px">${list.map((s) => `<button class="card spool" data-s="${esc(s.id)}"><div class="row"><strong class="grow">🧵 ${esc(label(s))}</strong>${s.remaining_g < s.low_g ? chip(T("Sta finendo"), "bad") : ""}</div>
       <progress max="${Math.max(1, s.total_g)}" value="${s.remaining_g}"></progress><span class="small muted">${T("{0} g su {1} g · {2} €/kg", s.remaining_g, s.total_g, num(s.total_g > 0 ? s.price_eur * 1000 / s.total_g : 0))}</span></button>`).join("")}</div>
     <p class="small"><a href="#/maker/inventario">${T("Inventario filamento")}</a></p></div>`;
   $("add").onclick = () => spoolDialog(null);
+  $("scan").onclick = () => scanDialog();   // 126
   v.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => spoolDialog(list.find((x) => x.id === b.dataset.s))));
 }
 const label = (s) => [s.material, s.color, s.brand].filter((x) => x && String(x).trim()).join(" ");
 function spoolDialog(s) {
-  const dl = dialog(`<h2>${s ? T("Bobina") : T("Nuova bobina")}</h2>
-    <label>${T("Materiale")}</label><select id="sm">${MATERIALS.ALL.map((x) => `<option value="${esc(x)}" ${x === (s?.material || "PLA") ? "selected" : ""}>${T(x)}</option>`).join("")}</select>
+  const dl = dialog(`<h2>${s?.id ? T("Bobina") : T("Nuova bobina")}</h2>
+    <label>${T("Materiale")}</label><select id="sm">${(s?.material && !MATERIALS.ALL.includes(s.material) ? [s.material, ...MATERIALS.ALL] : MATERIALS.ALL).map((x) => `<option value="${esc(x)}" ${x === (s?.material || "PLA") ? "selected" : ""}>${T(x)}</option>`).join("")}</select>
     <label for="sc">${T("Colore")}</label><input id="sc" maxlength="30" value="${esc(s?.color || "")}">
     <label for="sb">${T("Marca (facoltativa)")}</label><input id="sb" maxlength="40" value="${esc(s?.brand || "")}">
     <div class="row"><label class="grow">${T("Peso (g)")}<input id="st" type="number" min="1" value="${s?.total_g ?? 1000}"></label><label class="grow">${T("Restanti (g)")}<input id="sr" type="number" min="0" value="${s?.remaining_g ?? 1000}"></label></div>
     <label for="sp">${T("Prezzo (€)")}</label><input id="sp" inputmode="decimal" value="${esc(num(s?.price_eur ?? 20))}">
-    <div class="row end">${s ? `<button class="btn ghost bad" data-del>${T("Elimina")}</button>` : ""}<span class="grow"></span><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
+    ${s?.barcode ? `<p class="small muted">🏷️ ${T("Codice: {0}", esc(s.barcode))}</p>` : ""}
+    <div class="row end">${s?.id ? `<button class="btn ghost bad" data-del>${T("Elimina")}</button>` : ""}<span class="grow"></span><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
   dl.querySelector("[data-no]").onclick = () => dl.close();
   dl.querySelector("[data-del]")?.addEventListener("click", async () => { try { await q(sb.from("filament_spools").delete().eq("id", s.id)); dl.close(); spools(); } catch (e) { toast(errText(e)); } });
   dl.querySelector("[data-ok]").onclick = async () => {
     const tg = Math.max(1, Math.round(+dl.querySelector("#st").value || 1000));
     const w = { material: dl.querySelector("#sm").value, color: dl.querySelector("#sc").value.trim(), brand: dl.querySelector("#sb").value.trim(), total_g: tg,
-      remaining_g: Math.min(tg, Math.max(0, Math.round(+dl.querySelector("#sr").value || 0))), price_eur: parseDecimal(dl.querySelector("#sp").value) ?? 20, low_g: s?.low_g ?? 150 };
-    try { if (s) await q(sb.from("filament_spools").update(w).eq("id", s.id)); else await q(sb.from("filament_spools").insert(w)); dl.close(); spools(); } catch (e) { toast(errText(e)); }
+      remaining_g: Math.min(tg, Math.max(0, Math.round(+dl.querySelector("#sr").value || 0))), price_eur: parseDecimal(dl.querySelector("#sp").value) ?? 20, low_g: s?.low_g ?? 150, ...(s?.barcode ? { barcode: s.barcode } : {}) };
+    try { if (s?.id) await q(sb.from("filament_spools").update(w).eq("id", s.id)); else await q(sb.from("filament_spools").insert(w)); dl.close(); spools(); } catch (e) { toast(errText(e)); }
   };
 }
 export async function filamentStock() {
@@ -484,3 +497,119 @@ export async function rates() {
 }
 
 export * from "./maker2.js";
+
+// ---------------------------------------------------------------------------
+// 123 · Promemoria di manutenzione delle stampanti (come MaintenanceScreen dell'app)
+// ---------------------------------------------------------------------------
+export async function maintenance() {
+  if (await needMaker(t("Manutenzione stampanti"))) return;
+  setTitle(t("Manutenzione stampanti"));
+  const v = view();
+  let d;
+  try { d = await rpc("maintenance_overview"); } catch (e) { v.innerHTML = `${backBar(t("Manutenzione stampanti"), back)}<p class="center">${esc(errText(e))}</p>`; return; }
+  const printers = d?.printers || [], tasks = d?.tasks || [];
+  const due = tasks.filter((x) => x.due).length;
+  const row = (x) => `<div class="maint-row${x.due ? " due" : ""}"><div class="row"><strong class="grow">${esc(t(x.task))}</strong>${x.due ? chip(T("Da fare"), "bad") : ""}</div>
+    <progress max="1" value="${Math.min(1, +x.pct || 0)}"></progress>
+    <span class="small muted">${[x.every_jobs != null ? T("{0} lavori su {1}", x.jobs_since, x.every_jobs) : "", x.every_days != null ? T("{0} giorni su {1}", x.days_since, x.every_days) : ""].filter(Boolean).join(" · ")}</span>
+    <div class="row"><button class="btn ${x.due ? "" : "ghost "}small" data-done="${esc(x.id)}">${T("Fatto")}</button><button class="btn ghost small" data-edit="${esc(x.id)}">${T("Modifica")}</button></div></div>`;
+  v.innerHTML = `${backBar(t("Manutenzione stampanti"), back)}<div class="narrow">
+    <p class="muted">${T("Segna cosa fare e ogni quanto: contiamo i lavori finiti su ogni stampante e ti avvisiamo quando è ora.")}</p>
+    ${due ? `<p class="bad"><strong>🔧 ${T("Da fare adesso: {0}", due)}</strong></p>` : ""}
+    ${printers.length ? printers.map((p) => {
+      const mine = tasks.filter((x) => x.printer_id === p.id);
+      return `<div class="card maint"><h3>🖨️ ${esc(p.name)}</h3>
+        ${mine.length ? mine.map(row).join("") : `<p>${T("Nessuna attività per questa stampante.")}</p><button class="btn small" data-def="${esc(p.id)}">${T("Aggiungi le attività consigliate")}</button>`}
+        <p><button class="btn ghost small" data-add="${esc(p.id)}">+ ${T("Aggiungi attività")}</button></p></div>`;
+    }).join("") : empty("🔧", t("Nessuna stampante"), t("Aggiungi prima una stampante nel tuo profilo maker."))}</div>`;
+  const go = async (b, fn, ok) => { b.disabled = true; try { await fn(); if (ok) toast(ok); maintenance(); } catch (e) { toast(errText(e)); b.disabled = false; } };
+  v.querySelectorAll("[data-def]").forEach((b) => (b.onclick = () => go(b, () => rpc("maintenance_add_defaults", { p_printer: b.dataset.def }), t("Attività aggiunte"))));
+  v.querySelectorAll("[data-done]").forEach((b) => (b.onclick = () => go(b, () => rpc("maintenance_done", { p_id: b.dataset.done }), t("Fatto: il conto riparte da adesso"))));
+  v.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => maintDialog(printers.find((p) => p.id === b.dataset.add), null)));
+  v.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { const x = tasks.find((y) => y.id === b.dataset.edit); maintDialog(printers.find((p) => p.id === x.printer_id), x); }));
+}
+
+function maintDialog(p, x) {
+  const dl = dialog(`<h2>${x ? T("Modifica attività") : T("Nuova attività")}</h2><p class="small muted">${esc(p?.name || "")}</p>
+    <label for="mt">${T("Cosa va fatto")}</label><input id="mt" maxlength="60" value="${esc(x ? t(x.task) : "")}">
+    <div class="row"><label class="grow">${T("Ogni … lavori")}<input id="mj" type="number" min="1" max="1000" value="${x?.every_jobs ?? ""}"></label>
+      <label class="grow">${T("Ogni … giorni")}<input id="md" type="number" min="1" max="730" value="${x?.every_days ?? ""}"></label></div>
+    <p class="small muted">${T("Basta uno dei due: vale quello che arriva prima.")}</p><p class="bad small" id="merr" hidden></p>
+    <div class="row end">${x ? `<button class="btn ghost bad" data-del>${T("Elimina attività")}</button>` : ""}<span class="grow"></span><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
+  const err = (m) => { const e = dl.querySelector("#merr"); e.hidden = false; e.textContent = m; };
+  dl.querySelector("[data-no]").onclick = () => dl.close();
+  dl.querySelector("[data-del]")?.addEventListener("click", async () => { try { await rpc("maintenance_delete", { p_id: x.id }); dl.close(); toast(t("Attività eliminata")); maintenance(); } catch (e) { err(errText(e)); } });
+  dl.querySelector("[data-ok]").onclick = async () => {
+    const task = dl.querySelector("#mt").value.trim(), j = Math.round(+dl.querySelector("#mj").value) || null, g = Math.round(+dl.querySelector("#md").value) || null;
+    if (!task) return err(t("Scrivi cosa va fatto."));
+    if (!(j > 0) && !(g > 0)) return err(t("Scegli ogni quanti lavori o ogni quanti giorni."));
+    try {
+      await rpc("maintenance_save", { p_id: x?.id ?? null, p_printer: p.id, p_task: task, p_every_jobs: j > 0 ? j : null, p_every_days: g > 0 ? g : null });
+      dl.close(); toast(t("Salvato")); maintenance();
+    } catch (e) { err(errText(e)); }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 126 · Codice a barre delle bobine (come BobineUi.kt dell'app)
+// ---------------------------------------------------------------------------
+async function readBarcode(file) {
+  if (!("BarcodeDetector" in window)) return { unsupported: true };
+  try {
+    const det = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code", "data_matrix"] });
+    const bmp = await createImageBitmap(file);
+    const found = await det.detect(bmp);
+    const raw = found?.[0]?.rawValue || "";
+    const code = raw.trim().replace(/[^A-Za-z0-9 ._/+-]/g, "").slice(0, 64);
+    return { code: code.length >= 4 ? code : null };
+  } catch (_) { return { code: null }; }
+}
+const fromLookup = (r) => {
+  const m = r.mine?.[0], c = r.catalog;
+  if (m) return { ...m, id: null, remaining_g: m.total_g };
+  if (c) return { material: c.material, color: c.color, brand: c.brand, total_g: c.total_g, remaining_g: c.total_g, barcode: r.code };
+  return { material: "PLA", barcode: r.code };
+};
+function scanDialog() {
+  const dl = dialog(`<h2>${T("Codice della bobina")}</h2>
+    <p class="small">${T("Fotografa il codice a barre sulla scatola o sull'etichetta: ritroviamo la bobina o compiliamo i dati per te.")}</p>
+    <label class="btn ghost wide file-btn">📷 ${T("Scatta o scegli una foto")}<input type="file" id="bc-f" accept="image/*" capture="environment" hidden></label>
+    <label for="bc-c">${T("…oppure scrivi il codice")}</label><input id="bc-c" maxlength="64" inputmode="numeric" autocomplete="off">
+    <p class="bad small" id="bc-err" hidden></p>
+    <div class="row end"><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-ok>${T("Cerca")}</button></div>`);
+  const err = (m) => { const e = dl.querySelector("#bc-err"); e.hidden = !m; e.textContent = m || ""; };
+  const go = async (code) => {
+    if (!code || code.trim().length < 4) return err(t("Scrivi almeno 4 caratteri del codice."));
+    try {
+      const r = await rpc("spool_lookup", { p_code: code.trim() });
+      dl.close();
+      if (r.mine?.length) return scanChoice(r);
+      if (r.catalog) toast(t("Dati dal catalogo dei maker: controllali prima di salvare"));
+      spoolDialog(fromLookup(r));
+    } catch (e) { err(errText(e)); }
+  };
+  dl.querySelector("[data-no]").onclick = () => dl.close();
+  dl.querySelector("[data-ok]").onclick = () => go(dl.querySelector("#bc-c").value);
+  dl.querySelector("#bc-f").onchange = async (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    err(""); const r = await readBarcode(f);
+    if (r.unsupported) return err(t("Questo browser non legge i codici dalle foto: scrivi il codice a mano (o usa l'app)."));
+    if (!r.code) return err(t("Non trovo un codice nella foto: avvicinati, mettilo dritto e con buona luce, oppure scrivi il codice a mano."));
+    dl.querySelector("#bc-c").value = r.code; go(r.code);
+  };
+}
+function scanChoice(r) {
+  const dl = dialog(`<h2>${T("Bobine con questo codice: {0}", r.mine.length)}</h2>
+    <p class="small">${T("Tocca quella da aggiornare (per esempio dopo averla pesata):")}</p>
+    <div class="list">${r.mine.map((s) => `<button class="card spool" data-e="${esc(s.id)}">🧵 ${esc(label(s))} · ${T("{0} g su {1} g", s.remaining_g, s.total_g)}</button>`).join("")}</div>
+    <div class="row end"><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-new>+ ${T("Aggiungi una nuova uguale")}</button></div>`);
+  dl.querySelector("[data-no]").onclick = () => dl.close();
+  dl.querySelector("[data-new]").onclick = () => { dl.close(); spoolDialog(fromLookup(r)); };
+  dl.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => { dl.close(); spoolDialog(r.mine.find((x) => x.id === b.dataset.e)); }));
+}
+
+// 127 · 36: stampa venuta male? (la pagina sta in aiphoto.js)
+export async function defectHelp() { (await import("../aiphoto.js")).defectHelpPage(); }
+
+// 129 · 55: assistente vocale (la pagina sta in aiphoto.js)
+export async function voiceAssistant() { (await import("../aiphoto.js")).voicePage(); }

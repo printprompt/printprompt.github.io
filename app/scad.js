@@ -92,18 +92,27 @@ export function withValue(code, p, value) {
 
 // ---------------------------------------------------------------- modelli pronti con il tuo testo (senza AI)
 export const cleanText = (raw) => [...String(raw || "")].filter((c) => /[\p{L}\p{N} .,\-:/&!?+']/u.test(c)).join("").trim().slice(0, 20);
-export function templateCode(kind, engraved, text) {
+export function templateCode(kind, engraved, text, size = "m") {
+  // 128 · idea 2: tre misure (piccolo, medio, grande) e il gancio da muro
+  const k = { s: 0.75, m: 1, l: 1.4 }[size] || 1, f = (v) => +(v * k).toFixed(2);
   const txt = text.replace(/[\\"]/g, "");
   const font = "Liberation Sans:style=Bold";
+  if (kind === "hook") {
+    // profilo a J estruso: si stampa sdraiato, con due fori per le viti nella parte che va al muro
+    return `H = ${f(50)}; L = ${f(30)}; W = ${f(16)}; t = ${f(4)}; tip = ${f(14)}; hole = 4;\n` +
+      `difference() {\n  linear_extrude(W) union() {\n    square([t, H]);\n    square([L, t]);\n    translate([L - t, 0]) square([t, tip]);\n  }\n` +
+      `  for (y = [H * 0.45, H * 0.8]) translate([-1, y, W / 2]) rotate([0, 90, 0]) cylinder(d = hole, h = t + 2, $fn = 32);\n` +
+      `  for (y = [H * 0.45, H * 0.8]) translate([t - 1.2, y, W / 2]) rotate([0, 90, 0]) cylinder(d1 = hole, d2 = hole + 4, h = 1.3, $fn = 32);\n}\n`;
+  }
   if (kind === "keychain") {
-    const base = `hull() { cylinder(d = 16, h = th, $fn = 48); translate([w, 0, 0]) cylinder(d = 16, h = th, $fn = 48); }\n  translate([0, 0, -1]) cylinder(d = 4, h = th + 2, $fn = 32);`;
-    return `txt = "${txt}"; s = 8; w = len(txt) * s * 0.75 + 22; th = 3;\n` + (engraved
+    const base = `hull() { cylinder(d = ${f(16)}, h = th, $fn = 48); translate([w, 0, 0]) cylinder(d = ${f(16)}, h = th, $fn = 48); }\n  translate([0, 0, -1]) cylinder(d = 4, h = th + 2, $fn = 32);`;
+    return `txt = "${txt}"; s = ${f(8)}; w = len(txt) * s * 0.75 + ${f(22)}; th = 3;\n` + (engraved
       ? `difference() {\n  ${base}\n  translate([w / 2 + 2, 0, th - 1]) linear_extrude(2) text(txt, size = s, halign = "center", valign = "center", font = "${font}");\n}\n`
       : `difference() {\n  ${base}\n}\ntranslate([w / 2 + 2, 0, th - 0.01]) linear_extrude(1.2) text(txt, size = s, halign = "center", valign = "center", font = "${font}");\n`);
   }
-  return `txt = "${txt}"; s = 10; w = len(txt) * s * 0.72 + 24; th = 4;\n` + (engraved
-    ? `difference() {\n  translate([-w / 2, -14, 0]) cube([w, 28, th]);\n  translate([0, 0, th - 1.2]) linear_extrude(2) text(txt, size = s, halign = "center", valign = "center", font = "${font}");\n}\n`
-    : `translate([-w / 2, -14, 0]) cube([w, 28, th]);\ntranslate([0, 0, th - 0.01]) linear_extrude(1.5) text(txt, size = s, halign = "center", valign = "center", font = "${font}");\n`);
+  return `txt = "${txt}"; s = ${f(10)}; w = len(txt) * s * 0.72 + ${f(24)}; th = 4; hh = ${f(28)};\n` + (engraved
+    ? `difference() {\n  translate([-w / 2, -hh / 2, 0]) cube([w, hh, th]);\n  translate([0, 0, th - 1.2]) linear_extrude(2) text(txt, size = s, halign = "center", valign = "center", font = "${font}");\n}\n`
+    : `translate([-w / 2, -hh / 2, 0]) cube([w, hh, th]);\ntranslate([0, 0, th - 0.01]) linear_extrude(1.5) text(txt, size = s, halign = "center", valign = "center", font = "${font}");\n`);
 }
 
 /** Codice OpenSCAD che fora il modello (importato come /model.stl). Misure nelle unità del file. */

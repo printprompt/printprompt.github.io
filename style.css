@@ -82,3 +82,9 @@ mark.todo { background: #ffe066; color: #000; padding: 0 4px; border-radius: 4px
 .foot p { margin: 4px 0; }
 .center { text-align: center; padding-top: 48px; }
 .center img { border-radius: 16px; }
+
+/* 120 · guide */
+.guide-list { list-style: none; padding-left: 0 !important; }
+.guide-list li { margin: 0 0 16px; }
+.guide h2 { margin-top: 1.4em; }
+.guide-cta { text-align: center; }

@@ -29,7 +29,7 @@ export function estimate(model, volumeCm3, heightMm, material, p = PARAMS) {
 export const shellFraction = (cm3, areaMm2) => (cm3 <= 0 ? 1 : Math.min(1, Math.max(0.05, (areaMm2 * 1.2) / (cm3 * 1000))));
 
 /** P = (m · c_mat + t · c_h + c_fix) · (1 + r) + c_sped, come PriceCalculator.quote */
-export function quote({ model, hourlyRate, gramRate, material, volumeCm3, heightMm, quantity = 1, shipping = false, params = PARAMS }) {
+export function quote({ model, hourlyRate, gramRate, material, volumeCm3, heightMm, quantity = 1, shipping = false, params = PARAMS, shipFn = null }) {
   const one = estimate(model, volumeCm3, heightMm, material, { ...PARAMS, ...params });
   if (!one) return null;
   const q = Math.max(1, quantity);
@@ -38,9 +38,21 @@ export function quote({ model, hourlyRate, gramRate, material, volumeCm3, height
   const materialCost = grams * gramRate, machineCost = (minutes / 60) * hourlyRate;
   const subtotal = materialCost + machineCost + PRICING.SETUP_FEE;
   const commission = subtotal * PRICING.COMMISSION;
-  const ship = shipping ? PRICING.SHIPPING_ITALY : 0;
+  const ship = shipping ? (shipFn ? shipFn(subtotal + commission) : PRICING.SHIPPING_ITALY) : 0;
   const printDays = Math.max(1, Math.ceil(minutes / 60 / PRICING.PRINT_HOURS_PER_DAY));
   const ready = Math.max(1, PRICING.QUEUE_DAYS + printDays + PRICING.MARGIN_DAYS - 1);
   return { quantity: q, grams, minutes, materialCost, machineCost, setupFee: PRICING.SETUP_FEE, subtotal, commission, shipping: ship,
     total: subtotal + commission + ship, readyInDays: ready, deliveryInDays: ready + (shipping ? PRICING.COURIER_DAYS : 0) };
+}
+
+// 124 · Spese di spedizione del maker per misura del pacco (come Shipping.kt dell'app)
+export const shipRatesOk = (r) => !!r && r.s != null && r.m != null && r.l != null;
+export function shipSizeClass(x, y, z, quantity = 1) {
+  const longest = Math.max(x, y, z) + 20, box = ((x + 20) * (y + 20) * (z + 20)) / 1000 * Math.max(1, quantity);
+  return longest <= 250 && box <= 2500 ? "s" : longest <= 450 && box <= 20000 ? "m" : "l";
+}
+export function shipCost(rates, x, y, z, quantity, goods) {
+  if (!shipRatesOk(rates)) return PRICING.SHIPPING_ITALY;
+  if (rates.free_over > 0 && goods >= rates.free_over) return 0;
+  return Number(rates[shipSizeClass(x, y, z, quantity)]);
 }

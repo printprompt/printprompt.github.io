@@ -208,12 +208,14 @@ function photoCardHtml() {
     <button class="btn" data-x="photoCreate" ${S.photoPath && !busy() ? "" : "disabled"}>${T("Crea il modello dalla foto")}</button><p class="small muted">${T("Conta come una creazione.")}</p></details>`;
 }
 function personalizeHtml() {
-  const p = S.pers ||= { kind: "keychain", engraved: false };
+  const p = S.pers ||= { kind: "keychain", engraved: false, size: "m" };
   return `<details class="card" id="pz-card" ${S.persOpen ? "open" : ""}><summary><strong>🔤 ${T("Con il tuo testo")}</strong></summary>
-    <p class="small muted">${T("Un nome o una data su un modello già pronto: portachiavi o targhetta, senza bisogno dell'AI.")}</p>
-    <div class="row"><label class="chip"><input type="radio" name="pzk" value="keychain" ${p.kind === "keychain" ? "checked" : ""}> 🔑 ${T("Portachiavi")}</label><label class="chip"><input type="radio" name="pzk" value="plate" ${p.kind === "plate" ? "checked" : ""}> 🪧 ${T("Targhetta")}</label></div>
-    <div class="row" style="margin-top:6px"><label class="chip"><input type="radio" name="pze" value="0" ${p.engraved ? "" : "checked"}> ${T("In rilievo")}</label><label class="chip"><input type="radio" name="pze" value="1" ${p.engraved ? "checked" : ""}> ${T("Inciso")}</label></div>
-    <label for="pz-text">${T("Testo (nome, data…)")}</label><input id="pz-text" maxlength="20" placeholder="${T("Es. Marco o 12/05/2026")}">
+    <p class="small muted">${T("Modelli già pronti, senza bisogno dell'AI: portachiavi o targhetta con il tuo testo, oppure un gancio da muro.")}</p>
+    <div class="row"><label class="chip"><input type="radio" name="pzk" value="keychain" ${p.kind === "keychain" ? "checked" : ""}> 🔑 ${T("Portachiavi")}</label><label class="chip"><input type="radio" name="pzk" value="plate" ${p.kind === "plate" ? "checked" : ""}> 🪧 ${T("Targhetta")}</label><label class="chip"><input type="radio" name="pzk" value="hook" ${p.kind === "hook" ? "checked" : ""}> 🪝 ${T("Gancio da muro")}</label></div>
+    <div class="row" style="margin-top:6px">${[["s", T("Piccolo")], ["m", T("Medio")], ["l", T("Grande")]].map(([k, l]) => `<label class="chip"><input type="radio" name="pzs" value="${k}" ${(p.size || "m") === k ? "checked" : ""}> ${l}</label>`).join("")}</div>
+    <div class="row" id="pz-txt" style="margin-top:6px" ${p.kind === "hook" ? "hidden" : ""}><label class="chip"><input type="radio" name="pze" value="0" ${p.engraved ? "" : "checked"}> ${T("In rilievo")}</label><label class="chip"><input type="radio" name="pze" value="1" ${p.engraved ? "checked" : ""}> ${T("Inciso")}</label></div>
+    <div id="pz-tx" ${p.kind === "hook" ? "hidden" : ""}><label for="pz-text">${T("Testo (nome, data…)")}</label><input id="pz-text" maxlength="20" placeholder="${T("Es. Marco o 12/05/2026")}"></div>
+    <p class="small muted" id="pz-hook" ${p.kind === "hook" ? "" : "hidden"}>${T("Gancio a J con due fori per le viti: medio = 5 cm di altezza, regge cappotti e borse se stampato in PETG.")}</p>
     <button class="btn" data-x="pzMake">${T("Crea e carica il modello")}</button></details>`;
 }
 
@@ -245,14 +247,15 @@ function wireCreate(v) {
     }
     if (x === "photoCreate") { if (need() || !S.photoPath) return; const p = val("ph-text") || t("Ricrea l'oggetto della foto."); const path = S.photoPath; S.photoPath = null; ask("create", p, path); }
     if (x === "pzMake") {
-      const txt = cleanText($("pz-text").value);
-      if (!txt) return toast(t("Testo (nome, data…)"));
       const kind = v.querySelector("input[name=pzk]:checked").value, engraved = v.querySelector("input[name=pze]:checked").value === "1";
+      const size = v.querySelector("input[name=pzs]:checked")?.value || "m";
+      const txt = kind === "hook" ? "" : cleanText($("pz-text").value);
+      if (kind !== "hook" && !txt) return toast(t("Testo (nome, data…)"));
       b.disabled = true; b.textContent = t("Costruisco…");
       try {
-        const r = await render(templateCode(kind, engraved, txt));
+        const r = await render(templateCode(kind, engraved, txt, size));
         if (!r.ok) throw new Error("PP: " + t("Non sono riuscito a costruire il modello: prova con un testo più corto."));
-        const name = (kind === "keychain" ? "portachiavi_" : "targhetta_") + (txt.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "testo") + ".stl";
+        const name = kind === "hook" ? `gancio_${size}.stl` : (kind === "keychain" ? "portachiavi_" : "targhetta_") + (txt.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "testo") + ".stl";
         const pos = readStl(r.stl.buffer.slice(r.stl.byteOffset, r.stl.byteOffset + r.stl.byteLength));
         state.stl = { name, file: new File([r.stl], name, { type: "model/stl" }), pos, modified: false, unit: "mm", scale: 100, tiny: false };
         toast(t("Modello pronto: scegli un maker e chiedi il preventivo"));
@@ -262,7 +265,11 @@ function wireCreate(v) {
   }));
   $("ph-card")?.addEventListener("toggle", (e) => (S.photoOpen = e.target.open));
   $("pz-card")?.addEventListener("toggle", (e) => (S.persOpen = e.target.open));
-  v.querySelectorAll("input[name=pzk]").forEach((r) => (r.onchange = () => (S.pers.kind = r.value)));
+  v.querySelectorAll("input[name=pzk]").forEach((r) => (r.onchange = () => {
+    S.pers.kind = r.value; const hook = r.value === "hook";
+    ["pz-txt", "pz-tx"].forEach((id) => $(id) && ($(id).hidden = hook)); if ($("pz-hook")) $("pz-hook").hidden = !hook;
+  }));
+  v.querySelectorAll("input[name=pzs]").forEach((r) => (r.onchange = () => (S.pers.size = r.value)));
   v.querySelectorAll("input[name=pze]").forEach((r) => (r.onchange = () => (S.pers.engraved = r.value === "1")));
   // misure regolabili
   v.querySelectorAll("[data-p]").forEach((el) => {

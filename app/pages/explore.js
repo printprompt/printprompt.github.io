@@ -5,9 +5,10 @@ import {
   confirmBox, formBox, dialog, wire, act, avatar, photo, fmtDay, fmtTime, euro, num, km, stars, needAccount, share, every,
   hasRoute, parseDecimal, fmtMinutes, PLAY_URL, onLeave, locale,
 } from "../core.js";
-import { quote, MATERIALS, PRICING } from "../estimate.js";
+import { quote, MATERIALS, PRICING, shipCost } from "../estimate.js";
 import { loadStlFile, size as sizeLabel } from "../stl.js";
 import { MODEL_ACCEPT } from "../formats.js";
+import { embedDialog } from "../embed.js";
 
 const ITALY = [12.5, 42.5];
 const fav = { async get(id) { if (isGuest()) return false; const r = await sb.from("favorite_makers").select("maker_id").eq("user_id", myId()).eq("maker_id", id).maybeSingle(); return !!r.data; } };
@@ -217,7 +218,7 @@ export async function searchObjects() {
   view().innerHTML = `<h1>${T("Cerca un oggetto")}</h1>
     <p class="muted">${T("Cerchiamo nelle vetrine, nelle foto dei lavori e nelle descrizioni dei maker.")}</p>
     <form class="searchbar" id="f"><input type="search" id="q" placeholder="${T("Es. portachiavi, ricambio lavatrice, vaso")}" required minlength="2" value="${esc(qs)}">
-    <button class="btn">${T("Cerca")}</button></form><div class="list" id="res" style="margin-top:14px"></div>`;
+    <button class="btn">${T("Cerca")}</button></form><div id="ps-box"></div><div class="list" id="res" style="margin-top:14px"></div>`;
   const run = async () => {
     const res = $("res");
     res.innerHTML = loading(t("Cerco…"));
@@ -233,6 +234,7 @@ export async function searchObjects() {
     } catch (e) { res.innerHTML = `<p>${esc(errText(e))}</p>`; }
   };
   $("f").onsubmit = (ev) => { ev.preventDefault(); run(); };
+  import("../aiphoto.js").then((a) => a.photoSearchButton($("ps-box"), (w) => { $("q").value = w; run(); })).catch(() => {});   // 127 · 40
   if (qs) run();
 }
 
@@ -317,7 +319,7 @@ export async function makerPage(id) {
       <div class="days" style="margin-top:8px">${next14.map((d) => `<span class="day${busySet.has(d) ? " on" : ""}">${esc(new Date(d + "T12:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric" }))}</span>`).join("")}</div>
       ${busySet.size ? `<p class="small muted">${T("In rosso i giorni pieni")}</p>` : ""}</div>
     <div class="row sticky-actions">
-      ${mine ? `<span class="chip">${T("Questo è il tuo profilo")}</span>` : m.active && printers.length ? `<a class="btn" href="#/nuova/${esc(id)}">📤 ${T("Richiedi una stampa")}</a><button class="btn ghost" id="ask">💬 ${T("Scrivi al maker")}</button>` : `<span class="chip">${T("Il maker è in pausa")}</span>`}
+      ${mine ? `<span class="chip">${T("Questo è il tuo profilo")}</span><button class="btn ghost" id="embed">🔗 ${T("Pulsante per il tuo sito")}</button>` : m.active && printers.length ? `<a class="btn" href="#/nuova/${esc(id)}">📤 ${T("Richiedi una stampa")}</a><button class="btn ghost" id="ask">💬 ${T("Scrivi al maker")}</button>` : `<span class="chip">${T("Il maker è in pausa")}</span>`}
       <button class="btn ghost" id="cmp">${compareIds().includes(id) ? "✓ " : ""}${T("Confronta")}</button>
       <button class="btn ghost" id="col">📁 ${T("Collezione")}</button></div>
     ${shop.length ? `<h2>${T("Vetrina")}</h2><div class="shop">${shop.map((it) => `<a class="item" href="#/o/${esc(it.id)}">
@@ -374,6 +376,7 @@ export async function makerPage(id) {
   };
   $("share").onclick = () => share(t("{0} su PrintPrompt", m.display_name), m.handle ? `${location.origin}/${m.handle}` : `${location.origin}/m/?id=${id}`);
   $("more").onclick = () => reportDialog("maker", id);
+  if ($("embed")) $("embed").onclick = () => embedDialog(id, m.handle);
   $("cmp").onclick = () => {
     const ids = compareIds();
     const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
@@ -409,6 +412,7 @@ function quoteCardHtml(printers, m) {
     <div class="row"><button class="btn ghost small" id="qfile">📎 ${T("Carica file STL")}</button><span class="small muted" id="qinfo">${T("Riferimento: un portachiavi ≈ 5 cm³, una tazza ≈ 150 cm³. Per una stima precisa carica il file STL qui sopra.")}</span></div>
     <label for="qp">${T("Stampante")}</label><select id="qp">${printers.map((p) => `<option value="${esc(p.id)}">${esc(p.nickname || (p.model ? p.model.brand + " " + p.model.model : p.model_id))}</option>`).join("")}</select>
     <label for="qm">${T("Materiale")}</label><select id="qm"></select>
+    <button class="btn ghost small" id="qphoto">📷 ${T("Stima da una foto")}</button>
     <div class="row"><label>${T("Volume del pezzo: {0} cm³", "")}<input id="qv" inputmode="decimal" value="20" style="width:120px"></label>
       <label>${T("Altezza del pezzo: {0} mm", "")}<input id="qh" inputmode="decimal" value="40" style="width:120px"></label>
       <label>${T("Quantità")}<input id="qq" type="number" min="1" max="50" value="1" style="width:90px"></label></div>
@@ -428,7 +432,8 @@ function wireQuote(printers, m) {
     const p = printers.find((x) => x.id === $("qp").value);
     const vol = parseDecimal($("qv").value), h = parseDecimal($("qh").value);
     const shipping = document.querySelector("input[name=qd]:checked")?.value === "shipping";
-    const r = p && vol > 0 && quote({ model: p.model, hourlyRate: Number(p.hourly_rate), gramRate: Number(p.gram_rate), material: $("qm").value, volumeCm3: vol, heightMm: h || 0, quantity: +$("qq").value || 1, shipping });
+    const r = p && vol > 0 && quote({ model: p.model, hourlyRate: Number(p.hourly_rate), gramRate: Number(p.gram_rate), material: $("qm").value, volumeCm3: vol, heightMm: h || 0, quantity: +$("qq").value || 1, shipping,
+      shipFn: (goods) => { const side = Math.cbrt(vol) * 10; return shipCost(m.ship_rates, fit?.x ?? side, fit?.y ?? side, fit?.z ?? (h || side), +$("qq").value || 1, goods); } });
     const fitLine = fit && p?.model?.build_x ? (() => { const d = [fit.x, fit.y, fit.z].sort((a, b) => b - a), b = [p.model.build_x, p.model.build_y, p.model.build_z].sort((a, c) => c - a);
       return d[0] <= b[0] && d[1] <= b[1] && d[2] <= b[2] ? `<p class="small">✓ ${T("Il tuo modello entra ({0})", sizeLabel(fit.x, fit.y, fit.z))}</p>` : `<p class="small bad">${T("Non entra: il pezzo misura {0}, il piano è {1}. Riduci la scala o dividilo in parti.", sizeLabel(fit.x, fit.y, fit.z), sizeLabel(p.model.build_x, p.model.build_y, p.model.build_z))}</p>`; })() : "";
     $("qres").innerHTML = fitLine + (!r ? `<p class="muted">${T("Per questa stampante mancano i dati per stimare il tempo.")}</p>` : `
@@ -438,12 +443,19 @@ function wireQuote(printers, m) {
         <tr><td>${T("Stampa ({0} × {1} €/h)", fmtMinutes(r.minutes), num(p.hourly_rate))}</td><td>${euro(r.machineCost)}</td></tr>
         <tr><td>${T("Preparazione")}</td><td>${euro(r.setupFee)}</td></tr><tr><th>${T("Al maker")}</th><th>${euro(r.subtotal)}</th></tr>
         <tr><td>${T("Servizio PrintPrompt ({0}%)", Math.round(PRICING.COMMISSION * 100))}</td><td>${euro(r.commission)}</td></tr>
-        ${r.shipping ? `<tr><td>${T("Spedizione (Italia)")}</td><td>${euro(r.shipping)}</td></tr>` : ""}<tr><th>${T("Totale stimato")}</th><th>${euro(r.total)}</th></tr></table>
+        ${shipping ? `<tr><td>${T("Spedizione (Italia)")}</td><td>${r.shipping ? euro(r.shipping) : T("gratis")}</td></tr>` : ""}<tr><th>${T("Totale stimato")}</th><th>${euro(r.total)}</th></tr></table>
         <p class="small muted">${T("Stima indicativa. Il prezzo finale lo conferma il maker dopo aver visto il modello.")}</p></details>`);
   };
   $("qp").onchange = fill;
   ["qm", "qv", "qh", "qq"].forEach((x) => $(x).addEventListener("input", calc));
   document.querySelectorAll("input[name=qd]").forEach((r) => (r.onchange = calc));
+  // 127 · 1: misure stimate dall'AI da una foto con una moneta
+  $("qphoto").onclick = async () => (await import("../aiphoto.js")).photoQuoteDialog((r) => {
+    fit = { x: r.size_x_mm, y: r.size_y_mm, z: r.size_z_mm };
+    $("qv").value = String(Math.max(1, Math.round(r.volume_cm3))); $("qh").value = String(Math.max(1, Math.round(r.size_z_mm)));
+    $("qinfo").textContent = t("Dalla foto: {0} · {1}", r.object, sizeLabel(r.size_x_mm, r.size_y_mm, r.size_z_mm));
+    calc();
+  });
   $("qfile").onclick = () => {
     const i = document.createElement("input"); i.type = "file"; i.accept = MODEL_ACCEPT;
     i.onchange = async () => {

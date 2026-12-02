@@ -418,3 +418,48 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .live-finished .live-bar span { background: #2e7d32; }
 .live-stopped .live-bar span, .live-error .live-bar span { background: #b3261e; }
 @media (prefers-reduced-motion: reduce) { .live .live-bar span { transition: none; } .live .live-bar.live-indet span { animation: none; } }
+
+/* 120 · pulsante per il sito del maker */
+.embed-preview { background: #f4f4f6; border-radius: 12px; padding: 18px; text-align: center; margin: 4px 0 10px; }
+.embed-code { width: 100%; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
+button.chip { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+
+/* 121 · confronto offerte e asta al ribasso */
+.cmp-wrap { overflow-x: auto; margin: 10px 0; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cmp-table caption { text-align: left; font-weight: 700; padding: 4px 0 8px; }
+.cmp-table th, .cmp-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: nowrap; }
+.cmp-table thead th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.cmp-best { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--chip); font-size: 11px; font-weight: 700; }
+.reverse-note { color: var(--accent); font-weight: 600; }
+/* 122 · controllo qualità */
+.qc .qc-photo { width: 100%; max-height: 360px; object-fit: cover; border-radius: 12px; margin: 4px 0 10px; background: var(--line, #e5e5e5); }
+.qc-ok { color: var(--good, #1f8a4c); font-weight: 600; white-space: nowrap; }
+.qc-off { color: var(--bad, #c0392b); font-weight: 600; white-space: nowrap; }
+.qc-row { gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+.qc-row input:first-child { flex: 2 1 160px; }
+.qc-row input { flex: 1 1 90px; min-width: 0; }
+/* 123 · manutenzione stampanti */
+.maint .maint-row { padding: 10px 0; border-top: 1px solid var(--line, #e5e5e5); display: grid; gap: 6px; }
+.maint h3 + .maint-row { border-top: 0; }
+.maint progress { width: 100%; height: 8px; }
+.maint-row.due progress { accent-color: var(--bad); }
+/* 124 · spese di spedizione */
+.ship-rates { margin: 6px 0 4px 30px; display: grid; gap: 6px; }
+.ship-rates .row input { min-width: 0; }
+.ship-cost { margin: 0 0 8px; }
+/* 125 · richieste riservate */
+.nda-open { border-color: var(--accent); }
+.nda ol { margin: 6px 0 10px 20px; padding: 0; }
+.nda ol li { margin: 4px 0; }
+/* 126 · codice a barre delle bobine */
+.file-btn { cursor: pointer; text-align: center; margin: 6px 0; }
+/* 127 · l'AI guarda una foto */
+.ai-photo { display: block; max-width: 100%; max-height: 240px; margin: 8px auto; border-radius: 12px; }
+.row.wrap { flex-wrap: wrap; gap: 6px; }
+#ps-box { margin: 8px 0; }
+/* 129 · assistente vocale */
+.voice-log { display: grid; gap: 10px; margin: 12px 0; }
+.voice-q { text-align: right; margin: 0; }
+.voice-a p { margin: 0 0 8px; }
+#vc-mic.listening { background: var(--bad); color: #fff; }
