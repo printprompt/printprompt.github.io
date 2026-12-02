@@ -7,6 +7,7 @@ import {
 } from "../core.js";
 import { quote } from "../estimate.js";
 import { lang } from "../i18n.js";
+import { SUPABASE_URL } from "../config.js";
 
 const back = "#/profilo";
 async function needMaker(title) {
@@ -343,7 +344,11 @@ export async function apiKeys() {
     <div class="row"><button class="btn" id="new">+ ${T("Nuova chiave")}</button><a class="btn ghost" href="../api/" target="_blank" rel="noopener">${T("Istruzioni")}</a></div>
     ${list == null ? loading() : list.length ? `<div class="list" style="margin-top:12px">${list.map((k) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(k.name)}</strong><br><span class="small muted"><code>${esc(k.prefix)}…</code> · ${k.last_used_at ? T("ultimo uso {0}", fmtWhen(k.last_used_at)) : T("mai usata")}</span></span>
       ${k.revoked ? chip(T("Revocata"), "bad") : `<button class="btn ghost small" data-rv="${esc(k.id)}">${T("Revoca")}</button>`}</div>`).join("")}</div>`
-      : empty("🔐", t("Nessuna chiave"), t("Crea una chiave e incollala nel tuo negozio o gestionale."))}</div>`;
+      : empty("🔐", t("Nessuna chiave"), t("Crea una chiave e incollala nel tuo negozio o gestionale."))}
+    <div class="card" style="margin-top:14px"><h3>🏠 ${T("Home Assistant")}</h3>
+      <p class="small">${T("Vedi le tue richieste, le nuove richieste da maker, le manutenzioni e le bobine come sensori di Home Assistant. Crea una chiave in questa pagina, poi in secrets.yaml scrivi: printprompt_key: \"Bearer LA_TUA_CHIAVE\" e incolla questo in configuration.yaml:")}</p>
+      <pre class="code" translate="no">${esc(haYaml())}</pre><button class="btn ghost small" id="ha-copy">${T("Copia la configurazione")}</button></div></div>`;
+  $("ha-copy").onclick = async () => { await navigator.clipboard?.writeText(haYaml()).catch(() => {}); toast(t("Copiato")); };
   $("new").onclick = async () => {
     const r = await formBox({ title: t("Nuova chiave API"), fields: [{ id: "n", label: t("Nome (es. il tuo negozio)"), required: true, max: 60 }], ok: t("Crea"), validate: (x) => (x.n.trim().length >= 2 ? null : t("Nome (es. il tuo negozio)")) });
     if (!r) return;
@@ -427,3 +432,24 @@ export async function customerProfile(rid) {
     if ((await act(e.currentTarget, () => rpc("customer_review_submit", { p_request: rid, p_rating: rating, p_comment: $("cc").value.trim() }), t("Valutazione salvata"))) !== undefined) customerProfile(rid);
   });
 }
+
+// 130 · 58: collegamento con Home Assistant (come HomeAssistantUi.kt dell'app)
+const haYaml = () => `rest:
+  - resource: ${SUPABASE_URL}/functions/v1/api/v1/status
+    scan_interval: 300
+    headers:
+      Authorization: !secret printprompt_key
+    sensor:
+      - name: "PrintPrompt richieste attive"
+        value_template: "{{ value_json.customer.active }}"
+      - name: "PrintPrompt pronte da ritirare"
+        value_template: "{{ value_json.customer.ready }}"
+      - name: "PrintPrompt offerte da guardare"
+        value_template: "{{ value_json.customer.offers_to_answer }}"
+      - name: "PrintPrompt nuove richieste (maker)"
+        value_template: "{{ value_json.maker.new_requests if value_json.maker else 0 }}"
+      - name: "PrintPrompt manutenzioni da fare"
+        value_template: "{{ value_json.maker.maintenance_due if value_json.maker else 0 }}"
+      - name: "PrintPrompt bobine in esaurimento"
+        value_template: "{{ value_json.maker.low_spools if value_json.maker else 0 }}"
+`;

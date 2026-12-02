@@ -463,3 +463,5 @@ button.chip { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-w
 .voice-q { text-align: right; margin: 0; }
 .voice-a p { margin: 0 0 8px; }
 #vc-mic.listening { background: var(--bad); color: #fff; }
+/* 131 · timelapse */
+.tl-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--line, #eee); display: block; margin-bottom: 6px; }

@@ -14,7 +14,7 @@ import { readStl } from "../slicer.js";
 import { liveCard } from "../live.js";
 import { PRICING } from "../estimate.js";
 import { aiAssist, chatLines } from "../ai.js";
-import { qcCard, ndaCard } from "../idee.js";
+import { qcCard, ndaCard, timelapseCard } from "../idee.js";
 
 const STEPS = ["sent", "offered", "accepted", "printing", "ready", "completed"];
 const ACTIVE = ["inquiry", "sent", "offered", "accepted", "printing", "ready"];
@@ -225,6 +225,7 @@ async function drawCards(ctx) {
   out.push(`<div id="nda"></div>`);   // 125: richiesta riservata
   // 106: stampa in diretta (la riempie live.js)
   if (["accepted", "printing", "ready"].includes(s)) out.push(`<div id="live"></div>`);
+  if (["printing", "ready", "completed"].includes(s)) out.push(`<div id="tl"></div>`);   // 131: timelapse
   if (isCustomer && ["inquiry", "sent"].includes(s)) out.push(`<p class="small muted">${ex.other_seen_at ? "👀 " + T("{0} ha visto la richiesta {1}", d.maker_name, fmtWhen(ex.other_seen_at)) : T("{0} non ha ancora aperto la richiesta", d.maker_name)}</p>`);
   if (edu) out.push(`<p class="small">🎓 ${T("Cliente verificato: {0}", edu)}</p>`);
   // Urgente, data preferita, garanzia, ristampa, com'è andata
@@ -366,6 +367,7 @@ async function drawCards(ctx) {
   wireFile(ctx);
   loadPrivatePhotos($("cards"));
   if ($("live")) liveCard($("live"), id, { waiting: ["accepted", "printing"].includes(s) });
+  if ($("tl")) timelapseCard($("tl"), id);
   if ($("nda")) ndaCard($("nda"), { id, customer: isCustomer, reload: ctx.reload });
   if ($("qc")) qcCard($("qc"), { id, me: ctx.me, maker: !isCustomer, status: s, reload: ctx.reload });
 }

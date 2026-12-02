@@ -3800,5 +3800,15 @@
  "Tocca il microfono e chiedi, per esempio: \"Quanto costa stampare un portachiavi?\" o \"Dove vedo i miei ordini?\". Rispondo a voce e ti porto nel posto giusto.": "Toca el micrófono y pregunta, por ejemplo: \"¿Cuánto cuesta imprimir un llavero?\" o \"¿Dónde veo mis pedidos?\". Respondo en voz alta y te llevo al lugar correcto.",
  "Voce attiva": "Voz activada",
  "Voce spenta": "Voz desactivada",
- "…oppure scrivi la domanda": "…o escribe la pregunta"
+ "…oppure scrivi la domanda": "…o escribe la pregunta",
+ "Home Assistant": "Home Assistant",
+ "Vedi le tue richieste, le nuove richieste da maker, le manutenzioni e le bobine come sensori di Home Assistant. Crea una chiave in questa pagina, poi in secrets.yaml scrivi: printprompt_key: \"Bearer LA_TUA_CHIAVE\" e incolla questo in configuration.yaml:": "Ve tus solicitudes, las nuevas solicitudes de maker, el mantenimiento y las bobinas como sensores de Home Assistant. Crea una clave en esta página, luego en secrets.yaml escribe: printprompt_key: \"Bearer TU_CLAVE\" y pega esto en configuration.yaml:",
+ "Copia la configurazione": "Copiar la configuración",
+ "Copiato": "Copiado",
+ "Timelapse della stampa": "Timelapse de la impresión",
+ "{0} fotogrammi dalla telecamera del maker: rivedi tutta la stampa in pochi secondi.": "{0} fotogramas de la cámara del maker: mira toda la impresión en pocos segundos.",
+ "Guarda il timelapse": "Ver el timelapse",
+ "Riproduci": "Reproducir",
+ "Carico {0} di {1}…": "Cargando {0} de {1}…",
+ "La stampa non è in corso.": "La impresión no está en curso."
 }

@@ -134,3 +134,36 @@ export async function ndaCard(box, { id, customer, reload }) {
     catch (e) { toast(errText(e)); go.disabled = false; }
   };
 }
+
+// ---------------------------------------------------------------------------
+// 22 · Timelapse della stampa (come TimelapseUi.kt dell'app)
+// ---------------------------------------------------------------------------
+const sampleFrames = (all, max = 60) => (all.length <= max ? all : Array.from({ length: max }, (_, i) => all[Math.floor((i * (all.length - 1)) / (max - 1))]));
+export async function timelapseCard(box, id) {
+  if (!box) return;
+  let frames = [];
+  try { frames = (await rpc("timelapse_frames", { p_id: id })) || []; } catch (_) {}
+  if (frames.length < 3) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="card"><h3>🎞 ${T("Timelapse della stampa")}</h3><p class="small">${T("{0} fotogrammi dalla telecamera del maker: rivedi tutta la stampa in pochi secondi.", frames.length)}</p>
+    <button class="btn" id="tl-go">▶ ${T("Guarda il timelapse")}</button><div id="tl-view" hidden><img id="tl-img" class="tl-img" alt="">
+    <input type="range" id="tl-pos" min="0" value="0" style="width:100%"><button class="btn ghost small" id="tl-play">⏸ ${T("Pausa")}</button></div></div>`;
+  box.querySelector("#tl-go").onclick = async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    const pick = sampleFrames(frames), urls = [];
+    for (let i = 0; i < pick.length; i++) {
+      b.textContent = t("Carico {0} di {1}…", i + 1, pick.length);
+      try { const { data } = await sb.storage.from("request-files").createSignedUrl(pick[i].path, 3600); if (data?.signedUrl) urls.push(data.signedUrl); } catch (_) {}
+    }
+    if (!urls.length) { b.disabled = false; b.textContent = "▶ " + t("Guarda il timelapse"); return toast(t("Foto non disponibile")); }
+    await Promise.all(urls.map((u) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = u; })));
+    b.hidden = true;
+    const view = box.querySelector("#tl-view"), img = box.querySelector("#tl-img"), range = box.querySelector("#tl-pos"), play = box.querySelector("#tl-play");
+    view.hidden = false; range.max = String(urls.length - 1);
+    let pos = 0, on = true;
+    const show = () => { img.src = urls[pos]; range.value = String(pos); };
+    show();
+    const timer = setInterval(() => { if (!on || !document.body.contains(box)) { if (!document.body.contains(box)) clearInterval(timer); return; } pos = (pos + 1) % urls.length; show(); }, 160);
+    range.oninput = () => { on = false; play.textContent = "▶ " + t("Riproduci"); pos = +range.value; show(); };
+    play.onclick = () => { on = !on; play.textContent = on ? "⏸ " + t("Pausa") : "▶ " + t("Riproduci"); };
+  };
+}
