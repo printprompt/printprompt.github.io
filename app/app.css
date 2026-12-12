@@ -583,3 +583,40 @@ input[type=text], input[type=email], input[type=password], input[type=search], i
 @media (prefers-reduced-motion: no-preference) { .btn, .chip, .maker, .shortcut { transition: background-color .15s, color .15s; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .ex-chips .chip { position: relative; }
+/* caricamento a "shimmer": blocchi grigi al posto della rotellina */
+.skel { display: flex; gap: 12px; align-items: center; padding: 12px; }
+.skel i { display: block; border-radius: 8px; background: var(--chip); }
+.skel .a { width: 52px; height: 52px; border-radius: 16px; flex: none; }
+.skel .l { height: 14px; width: 60%; margin-bottom: 8px; }
+.skel .m { height: 12px; width: 85%; }
+@media (prefers-reduced-motion: no-preference) {
+  .skel i { background: linear-gradient(90deg, var(--chip) 0%, var(--line) 50%, var(--chip) 100%) 0 0 / 200% 100%; animation: skel 1.2s linear infinite; }
+}
+@keyframes skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* 53 · invito iPhone ad aggiungere alla schermata Home */
+.ios-banner { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60;
+  display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #d9e3ec; border-radius: 14px;
+  padding: 10px 12px; box-shadow: 0 6px 24px rgba(2, 40, 70, .15); font-size: 14px; }
+.ios-banner span { flex: 1; }
+
+/* 50 · accessibilità */
+.skip { position: absolute; left: -9999px; top: 8px; z-index: 100; background: #fff; padding: 8px 12px; border-radius: 8px; }
+.skip:focus { left: 8px; }
+:focus-visible { outline: 3px solid #025F9B; outline-offset: 2px; }
+html.big-text { font-size: 118%; }
+html.big-text body { line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+/* 14 · CAPTCHA: compare solo se Cloudflare chiede di toccare la casella */
+.captcha-box { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 200; }
+
+
+/* Migliorie 53 */
+.pin.featured { outline: 3px solid #f9a825; z-index: 2; }
+.pin.site { opacity: .7; filter: saturate(.5); }
+.featured-chip { background: #fff8e1; color: #8d6e00; margin-right: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin: 12px 0; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line, #e5e7eb); }
+.card.warn { border-left: 4px solid #f9a825; }
+@media print { .noprint, header, nav, #tabbar, .top { display: none !important; } body { background: #fff; } }

@@ -1,7 +1,7 @@
 // PrintPrompt web — parti comuni a tutte le pagine: collegamento a Supabase, sessione,
 // testi tradotti, formati, finestre di dialogo, foto. Stessa logica dell'app Android.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
-import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, PLAY_URL } from "./config.js";
+import { createClient } from "./vendor/supabase.js";
+import { SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, PLAY_URL, TURNSTILE_SITEKEY } from "./config.js";
 import { t, tServer, lang, locale } from "./i18n.js";
 export { t, tServer, lang, locale, SUPABASE_URL, SUPABASE_KEY, PHOTO_BUCKET, PLAY_URL };
 
@@ -48,6 +48,10 @@ export const km = (d) => (d == null ? "" : d < 1 ? Math.round(d * 1000) + " m" :
 export const stars = (r) => "★".repeat(Math.round(r || 0)) + "☆".repeat(5 - Math.round(r || 0));
 export const initials = (n) => esc(String(n || "?").trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase());
 export const photo = (p, bucket = PHOTO_BUCKET) => (p && /^https?:\/\//.test(p) ? p : p ? `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${String(p).split("/").map(encodeURIComponent).join("/")}` : null);
+/** Migliorie 53 (93): foto con miniatura per i telefoni e foto intera per gli schermi grandi (se la miniatura manca si carica l'intera). */
+export const thumb = (p) => (p && !/^https?:\/\//.test(p) && /\.jpg$/.test(p) ? photo(p.replace(/\.jpg$/, "-400.webp")) : photo(p));
+export const img = (p, style = "", sizes = "(max-width: 600px) 50vw, 400px") => (p
+  ? `<img src="${esc(thumb(p))}" srcset="${esc(thumb(p))} 400w, ${esc(photo(p))} 1600w" sizes="${esc(sizes)}" data-full="${esc(photo(p))}" alt="" loading="lazy" style="${esc(style)}">` : "");
 export const avatar = (name, path, big = false) =>
   path ? `<img class="avatar${big ? " big" : ""}" src="${esc(photo(path))}" alt="" loading="lazy">` : `<div class="avatar${big ? " big" : ""}" translate="no">${initials(name)}</div>`;
 export const plural = (n, one, many) => (n === 1 ? t(one, n) : t(many, n));
@@ -257,6 +261,16 @@ export async function uploadPhoto(file, folder = "", { bucket = PHOTO_BUCKET, ma
   const path = `${myId()}/${folder ? folder + "/" : ""}${crypto.randomUUID()}.jpg`;
   const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: "image/jpeg" });
   if (error) throw error;
+  // Migliorie 53 (94): miniatura WebP da 400 px accanto alla foto (Supabase le crea solo nel piano a pagamento)
+  if (bmp && bucket === PHOTO_BUCKET) {
+    try {
+      const k = Math.min(1, 400 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const small = await new Promise((r) => c.toBlob(r, "image/webp", 0.8));
+      if (small && small.type === "image/webp") await sb.storage.from(bucket).upload(path.replace(/\.jpg$/, "-400.webp"), small, { contentType: "image/webp" });
+    } catch (_) {}
+  }
   return path;
 }
 export function pickFile(accept) {
@@ -296,3 +310,30 @@ export async function act(button, fn, done) {
   catch (e) { toast(errText(e)); return undefined; }
   finally { if (b) { b.disabled = false; b.textContent = old; } }
 }
+
+// ---------------------------------------------------------------- CAPTCHA (punto 14)
+let turnstileLoad = null;
+/** Un gettone Turnstile nuovo (vale una volta sola). Senza chiave configurata restituisce undefined. */
+export async function captcha() {
+  if (!TURNSTILE_SITEKEY) return undefined;
+  turnstileLoad ??= new Promise((ok, ko) => {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true; s.onload = ok; s.onerror = () => { turnstileLoad = null; ko(new Error("PP: " + t("Controllo anti-bot non caricato: controlla la connessione e riprova."))); };
+    document.head.appendChild(s);
+  });
+  await turnstileLoad;
+  return new Promise((ok, ko) => {
+    const box = document.createElement("div");
+    box.className = "captcha-box";
+    document.body.appendChild(box);
+    const done = (fn, v) => { try { window.turnstile.remove(id); } catch (_) { /* già tolto */ } box.remove(); fn(v); };
+    const id = window.turnstile.render(box, {
+      sitekey: TURNSTILE_SITEKEY, appearance: "interaction-only", language: "auto",
+      callback: (tok) => done(ok, tok),
+      "error-callback": () => done(ko, new Error("PP: " + t("Controllo anti-bot non riuscito: riprova."))),
+      "timeout-callback": () => done(ko, new Error("PP: " + t("Controllo anti-bot scaduto: riprova."))),
+    });
+  });
+}
+

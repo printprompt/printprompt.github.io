@@ -2,18 +2,34 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://xedohxavgzvzupabnawr.supabase.co; font-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' data: blob: https://xedohxavgzvzupabnawr.supabase.co wss://xedohxavgzvzupabnawr.supabase.co https://nominatim.openstreetmap.org https://tiles.openfreemap.org https://*.googleapis.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PrintPrompt – Stampa 3D vicino a te</title>
 <meta name="description" content="Trova chi stampa in 3D vicino a te, guarda vetrine e recensioni, scrivi ai maker.">
+<meta property="og:title" content="PrintPrompt – Stampa 3D vicino a te">
+<meta property="og:description" content="Trova chi stampa in 3D vicino a te, guarda vetrine e recensioni, scrivi ai maker.">
+<meta property="og:url" content="https://printprompt.github.io/app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PrintPrompt">
+<meta property="og:image" content="https://printprompt.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#025F9B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PrintPrompt">
+<meta name="format-detection" content="telephone=no">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<script src="boot.js"></script>
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<a class="skip" href="#view" data-skip>Vai al contenuto</a>
 <header class="top">
   <a class="brand" href="#/"><img src="../icon.svg" alt="" width="28" height="28"><span>PrintPrompt</span></a>
   <nav></nav>
@@ -21,9 +37,7 @@
 <main id="view" aria-live="polite"></main>
 <nav id="tabbar" aria-label="Menu"></nav>
 <div id="toast" role="status" hidden></div>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
 <script type="module" src="app.js"></script>
-<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.ppInstall = e; });</script>
 </body>
 </html>

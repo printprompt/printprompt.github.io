@@ -8,6 +8,8 @@ import {
 import { quote } from "../estimate.js";
 import { lang } from "../i18n.js";
 import { SUPABASE_URL } from "../config.js";
+import { payoutCard, payoutCardWire, appReturn, payCall } from "./order.js";
+import { isIOS, openExternal } from "../native.js";
 
 const back = "#/profilo";
 async function needMaker(title) {
@@ -182,12 +184,13 @@ function printReport(title, subtitle, rows, totals) {
   if (!w) return toast(t("Consenti le finestre a comparsa per scaricare la ricevuta."));
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PrintPrompt · ${esc(title)}</title><style>body{font-family:system-ui,sans-serif;margin:32px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}td:last-child,th:last-child{text-align:right}.tot td{font-weight:700}</style></head>
     <body><h1>PrintPrompt</h1><h2>${esc(title)} · ${esc(subtitle)}</h2><table><tr>${rows[0].map((c) => `<th>${esc(c)}</th>`).join("")}</tr>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>
-    <table style="margin-top:16px;width:auto">${totals.map(([a, b]) => `<tr class="tot"><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table><script>print()<\/script></body></html>`);
-  w.document.close();
+    <table style="margin-top:16px;width:auto">${totals.map(([a, b]) => `<tr class="tot"><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table></body></html>`);
+  w.document.close(); w.focus(); w.print();
 }
 
 // ================================================================ Guadagni
 export async function earnings() {
+  if (appReturn("Guadagni", back)) return;
   if (await needMaker(t("Guadagni"))) return;
   setTitle(t("Guadagni"));
   const v = view();
@@ -202,14 +205,26 @@ export async function earnings() {
   const ongoing = list.filter((r) => ["accepted", "printing", "ready"].includes(r.status));
   const months = [5, 4, 3, 2, 1, 0].map((i) => now - i), per = months.map((m) => completed.filter((r) => monthKey(r.updated_at) === m).reduce((a, r) => a + amount(r), 0));
   const max = Math.max(1, ...per);
-  v.innerHTML = `${backBar(t("Guadagni"), back)}<div class="narrow">
-    <div class="card"><span class="small muted">${T("Questo mese")}</span><p class="big">${euro(monthTotal)}</p><p class="small">${T("Netto stimato dopo la commissione: {0} €", num(monthTotal * (1 - 0.12)))}</p></div>
+  const payout = await payoutCard().catch(() => "");
+  const year = new Date().getFullYear();
+  const tax = await rpcOr("maker_tax_summary", { p_year: year }, null);
+  const taxCard = tax ? `<div class="card"><h3>🧾 ${T("Riepilogo fiscale {0}", year)}</h3>
+    <p class="small">${T("Incassato nell'app: {0} · commissioni {1} · mance {2}", euro(+tax.app_net), euro(+tax.fees), euro(+tax.tips))}<br>${T("Accordato fuori dall'app: {0}", euro(+tax.offapp_total))}<br><strong>${T("Totale dell'anno: {0}", euro(+tax.income))}</strong></p>
+    ${tax.over_threshold ? `<p class="bad small">⚠️ ${T("Hai superato 5.000 € nell'anno: oltre questa cifra la prestazione occasionale non basta più. Parlane con un commercialista per aprire la partita IVA.")}</p>` : tax.near_threshold ? `<p class="small">⚠️ ${T("Ti stai avvicinando a 5.000 € nell'anno, il limite della prestazione occasionale.")}</p>` : ""}
+    <button class="btn ghost small" id="tax-print">${T("Stampa il riepilogo")}</button><p class="small muted">${T("Riepilogo indicativo per uso personale: per tasse e fatture rivolgiti al tuo commercialista.")}</p></div>` : "";
+  v.innerHTML = `${backBar(t("Guadagni"), back)}<div class="narrow">${payout}
+    ${taxCard}<div class="card"><span class="small muted">${T("Questo mese")}</span><p class="big">${euro(monthTotal)}</p><p class="small">${T("Netto stimato dopo la commissione: {0} €", num(monthTotal * (1 - 0.12)))}</p></div>
     <div class="card"><h3>${T("Ultimi 6 mesi")}</h3><div class="bars">${months.map((m, i) => `<div class="bar${m === now ? " on" : ""}"><span style="height:${per[i] > 0 ? 4 + 96 * per[i] / max : 0}%" title="${esc(euro(per[i]))}"></span><small>${esc(new Date(Math.floor(m / 12), m % 12, 1).toLocaleDateString(locale(), { month: "short" }))}</small></div>`).join("")}</div></div>
     <div class="tiles">${[[t("Totale"), euro(allTotal)], [t("In corso"), `${ongoing.length} · ${euro(ongoing.reduce((a, r) => a + amount(r), 0))}`], [t("Stampe consegnate"), completed.length],
       [t("Valutazione"), stats?.rating_avg ? num(stats.rating_avg, 1) + " ★" : "—"], [t("Prezzo medio"), completed.length ? euro(allTotal / completed.length) : "—"],
       [t("Risposta media"), stats?.response_hours != null ? (stats.response_hours < 1 ? t("< 1 h") : num(stats.response_hours, 0) + " h") : "—"]].map(([l, x]) => `<div class="tile"><span class="small muted">${esc(l)}</span><strong>${esc(x)}</strong></div>`).join("")}</div>
     ${completed.length ? `<h2>${T("Ultime stampe consegnate")}</h2><div class="list">${completed.slice(0, 10).map((r) => `<a class="mrow" href="#/chat/${esc(r.id)}"><span class="grow"><strong translate="no">${esc(r.file_name)}</strong><br><span class="small muted">${esc(r.other_name)} · ${esc(fmtDay(r.updated_at))}</span></span><strong>${euro(amount(r))}</strong></a>`).join("")}</div>` : ""}
-    <p class="small muted">${T("Gli importi sono i prezzi delle tue offerte. Quando i pagamenti saranno nell'app vedrai qui l'incassato reale e i versamenti.")}</p></div>`;
+    <p class="small muted">${T("Gli importi sono i prezzi delle tue offerte, pagati con carta o accordati in chat.")}</p></div>`;
+  payoutCardWire();
+  import("./extra52.js").then((x) => x.forfettarioCard(v, tax)).catch(() => {});
+  $("tax-print")?.addEventListener("click", () => printReport(t("Riepilogo fiscale {0}", year), t("Per uso personale"),
+    [[t("Incassato nell'app (netto)"), euro(+tax.app_net)], [t("Commissioni PrintPrompt"), euro(+tax.fees)], [t("Mance"), euro(+tax.tips)], [t("Ordini pagati nell'app"), tax.app_orders],
+     [t("Accordato fuori dall'app"), euro(+tax.offapp_total)], [t("Ordini fuori dall'app"), tax.offapp_orders]], [[t("Totale dell'anno"), euro(+tax.income)]]));
 }
 
 // ================================================================ Statistiche
@@ -219,6 +234,7 @@ export async function makerStats() {
   const v = view();
   v.innerHTML = backBar(t("Le tue statistiche"), back) + loading();
   let x;
+  const conv = await rpcOr("maker_conversion_stats", { p_days: 90 }, null);
   try { x = await rpc("maker_advanced_stats"); } catch (e) { v.innerHTML = backBar(t("Le tue statistiche"), back) + `<p class="bad">${esc(errText(e))}</p>`; return; }
   const acc = x.offers > 0 ? Math.floor(x.offers_accepted * 100 / x.offers) : 0, rep = x.customers > 0 ? Math.floor(x.repeat_customers * 100 / x.customers) : 0;
   const by = Object.entries(x.by_material || {}).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...by.map((e) => e[1]));
@@ -227,7 +243,8 @@ export async function makerStats() {
     [t("Clienti che tornano"), t("{0}% ({1} su {2})", rep, x.repeat_customers, x.customers)], [t("Prezzo medio"), x.avg_price != null ? euro(x.avg_price) : "—"],
     [t("Mese migliore"), x.best_month || "—"], [t("Rifiutate o annullate"), x.declined_or_cancelled]].map(([k, val]) => `<div class="mrow"><span class="grow">${esc(k)}</span><strong>${esc(val)}</strong></div>`).join("")}</div>
     ${by.length ? `<h2>${T("Consegne per materiale")}</h2>${by.map(([m, n]) => `<div class="hbar"><span>${esc(t(m))}</span><span class="hbar-fill" style="width:${Math.max(4, n / mx * 100)}%"></span><strong>${n}</strong></div>`).join("")}` : ""}
-    ${acc > 0 && acc < 30 ? `<p>💡 ${T("Poche offerte accettate: prova il preventivo istantaneo o tariffe un po' più basse.")}</p>` : ""}</div>`;
+    ${conv?.zone_avg_price != null && conv?.my_avg_price != null ? `<div class="card"><h3>📍 ${T("Tu e la tua zona")}</h3><p class="small">${T("Ultimi 90 giorni: {0} offerte fatte, {1} accettate.", conv.offered, conv.won)}<br>${T("Il tuo prezzo medio: {0} · media dei maker di {1}: {2}", euro(+conv.my_avg_price), esc(conv.city), euro(+conv.zone_avg_price))}</p></div>` : ""}
+    ${acc > 0 && acc < 30 ? `<p>💡 ${T("Poche offerte accettate: prova il preventivo istantaneo o tariffe un po' più basse.")}</p>` : ""}</div>`;  import("./extra51.js").then((x) => x.topMaterialsCard(v)).catch(() => {});
 }
 
 // ================================================================ Contabilità
@@ -291,7 +308,7 @@ export async function subcontracts() {
     v.querySelectorAll("[data-t]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); tab = a.dataset.t; draw(); }));
     v.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => { const [id, ok] = b.dataset.a.split("|"); if ((await act(b, () => rpc("subcontract_respond", { p_id: id, p_accept: ok === "1" }))) !== undefined) draw(); }));
     v.querySelectorAll("[data-f]").forEach((b) => (b.onclick = async () => { const [id, a] = b.dataset.f.split("|"); if ((await act(b, () => rpc("subcontract_finish", { p_id: id, p_action: a }))) !== undefined) draw(); }));
-    v.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const [path, name] = b.dataset.dl.split("|"); try { const { data, error } = await sb.storage.from("request-files").download(path); if (error) throw error; saveBlob(data, name); toast(t("File STL salvato")); } catch (e) { toast(errText(e)); } }));
+    v.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const [path, name] = b.dataset.dl.split("|"); try { const { data, error } = await sb.storage.from("request-files").download(path); if (error) throw error; saveBlob(data, name); rpc("file_opened", { p_path: path }).catch(() => {}); toast(t("File STL salvato")); } catch (e) { toast(errText(e)); } }));
   };
   v.innerHTML = backBar(t("Subappalti"), back) + loading();
   draw();
@@ -364,26 +381,41 @@ export async function apiKeys() {
 
 // ================================================================ Maker PRO
 export async function makerPro() {
+  if (appReturn("Maker PRO", back)) return;
   if (requireAccount(t("Per diventare maker serve un account gratuito."))) return;
   setTitle("Maker PRO");
   const v = view();
   v.innerHTML = backBar("Maker PRO", back) + loading();
-  const [i, isMaker] = await Promise.all([rpcOr("pro_info", {}, null), refreshMe().then(() => !!state.maker).catch(() => !!state.maker)]);
+  // ritorno dalla pagina di Stripe
+  const hp = new URLSearchParams(location.hash.split("?")[1] || "");
+  if (hp.get("session")) {
+    history.replaceState(null, "", "#/maker/pro");
+    await payCall({ action: "pro_confirm", session_id: hp.get("session") }).then(() => toast(t("Maker Pro attivato. Grazie!"))).catch((e) => toast(errText(e)));
+  } else if (hp.get("cancelled")) { history.replaceState(null, "", "#/maker/pro"); toast(t("Pagamento annullato: non ti è stato addebitato nulla.")); }
+  const [i, isMaker, sub] = await Promise.all([rpcOr("pro_info", {}, null), refreshMe().then(() => !!state.maker).catch(() => !!state.maker), rpcOr("my_pro_subscription", {}, null)]);
   if (!i) { v.innerHTML = backBar("Maker PRO", back) + `<p class="muted">${T("Maker Pro al momento non è disponibile.")}</p>`; return; }
   const active = i.pro_until && new Date(i.pro_until) > new Date();
+  const subOn = sub && ["active", "trialing", "past_due"].includes(sub.status);
   const saving = i.price_month > 0 ? Math.round((1 - i.price_year / (i.price_month * 12)) * 100) : 0;
+  const subBox = !subOn ? "" : `<div class="card"><h3>${T("Il tuo abbonamento")}</h3>
+    <p>${sub.plan === "year" ? T("Annuale") : T("Mensile")} · ${sub.status === "trialing" ? T("in prova gratuita") : sub.status === "past_due" ? T("pagamento non riuscito: aggiorna la carta") : T("attivo")}</p>
+    <p class="small muted">${sub.cancel_at_period_end ? T("Disdetto: resta attivo fino al {0}, poi non si rinnova.", fmtDay(sub.period_end)) : T("Si rinnova da solo il {0}.", fmtDay(sub.period_end))}</p>
+    <button class="btn ghost small" id="subToggle">${sub.cancel_at_period_end ? T("Riattiva il rinnovo") : T("Disdici il rinnovo")}</button></div>`;
   v.innerHTML = `${backBar("Maker PRO", back)}<div class="narrow"><div class="pro-hero"><h2>Maker <span class="pro-badge">PRO</span></h2><p>${T("Fatti trovare prima e mostra di più.")}</p></div>
     ${[["⭐", "Badge PRO accanto al tuo nome, sulla mappa, nell'elenco e nel profilo"], ["🔝", "In evidenza: in cima all'elenco dei maker della zona"], ["🛍", "Vetrina fino a 100 oggetti (invece di 20)"], ["🖼", "Galleria fino a 40 foto (invece di 12)"]].map(([e, x]) => `<p class="row" style="flex-wrap:nowrap"><span style="font-size:20px">${e}</span> ${T(x)}</p>`).join("")}
     <hr>${!i.enabled ? `<p class="muted">${T("Maker Pro al momento non è disponibile.")}</p>` : !isMaker ? `<p class="muted">${T("Maker Pro è per chi stampa: attiva prima il tuo profilo maker.")}</p>`
-      : `${active ? `<div class="notice">✅ ${T("Maker Pro attivo fino al {0}", fmtDay(i.pro_until))}</div>` : ""}
-      <button class="plan card" data-plan="month" ${i.pending ? "disabled" : ""}><strong>${T("Mensile")}</strong><span class="big">${T("{0} € al mese", num(i.price_month))}</span></button>
-      <button class="plan card" data-plan="year" ${i.pending ? "disabled" : ""}><strong>${T("Annuale")}</strong><span class="big">${T("{0} € all'anno", num(i.price_year))}</span>${saving > 0 ? chip(T("risparmi il {0}%", saving), "green") : ""}</button>
-      ${i.pending ? `<p>⏳ ${T("Richiesta inviata (piano {0}): ti contattiamo per attivarlo.", i.pending === "year" ? t("annuale") : t("mensile"))}</p><button class="btn ghost small" id="cancel">${T("Annulla la richiesta")}</button>` : ""}
-      ${!i.trial_used && i.trial_days > 0 && !active ? `<button class="btn ghost wide" id="trial">${T("Prova gratis per {0} giorni", i.trial_days)}</button>` : ""}
-      <p class="small muted">${T("Il pagamento dentro l'app arriverà presto. Per ora, dopo la richiesta, l'attivazione la conferma l'amministratore.")}</p>${i.note ? `<p class="small">${esc(i.note)}</p>` : ""}`}</div>`;
-  v.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = async () => { if ((await act(b, () => rpc("pro_request", { p_plan: b.dataset.plan }))) !== undefined) makerPro(); }));
-  $("cancel")?.addEventListener("click", async (e) => { if ((await act(e.currentTarget, () => rpc("pro_cancel_request"))) !== undefined) makerPro(); });
-  $("trial")?.addEventListener("click", async (e) => { if ((await act(e.currentTarget, () => rpc("pro_start_trial"), t("Prova attivata!"))) !== undefined) { await refreshMe().catch(() => {}); makerPro(); } });
+      : `${active ? `<div class="notice">✅ ${T("Maker Pro attivo fino al {0}", fmtDay(i.pro_until))}</div>` : ""}${subBox}
+      ${subOn || isIOS ? "" : `<button class="plan card" data-plan="month"><strong>${T("Mensile")}</strong><span class="big">${T("{0} € al mese", num(i.price_month))}</span></button>
+      <button class="plan card" data-plan="year"><strong>${T("Annuale")}</strong><span class="big">${T("{0} € all'anno", num(i.price_year))}</span>${saving > 0 ? chip(T("risparmi il {0}%", saving), "green") : ""}</button>
+      <p class="small muted">${!i.trial_used && i.trial_days > 0 ? T("I primi {0} giorni sono gratis: paghi solo dopo, e puoi disdire quando vuoi.", i.trial_days) : T("Paghi con carta su una pagina sicura di Stripe. Puoi disdire quando vuoi.")}</p>`}
+      ${i.note ? `<p class="small">${esc(i.note)}</p>` : ""}`}</div>`;
+  v.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { const r = await payCall({ action: "pro_subscribe", plan: b.dataset.plan }); openExternal(r.url); } catch (e) { toast(errText(e)); b.disabled = false; }
+  }));
+  $("subToggle")?.addEventListener("click", async (e) => {
+    if ((await act(e.currentTarget, () => payCall({ action: sub.cancel_at_period_end ? "pro_resume" : "pro_cancel" }))) !== undefined) makerPro();
+  });
 }
 
 // ================================================================ Guide e tutorial

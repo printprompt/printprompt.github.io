@@ -222,9 +222,23 @@ const fmt = (v) => (Math.round(v * 10) / 10).toLocaleString(locale(), { maximumF
  * Anteprima 3D su un <canvas>: trascina per ruotare (come nell'app). Nessuna libreria esterna.
  * Restituisce { set(pos), destroy() }.
  */
+// 89: anteprima del colore scelto (parole italiane/inglesi o #rrggbb) e della finitura
+const COLOR_WORDS = [
+  [/nero|black/, [40, 40, 44]], [/bianc|white|avorio|ivory/, [235, 235, 230]], [/ross|red/, [200, 40, 40]], [/blu|blue|navy/, [40, 80, 200]],
+  [/azzurr|celest|light blue|sky/, [110, 170, 230]], [/verd|green/, [50, 150, 70]], [/giall|yellow/, [235, 200, 40]], [/arancio|orange/, [240, 130, 30]],
+  [/grigi|grey|gray|antracite/, [130, 130, 135]], [/argent|silver/, [190, 192, 198]], [/oro|gold|dorat/, [212, 175, 55]], [/rosa|pink/, [240, 150, 180]],
+  [/viola|purple|lilla/, [130, 70, 170]], [/marron|brown|legno|wood/, [140, 95, 55]], [/trasparent|clear|natural/, [215, 225, 230]], [/bronz|rame|copper/, [184, 115, 51]],
+];
+export function colorOf(text) {
+  const s = String(text || "").toLowerCase();
+  const hex = s.match(/#([0-9a-f]{6})\b/);
+  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16));
+  for (const [re, rgb] of COLOR_WORDS) if (re.test(s)) return rgb;
+  return null;
+}
 export function viewer(canvas) {
   const ctx = canvas.getContext("2d");
-  let tris = null, rotY = -0.6, rotX = 0.5, drag = null, raf = 0;
+  let tris = null, rotY = -0.6, rotX = 0.5, drag = null, raf = 0, color = null, shine = 0;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   function resize() { canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr; draw(); }
   function set(pos) {
@@ -257,13 +271,19 @@ export function viewer(canvas) {
         const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
         const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
         const light = Math.max(0.15, Math.abs((nx * 0.3 - ny * 0.8 + nz * 0.5) / l));
-        faces.push([a, b, c, (a[1] + b[1] + c[1]) / 3, light]);
+        const spec = shine ? Math.pow(Math.max(0, Math.abs((nx * 0.2 - ny * 0.9 + nz * 0.4) / l)), 24) * shine : 0;
+        faces.push([a, b, c, (a[1] + b[1] + c[1]) / 3, light, spec]);
       }
       faces.sort((p, q) => q[3] - p[3]);
       const dark = matchMedia("(prefers-color-scheme: dark)").matches || document.documentElement.dataset.theme === "dark";
-      for (const [a, b, c, , l] of faces) {
-        const g = Math.round((dark ? 90 : 60) + l * 150);
-        ctx.fillStyle = `rgb(${g},${g},${Math.min(255, g + 12)})`;
+      for (const [a, b, c, , l, sp] of faces) {
+        if (color) {
+          const k = 0.35 + l * 0.75, ch = (v) => Math.min(255, Math.round(v * k + (sp || 0) * 255));
+          ctx.fillStyle = `rgb(${ch(color[0])},${ch(color[1])},${ch(color[2])})`;
+        } else {
+          const g = Math.round((dark ? 90 : 60) + l * 150);
+          ctx.fillStyle = `rgb(${g},${g},${Math.min(255, g + 12)})`;
+        }
         ctx.beginPath();
         ctx.moveTo(w / 2 + a[0] * s, h / 2 - a[2] * s);
         ctx.lineTo(w / 2 + b[0] * s, h / 2 - b[2] * s);
@@ -283,5 +303,12 @@ export function viewer(canvas) {
   const ro = new ResizeObserver(resize);
   ro.observe(canvas);
   resize();
-  return { set, destroy() { ro.disconnect(); cancelAnimationFrame(raf); } };
+  /** Colore e finitura dal testo del cliente ("rosso lucido", "silk gold", "#33aa55"). */
+  function setColor(text) {
+    color = colorOf(text);
+    const s = String(text || "").toLowerCase();
+    shine = /lucid|gloss|silk|seta|metall/.test(s) ? 0.55 : /opac|matt/.test(s) ? 0 : 0.15;
+    draw();
+  }
+  return { set, setColor, destroy() { ro.disconnect(); cancelAnimationFrame(raf); } };
 }

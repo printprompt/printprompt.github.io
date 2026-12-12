@@ -4,8 +4,11 @@ import {
   sb, state, t, T, esc, u, view, $, rpc, rpcOr, q, toast, errText, isGuest, myId, myEmail, refreshMe, setTitle, backBar, empty,
   loading, item, chip, confirmBox, formBox, dialog, wire, act, avatar, photo, fmtDay, fmtTime, fmtWhen, fmtDateTime, euro, num,
   requireAccount, BOOT, every, saveBlob, share, statusText, parseDecimal, hasRoute, locale,
+  captcha,
 } from "../core.js";
 import { LANGS, lang } from "../i18n.js";
+import { isIOS, oauthLogin } from "../native.js";
+import { APPLE_LOGIN } from "../config.js";
 
 const flags = async () => (state.flags ??= Object.fromEntries((await rpcOr("app_flags_get", {}, [])).map((f) => [f.key, f])));
 const flagOn = async (k) => { const f = (await flags())[k]; return f ? f.enabled !== false : true; };
@@ -134,6 +137,7 @@ export async function profile() {
 
 function settingsLinks(account) {
   return `<div class="list menu">
+    ${item("#/novita", "✨", t("Novità: carrello, strumenti 3D, regali e altro"))}
     ${account ? item("#/impostazioni", "⚙️", t("Impostazioni: non disturbare, sconti, offerte automatiche")) : ""}
     ${item("#/aiuto", "💡", t("Guida rapida: come funziona"))}
     ${item("#/materiali", "🧪", t("Guida ai materiali"))}
@@ -142,6 +146,7 @@ function settingsLinks(account) {
     ${hasRoute("#/catalogo") ? item("#/catalogo", "🖨️", t("Catalogo stampanti")) : ""}
     ${account ? item("#/cambia-password", "🔑", t("Cambia password")) : ""}
     ${item("#/info", "ℹ️", t("Info, privacy e condizioni"))}
+    ${account ? `<a class="mrow" href="#" data-act="exportData"><span class="mrow-ico">📦</span><span class="grow"><strong>${T("Scarica i miei dati")}</strong></span></a>` : ""}
     ${account ? `<a class="mrow" href="#" data-act="logout"><span class="mrow-ico">↩️</span><span class="grow"><strong>${T("Esci")}</strong></span></a>
       <a class="mrow bad" href="#" data-act="deleteAccount"><span class="mrow-ico">🗑️</span><span class="grow"><strong>${T("Elimina account")}</strong></span></a>` : ""}
   </div>`;
@@ -162,10 +167,22 @@ function wireCommon(v) {
       if (!await confirmBox({ title: t("Uscire dall'account?"), text: t("Per rientrare ti serviranno email e password."), ok: t("Esci") })) return;
       await import("../push.js").then((p) => p.forget()).catch(() => {});
       await sb.auth.signOut().catch(() => {});
+      await import("./extra51.js").then((x) => x.clearPrivateCaches()).catch(() => {});
       state.session = null; state.me = null; state.maker = undefined;
       location.hash = "#/"; location.reload();
     },
     deleteAccount: deleteAccount,
+    // 79 · GDPR: tutti i miei dati in un file JSON
+    exportData: async (_, b) => {
+      const data = await act(b, () => rpc("my_data_export"));
+      if (data === undefined) return;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `printprompt-dati-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast(t("File scaricato: contiene tutti i tuoi dati su PrintPrompt."));
+    },
   });
 }
 
@@ -178,6 +195,7 @@ async function deleteAccount() {
     validate: (x) => (x.w.toUpperCase() === t("ELIMINA").toUpperCase() ? null : t("Scrivi {0} per confermare", t("ELIMINA"))),
   });
   if (!r) return;
+  if (!(await import("./extra51.js").then((x) => x.reauth(t("Per eliminare l'account scrivi la tua password."))).catch(() => true))) return;
   toast(t("Elimino…"));
   try {
     const uid = myId();
@@ -210,22 +228,37 @@ export async function login() {
     view().innerHTML = `<div class="card narrow">
       <h1>${mode === "login" ? T("Accedi") : T("Crea un account")}</h1>
       <p class="muted small">${T("Lo stesso account dell'app.")}</p>
-      <button class="gbtn" id="g"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>${T("Continua con Google")}</span></button>
+      ${isIOS && !APPLE_LOGIN ? "" : `<button class="gbtn" id="g"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>${T("Continua con Google")}</span></button>`}
+      ${isIOS && APPLE_LOGIN ? `<button class="gbtn" id="ap"><span aria-hidden="true" style="font-size:20px"></span><span>${T("Accedi con Apple")}</span></button>` : ""}
+      ${mode === "login" && typeof sb.auth.signInWithPasskey === "function" ? `<button class="btn ghost wide" id="pk" type="button">🔑 ${T("Accedi con una passkey")}</button>` : ""}
       <form id="f">
         ${mode === "register" ? `<label for="n">${T("Nome")}</label><input id="n" type="text" required minlength="2" maxlength="60" autocomplete="name">` : ""}
         <label for="e">${T("Email")}</label><input id="e" type="email" required autocomplete="email">
         <label for="p">${T("Password")}</label><input id="p" type="password" required minlength="8" autocomplete="${mode === "login" ? "current-password" : "new-password"}">
+        ${mode === "register" ? `<label class="check"><input type="checkbox" id="age14" required> ${T("Ho almeno 18 anni")}</label>` : ""}
         <p><button class="btn wide">${mode === "login" ? T("Accedi") : T("Registrati")}</button></p>
       </form>
       <p class="small"><a href="#" id="sw">${mode === "login" ? T("Non hai un account? Registrati") : T("Hai già un account? Accedi")}</a></p>
       ${mode === "login" ? `<p class="small"><a href="#/password">${T("Password dimenticata?")}</a></p>` : `<p class="small muted">${T("Registrandoti accetti condizioni e privacy.")} <a href="../${lang}/termini.html">${T("condizioni")}</a> · <a href="../${lang}/privacy.html">${T("privacy")}</a></p>`}
     </div>`;
     $("sw").onclick = (e) => { e.preventDefault(); mode = mode === "login" ? "register" : "login"; render(); };
-    $("g").onclick = async () => {
+    const oauth = async (provider) => {
       sessionStorage.setItem("pp_next", next);
-      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
-      if (error) toast(errText(error));
+      try { await oauthLogin(sb, provider, location.origin + location.pathname); } catch (error) { toast(errText(error)); }
     };
+    $("g")?.addEventListener("click", () => oauth("google"));
+    $("ap")?.addEventListener("click", () => oauth("apple"));
+    // 16: accesso con passkey (impronta, volto o PIN del dispositivo)
+    $("pk")?.addEventListener("click", async () => {
+      try {
+        const { error } = await sb.auth.signInWithPasskey();
+        if (error) throw error;
+        state.session = (await sb.auth.getSession()).data.session;
+        await refreshMe();
+        document.dispatchEvent(new CustomEvent("pp:auth"));
+        location.hash = next;
+      } catch (e) { toast(errText(e)); }
+    });
     $("f").onsubmit = async (ev) => {
       ev.preventDefault();
       const email = $("e").value.trim(), password = $("p").value;
@@ -233,11 +266,15 @@ export async function login() {
       b.disabled = true;
       try {
         if (mode === "login") {
-          const { error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) throw error;
+          const { error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken: await captcha() } });
+          if (error) {
+            // Migliorie 53 (14): dopo 5 tentativi sbagliati in un'ora il titolare dell'account riceve un avviso
+            if (/invalid login|credentials/i.test(error.message || "")) import("./extra53.js").then((x) => x.loginFailed(email)).catch(() => {});
+            throw error;
+          }
         } else {
           sessionStorage.setItem("pp_next", next);
-          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: $("n").value.trim() }, emailRedirectTo: location.origin + location.pathname } });
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: $("n").value.trim(), age_18: true }, emailRedirectTo: location.origin + location.pathname, captchaToken: await captcha() } });
           if (error) throw error;
           if (!data.session) { toast(t("Ti abbiamo mandato un'email: conferma l'indirizzo e poi accedi.")); mode = "login"; return render(); }
         }
@@ -277,7 +314,7 @@ export async function forgotPassword() {
       try {
         if (step === "email") {
           email = $("e").value.trim();
-          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken: await captcha() });
           if (error) throw error;
           step = "code"; return render();
         }
@@ -298,7 +335,7 @@ export async function forgotPassword() {
     const again = $("again");
     if (again) again.onclick = async (e) => {
       e.preventDefault();
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname, captchaToken: await captcha() });
       toast(error ? errText(error) : t("Codice mandato di nuovo"));
     };
   };
@@ -342,15 +379,22 @@ export async function security() {
   const v = view();
   v.innerHTML = backBar(t("Sicurezza")) + loading();
   await refreshMe();
-  const [sessions, emailStatus, factors, aal] = await Promise.all([
+  const [sessions, emailStatus, factors, aal, events] = await Promise.all([
     rpcOr("my_sessions", {}, []),
     state.maker ? rpcOr("maker_email_status", {}, null) : null,
     sb.auth.mfa.listFactors().then((r) => r.data?.totp || []).catch(() => []),
     sb.auth.mfa.getAuthenticatorAssuranceLevel().then((r) => r.data).catch(() => null),
+    rpcOr("my_security_events", {}, []),
   ]);
+  const logins = (events || []).filter((e) => e.kind === "new_login").slice(0, 5);
   const verified = factors.filter((f) => f.status === "verified");
   const agent = (ua) => /Android/i.test(ua || "") ? t("App Android") : /iPhone|iPad/i.test(ua || "") ? "iPhone" : /Windows/i.test(ua || "") ? "Windows" : /Mac/i.test(ua || "") ? "Mac" : /Linux/i.test(ua || "") ? "Linux" : t("Browser");
   v.innerHTML = `${backBar(t("Sicurezza"))}
+    <div class="card"><h2>${T("Non sei stato tu?")}</h2>
+      ${logins.length ? `<p class="small muted">${T("Accessi nuovi degli ultimi giorni:")}</p><ul class="small">${logins.map((e) => `<li>${esc(e.detail)} · ${esc(fmtWhen(e.created_at))}</li>`).join("")}</ul>`
+        : `<p class="small muted">${T("Ti avvisiamo quando qualcuno entra nel tuo account da un dispositivo nuovo.")}</p>`}
+      <p class="small muted">${T("Se vedi un accesso che non riconosci, premi qui: chiudiamo tutti gli altri accessi, blocchiamo le chiavi API del negozio e ti facciamo cambiare la password.")}</p>
+      <button class="btn danger" data-act="notMe">${T("Non sono io")}</button></div>
     <div class="card"><h2>${T("Accessi attivi")}</h2><p class="small muted">${T("I telefoni e i browser dove il tuo account è aperto. Se non riconosci un accesso, chiudilo e cambia la password.")}</p>
       <div class="list">${sessions.map((s) => `<div class="maker"><div class="grow"><strong>${esc(agent(s.user_agent))}${s.current ? " · " + T("Questo browser") : ""}</strong>
         <div class="small muted">${T("dal {0}", fmtDay(s.created_at))}${s.last_active ? " · " + T("ultimo uso {0}", fmtWhen(s.last_active)) : ""}</div></div>
@@ -366,6 +410,14 @@ export async function security() {
     ${emailStatus && emailStatus.verified === false ? `<div class="card"><h2>${T("Verifica la tua email")}</h2><p class="small muted">${T("Ai maker chiediamo di confermare l'email: ti mandiamo un codice.")}</p>
       <button class="btn" data-act="emailCode">${T("Mandami il codice")}</button></div>` : ""}`;
   wire(v, {
+    notMe: async (_, b) => {
+      if (!await confirmBox({ title: t("Mettere al sicuro l'account?"), text: t("Chiudiamo tutti gli altri accessi e blocchiamo le chiavi API del negozio. Poi scegli una password nuova."), ok: t("Sì, metti al sicuro"), danger: true })) return;
+      const n = await act(b, () => rpc("security_not_me", { p_revoke_keys: true }));
+      if (n === undefined) return;
+      await sb.auth.signOut({ scope: "others" }).catch(() => {});
+      toast(t("Fatto: {0} accessi chiusi. Ora cambia la password.", n));
+      location.hash = "#/cambia-password";
+    },
     end: async (id, b) => { await act(b, () => rpc("session_end", { p_id: id }), t("Accesso chiuso")); security(); },
     others: async () => {
       if (!await confirmBox({ title: t("Uscire dagli altri dispositivi?"), text: t("Su questo browser resti dentro; altrove dovrai accedere di nuovo."), ok: t("Esci dagli altri") })) return;
@@ -404,7 +456,7 @@ export async function security() {
     },
     emailCode: async () => {
       try {
-        const { error } = await sb.auth.signInWithOtp({ email: myEmail(), options: { shouldCreateUser: false } });
+        const { error } = await sb.auth.signInWithOtp({ email: myEmail(), options: { shouldCreateUser: false, captchaToken: await captcha() } });
         if (error) throw error;
         const r = await formBox({ title: t("Verifica la tua email"), text: t("Abbiamo mandato un codice a {0}. Controlla anche la posta indesiderata.", myEmail()), fields: [{ id: "c", label: t("Codice dell'email"), required: true, max: 10 }], ok: t("Conferma") });
         if (!r) return;
@@ -414,6 +466,7 @@ export async function security() {
       } catch (e) { toast(errText(e)); }
     },
   });
+  import("./extra51.js").then((x) => x.extraSecurity(v)).then(() => import("./extra52.js")).then((x) => x.security52(v)).catch(() => {});
 }
 
 // ================================================================ Impostazioni

@@ -6,7 +6,7 @@ import { FIREBASE_WEB } from "./config.js";
 import { t, T, rpc, toast, errText, isGuest, myId } from "./core.js";
 import { lang } from "./i18n.js";
 
-const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
+const FB = "./vendor/firebase.js";   // firebase 10.14.1 (app + messaging) copiato nel sito
 const PREFS = "printprompt-prefs";        // la lingua e le chat silenziate, lette da sw.js
 const K = { token: "pp_push_token", off: "pp_push_off", reg: "pp_push_reg", closed: "pp_push_card_closed", mute: "pp_chat_mute" };
 const get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
@@ -45,7 +45,7 @@ export function savePrefs() {
 let fb = null;
 async function messaging() {
   if (fb) return fb;
-  const [app, m] = await Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-messaging.js")]);
+  const [app, m] = await Promise.all([import(FB), import(FB)]);
   if (!(await m.isSupported())) throw new Error("PP: " + t("Questo browser non può ricevere avvisi."));
   const { apiKey, appId, projectId, messagingSenderId } = FIREBASE_WEB;
   const a = app.getApps()[0] || app.initializeApp({ apiKey, appId, projectId, messagingSenderId });
@@ -67,7 +67,19 @@ async function register() {
 }
 
 /** All'avvio e dopo l'accesso: se gli avvisi sono già permessi, rinnova il token (una volta al giorno). */
+// 53 · iPhone/iPad: una volta sola, un invito discreto ad aggiungere PrintPrompt alla schermata Home
+function iosBanner() {
+  if (window.ppIosBanner || !isIos() || standalone() || localStorage.getItem("pp_ios_banner")) return;
+  window.ppIosBanner = true;
+  const b = document.createElement("div");
+  b.className = "ios-banner";
+  b.innerHTML = `<span>📲 ${T("Usa PrintPrompt come un'app: tocca Condividi e poi «Aggiungi alla schermata Home». Così ricevi anche gli avvisi.")}</span><button class="btn ghost small" aria-label="${T("Chiudi")}">✕</button>`;
+  b.querySelector("button").onclick = () => { localStorage.setItem("pp_ios_banner", "1"); b.remove(); };
+  document.body.appendChild(b);
+}
+
 export async function startup() {
+  try { iosBanner(); } catch {}
   savePrefs();
   listen();
   if (status() !== "on") return;
@@ -134,8 +146,11 @@ export function deviceCard(el) {
       : s === "ios" ? `<p class="small">${T(IOS_TEXT)}</p>` : `<p class="small muted">${T("Questo browser non può ricevere avvisi.")}</p>`}`;
   const install = standalone() ? "" : inst ? `<h2>${T("Installa PrintPrompt")}</h2><p class="small muted">${T("Lo apri dalla schermata Home o dal menu Start come un'app, anche con rete debole.")}</p><button class="btn small" data-install>${T("Installa")}</button>`
     : isIos() && s !== "ios" ? `<h2>${T("Installa PrintPrompt")}</h2><p class="small">${T(IOS_TEXT)}</p>` : "";
-  el.hidden = !push && !install;
-  el.innerHTML = push + install;
+  const big = document.documentElement.classList.contains("big-text");
+  const a11y = `<h2>${T("Leggibilità")}</h2><label class="row"><input type="checkbox" data-big${big ? " checked" : ""}> ${T("Testo più grande")}</label>`;
+  el.hidden = false;
+  el.innerHTML = push + install + a11y;
+  el.querySelector("[data-big]")?.addEventListener("change", (e) => { const on = e.currentTarget.checked; document.documentElement.classList.toggle("big-text", on); localStorage.setItem("pp_big_text", on ? "1" : "0"); });
   el.querySelector("[data-on]")?.addEventListener("click", async (e) => { e.currentTarget.disabled = true; await enable(); deviceCard(el); });
   el.querySelector("[data-off]")?.addEventListener("click", async (e) => { e.currentTarget.disabled = true; await disable(); deviceCard(el); });
   el.querySelector("[data-test]")?.addEventListener("click", async () => {

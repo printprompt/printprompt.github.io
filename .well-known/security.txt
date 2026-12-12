@@ -1,0 +1,6 @@
+# PrintPrompt: come segnalare un problema di sicurezza / how to report a security issue
+Contact: mailto:printprompt.app@gmail.com
+Expires: 2027-12-31T23:00:00.000Z
+Preferred-Languages: it, en
+Canonical: https://printprompt.github.io/.well-known/security.txt
+Policy: https://printprompt.github.io/it/termini.html

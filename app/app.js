@@ -20,7 +20,7 @@ export const ROUTES = [
   [/^\/admin\/segnalazione\/([a-z_]{3,20})\/([0-9a-f-]{36})\/([0-9a-f-]{36}|-)$/i, "admin", "reportDetail"],
   [/^\/admin\/modello-nuovo$/, "admin", "modelEdit"],
   [/^\/admin\/modello\/([^/]{1,120})$/, "admin", "modelEdit"],
-  [/^\/admin\/([a-z]{2,20})$/, "admin", "admin"],
+  [/^\/admin\/(?!conformita$)([a-z]{2,20})$/, "admin", "admin"],
   // 116 · Community
   [/^\/community$/, "community", "community"],
   [/^\/seguiti$/, "community", "feed"],
@@ -87,10 +87,53 @@ export const ROUTES = [
   [/^\/mie-stampe$/, "lists", "printHistory"],
   [/^\/oggetti-salvati$/, "lists", "shopSaved"],
   [/^\/aiuto$/, "lists", "help"],
+  [/^\/ricambi$/, "lists", "spareParts"],
+  [/^\/profili-slicer$/, "community", "slicerProfiles"],
   [/^\/info$/, "lists", "info"],
   [/^\/materiali$/, "lists", "materials"],
   [/^\/tutorial$/, "lists", "tutorial"],
   [/^\/calcola$/, "lists", "calculator"],
+  // Giro finale (SQL 51)
+  [/^\/ambasciatori$/, "extra51", "ambassadorsPage"],
+  [/^\/staff$/, "extra51", "staffPage"],
+  [/^\/admin\/sicurezza-plus$/, "extra51", "adminSecurityPlus"],
+  // Terze 100 migliorie (SQL 52)
+  [/^\/segnala$/, "extra52", "reportPage"],
+  [/^\/trasparenza$/, "extra52", "transparencyPage"],
+  [/^\/admin\/conformita$/, "extra52", "adminCompliance"],
+  // Migliorie 53 (le restanti)
+  [/^\/novita$/, "extra53", "hub53"],
+  [/^\/carrello$/, "extra53", "cartPage"],
+  [/^\/quota\/([A-Za-z0-9]{6,16})$/, "extra53", "sharePage"],
+  [/^\/aperta\/([a-z0-9]{8,16})$/, "extra53", "openPublic"],
+  [/^\/aperte-condividi$/, "extra53", "openShareList"],
+  [/^\/file-digitali$/, "extra53", "myDigital"],
+  [/^\/guida-regali$/, "extra53", "giftGuide"],
+  [/^\/buono$/, "extra53", "voucherPage"],
+  [/^\/buono\/([A-Z0-9]{6,20})$/, "extra53", "voucherPage"],
+  [/^\/qr-vetrina$/, "extra53", "qrSticker"],
+  [/^\/casa$/, "extra53", "homePage"],
+  [/^\/anno$/, "extra53", "yearRecap"],
+  [/^\/beta$/, "extra53", "betaPage"],
+  [/^\/unisci-account$/, "extra53", "mergePage"],
+  [/^\/classifica-oggetti$/, "extra53", "topItemsPage"],
+  [/^\/repair-cafe$/, "extra53", "repairPage"],
+  [/^\/prezzi$/, "extra53", "pricesPage"],
+  [/^\/modellazione$/, "extra53", "designPage"],
+  [/^\/noleggi$/, "extra53", "rentPage"],
+  [/^\/maker-plus$/, "extra53", "makerPlus"],
+  [/^\/admin-strumenti$/, "extra53", "adminTools53"],
+  [/^\/strumenti$/, "tools53", "toolsHub"],
+  [/^\/strumenti\/sezione$/, "tools53", "sectionTool"],
+  [/^\/strumenti\/controlli$/, "tools53", "checksTool"],
+  [/^\/strumenti\/piatto$/, "tools53", "plateTool"],
+  [/^\/strumenti\/semplifica$/, "tools53", "decimateTool"],
+  [/^\/strumenti\/genera$/, "tools53", "makersTool"],
+  [/^\/strumenti\/disegno$/, "tools53", "drawingTool"],
+  [/^\/strumenti\/slicer$/, "tools53", "slicerExplain"],
+  [/^\/strumenti\/timer$/, "tools53", "resinTimer"],
+  [/^\/cerca-disegno$/, "tools53", "sketchSearch"],
+  [/^\/quale-stampante$/, "tools53", "printerAdvice"],
 ];
 // Schede in alto (e in basso sul telefono), come nell'app
 export const TABS = [
@@ -100,9 +143,9 @@ export const TABS = [
   ["profile", "#/profilo", "profile", "Profilo"],
 ];
 const tabOf = (path) => path === "/chat" ? "chat"
-  : /^\/(richieste|chat|nuova|aperte|pagament|cliente)/.test(path) ? "requests"
+  : /^\/(richieste|chat|nuova|aperte|pagament|cliente|carrello|quota|file-digitali|modellazione|noleggi)/.test(path) ? "requests"
   : /^\/(crea|modelli|libreria)/.test(path) ? "explore"
-  : /^\/(profilo|accedi|password|impostazioni|sicurezza|preferiti|bloccati|invita|desideri|collezioni|ricerche|mie-stampe|oggetti-salvati|aiuto|info|materiali|tutorial|calcola|cambia-password|maker\/|community|seguiti|settimana|forum|eventi|gruppi|classifica|sfide|u\/)/.test(path) ? "profile"
+  : /^\/(profilo|accedi|password|impostazioni|sicurezza|ambasciatori|staff|preferiti|bloccati|invita|desideri|collezioni|ricerche|mie-stampe|oggetti-salvati|aiuto|ricambi|profili-slicer|info|materiali|tutorial|calcola|cambia-password|maker\/|maker-plus|novita|strumenti|casa|anno|beta|unisci-account|buono|qr-vetrina|community|seguiti|settimana|forum|eventi|gruppi|classifica|sfide|u\/)/.test(path) ? "profile"
   : /^\/admin/.test(path) ? "admin"
   : "explore";
 
@@ -162,10 +205,16 @@ const { data } = await sb.auth.getSession();
 state.session = data.session;
 if (!state.session) {
   // Un visitatore entra come ospite (come "Continua senza account" nell'app) per poter leggere i dati
-  const r = await sb.auth.signInAnonymously();
+  const r = await sb.auth.signInAnonymously({ options: { captchaToken: await (await import("./core.js")).captcha().catch(() => undefined) } });
   if (!r.error) state.session = r.data.session;
 }
 (await import("./pages/account.js")).finishAuthRedirect();
+// Sicurezza (20): dopo 30 giorni senza usare il sito si esce dall'account
+await import("./pages/extra51.js").then((x) => x.sessionGuard()).catch(() => {});
+// Migliorie 52 (40): file .stl/.3mf aperti dal computer con la web app installata
+import("./pages/extra52.js").then((x) => x.fileLaunch()).catch(() => {});
+// Migliorie 53 (93/94): se manca la miniatura di una foto, si carica la foto intera
+document.addEventListener("error", (e) => { const i = e.target; if (i?.tagName === "IMG" && i.dataset.full && i.src !== i.dataset.full) { i.removeAttribute("srcset"); i.src = i.dataset.full; } }, true);
 sb.auth.onAuthStateChange((e, s) => {
   state.session = s;
   if (e === "SIGNED_IN" || e === "SIGNED_OUT") refreshMe().then(drawNav).catch(() => {});
@@ -177,6 +226,12 @@ document.addEventListener("pp:me", drawNav);
 window.addEventListener("hashchange", route);
 drawNav();
 if (!isGuest()) refreshMe().catch(() => {});
+// 17 · avviso di nuovo accesso: riserva se Supabase non permette il trigger sulle sessioni (una volta per sessione)
+const loginCheck = () => { if (isGuest() || !state.session || sessionStorage.getItem("pp_login_check")) return; sessionStorage.setItem("pp_login_check", "1"); sb.rpc("login_check").then(() => {}, () => {}); };
+loginCheck();
+document.addEventListener("pp:auth", loginCheck);
+// 91 · app per iPhone: ritorno da Stripe e dall'accesso con Google/Apple
+import("./native.js").then((n) => n.initNative({ sb, onBack: () => route() })).catch(() => {});
 route();
 import("./push.js").then((p) => p.startup()).catch(() => {});   // 117 · avvisi sul dispositivo
 import("./crash.js").then((c) => c.initCrashReports()).catch(() => {});   // 118 · errori del sito nel registro Crash

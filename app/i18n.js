@@ -12,6 +12,9 @@ let serverPatterns = []; // messaggi del server (server.json), come trServer() n
 
 function pick() {
   try {
+    // ?lang=en nei link delle pagine città in inglese
+    const fromUrl = new URLSearchParams(location.search).get("lang");
+    if (fromUrl && LANGS[fromUrl]) { localStorage.setItem("pp_lang", fromUrl); return fromUrl; }
     const saved = localStorage.getItem("pp_lang");
     if (saved && LANGS[saved]) return saved;
   } catch (_) {}

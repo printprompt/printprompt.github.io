@@ -3,14 +3,14 @@
 // (e, se attivo, che abbia inserito il codice a due fattori). Seconda parte in admin2.js.
 import {
   sb, state, t, T, tServer, esc, u, view, $, rpc, rpcOr, q, toast, errText, myId, setTitle, backBar, empty, loading, chip,
-  confirmBox, formBox, dialog, act, avatar, photo, fmtWhen, fmtDay, num, parseDecimal, requireAccount, refreshMe, pushCall, pickFile, onLeave,
+  confirmBox, formBox, dialog, act, avatar, photo, fmtWhen, fmtDay, num, euro, parseDecimal, requireAccount, refreshMe, pushCall, pickFile, onLeave,
 } from "../core.js";
 import { MATERIALS } from "../estimate.js";
 import { community, growth, disputes, messages, flags, log } from "./admin2.js";
 
 const SECTIONS = [
   ["panoramica", "Panoramica"], ["segnalazioni", "Segnalazioni"], ["ai", "Risultati AI"], ["approvare", "Da approvare"], ["crash", "Crash"],
-  ["community", "Community"], ["crescita", "Crescita"], ["contestazioni", "Contestazioni"], ["messaggi", "Messaggi"], ["funzioni", "Funzioni e test"],
+  ["community", "Community"], ["crescita", "Crescita"], ["pagamenti", "Pagamenti"], ["metriche", "Metriche"], ["sicurezza", "Account sospetti"], ["assistenza", "Assistenza"], ["ritiro", "Punti di ritiro"], ["contestazioni", "Contestazioni"], ["messaggi", "Messaggi"], ["funzioni", "Funzioni e test"],
   ["registro", "Registro"], ["maker", "Maker"], ["catalogo", "Catalogo"], ["utenti", "Utenti"],
 ];
 const counts = { approvare: 0, segnalazioni: 0, crash: 0, ai: 0 };
@@ -45,6 +45,12 @@ async function gate() {
   if (!state.me) await refreshMe().catch(() => {});
   const me = state.me;
   if (!me?.is_admin) { view().innerHTML = backBar(t("Amministrazione")) + empty("🔒", t("Accesso negato"), t("Questo account non è amministratore.")); return false; }
+  if (me.admin_mfa === "none") {
+    view().innerHTML = backBar(t("Amministrazione")) + empty("🛡", t("Attiva il codice a due fattori"),
+      t("Per sicurezza il pannello admin si apre solo con il codice a due fattori. Attivalo in Sicurezza (bastano 2 minuti con Google Authenticator o simili), poi torna qui."),
+      `<a class="btn" href="#/sicurezza">${T("Vai a Sicurezza")}</a>`);
+    return false;
+  }
   if (me.admin_mfa !== "needed") return true;
   const f = await sb.auth.mfa.listFactors().then((r) => (r.data?.totp || []).find((x) => x.status === "verified")).catch(() => null);
   if (!f) return true;
@@ -72,7 +78,7 @@ function drawTabs(cur) {
   el.querySelector(".on")?.scrollIntoView?.({ block: "nearest", inline: "center" });
 }
 const RUN = () => ({ panoramica: overview, segnalazioni: reports, ai: aiFlags, approvare: pending, crash: crashes, community, crescita: growth, contestazioni: disputes,
-  messaggi: messages, funzioni: flags, registro: log, maker: makers, catalogo: catalog, utenti: users });
+  messaggi: messages, funzioni: flags, registro: log, maker: makers, catalogo: catalog, utenti: users, pagamenti: paymentsAdmin, ritiro: pickupAdmin, metriche: metricsAdmin, sicurezza: fraudAdmin, assistenza: supportAdmin });
 
 /** #/admin e #/admin/<sezione> */
 export async function admin(section = "panoramica") {
@@ -122,6 +128,8 @@ async function overview(body) {
       ${tile("🏪", t("Maker visibili"), s.makers_visible, t("su {0} registrati", s.makers_total))}${tile("⏸", t("Maker in pausa"), s.makers_paused)}
       ${tile("🖨️", t("Stampanti dei maker"), s.printers_total)}${tile("📦", t("Modelli in catalogo"), s.models_approved, t("{0} rifiutati", s.models_rejected))}
       ${tile("⏳", t("Da approvare"), s.models_pending, s.models_pending > 0 ? t("Tocca per vederli") : t("Tutto in ordine"), "#/admin/approvare")}
+      ${tile("🛡️", t("Sicurezza e report"), "", t("Registro, iscrizioni a rischio, errori, staff"), "#/admin/sicurezza-plus")}
+      ${tile("⚖️", t("Conformità"), "", t("Professionisti, segnalazioni, riesami, privacy, file SQL, limiti"), "#/admin/conformita")}
       ${tile("⚑", t("Segnalazioni"), counts.segnalazioni, counts.segnalazioni > 0 ? t("Tocca per controllarle") : t("Niente da controllare"), "#/admin/segnalazioni")}
       ${tile("⛔", t("Account sospesi"), s.users_suspended)}</div>
     <div class="adm-grid">
@@ -531,4 +539,126 @@ async function users(body) {
   };
   $("us").onsubmit = (e) => { e.preventDefault(); query = $("uq").value.trim(); load().catch((er) => errorBox($("ul"), er, load)); };
   await load();
+}
+
+
+// ================================================================ Pagamenti (Stripe)
+export async function paymentsAdmin(body) {
+  const { payCall } = await import("./order.js");
+  const f = new URLSearchParams(location.hash.split("?")[1] || "").get("f") || "held";
+  body.innerHTML = `<div id="ptot">${loading()}</div><div class="row quick">${[["held", "Trattenuti"], ["problems", "Da controllare"], ["all", "Tutti"]].map(([k, l]) => `<a class="chip${k === f ? " dark" : ""}" href="#/admin/pagamenti?f=${k}">${T(l)}</a>`).join("")}</div>
+    <p class="small muted">${T("I soldi trattenuti vengono girati al maker da soli dopo la consegna. Qui puoi bloccare un pagamento, girarlo subito o rimborsare il cliente (anche in parte). Le contestazioni bloccano e rimborsano da sole.")}</p><div id="pl">${loading()}</div>`;
+  const [tot, list] = await Promise.all([rpcOr("admin_payments_totals", {}, null), rpcOr("admin_payments_list", { p_filter: f }, [])]);
+  if (tot) $("ptot").innerHTML = `<div class="tiles">${[[t("Trattenuti ora"), euro(tot.held)], [t("Girati ai maker"), euro(tot.released)], [t("Commissioni"), euro(tot.commission)], [t("Rimborsati"), euro(tot.refunded)], [t("Buoni venduti"), euro(tot.gifts)], [t("Da controllare"), tot.problems]].map(([l, x]) => `<div class="tile"><span class="small muted">${esc(l)}</span><strong>${esc(x)}</strong></div>`).join("")}</div>`;
+  const kind = (k) => ({ full: t("Stampa"), deposit: t("Acconto"), balance: t("Saldo"), tip: t("Mancia"), gift: t("Buono regalo") }[k] || k);
+  const st = (s) => ({ paid: t("Trattenuto"), releasing: t("In invio"), released: t("Pagato al maker"), refunding: t("In rimborso"), refunded: t("Rimborsato") }[s] || s);
+  $("pl").innerHTML = !list.length ? `<p class="muted">${T("Nessun pagamento.")}</p>` : list.map((x) => `<div class="card">
+    <div class="row"><strong class="grow">${esc(kind(x.kind))} · <span translate="no">${esc(x.file_name || "—")}</span></strong>${chip(esc(st(x.status)), x.status === "released" ? "green" : "")}${x.on_hold ? chip(T("Bloccato"), "dark") : ""}</div>
+    <p class="small">${T("Cliente: {0} · Maker: {1}", x.payer_name || "—", x.maker_name || "—")}<br>
+      ${T("Totale {0} (carta {1}, credito {2}) · al maker {3}", euro(x.amount), euro(x.card_amount), euro(x.credit_used), euro(x.maker_amount))}${x.refunded_amount > 0 ? " · " + T("rimborsati {0}", euro(x.refunded_amount)) : ""}<br>
+      <span class="muted">${esc(fmtWhen(x.created_at))}${x.request_status ? " · " + T("richiesta: {0}", x.request_status) : ""}${x.release_after && x.status === "paid" ? " · " + T("si gira dal {0}", fmtWhen(x.release_after)) : ""}${!x.maker_ready && x.kind !== "gift" ? " · " + T("il maker non ha Stripe attivo") : ""}</span></p>
+    ${x.last_error ? `<p class="small bad">⚠️ ${esc(x.last_error)}</p>` : ""}
+    ${x.status === "paid" ? `<div class="row end">
+      <button class="btn ghost small" data-hold="${esc(x.id)}" data-on="${x.on_hold ? "0" : "1"}">${x.on_hold ? T("Sblocca") : T("Blocca")}</button>
+      ${x.kind !== "gift" ? `<button class="btn ghost small" data-rel="${esc(x.id)}">${T("Gira al maker ora")}</button>` : ""}
+      <button class="btn small" data-ref="${esc(x.id)}" data-max="${esc(x.amount - x.refunded_amount)}">${T("Rimborsa")}</button></div>` : ""}</div>`).join("");
+  const again = () => paymentsAdmin(body);
+  $("pl").querySelectorAll("[data-hold]").forEach((b) => (b.onclick = () => act(b, () => rpc("admin_payment_hold", { p_id: b.dataset.hold, p_hold: b.dataset.on === "1" })).then(again)));
+  $("pl").querySelectorAll("[data-rel]").forEach((b) => (b.onclick = async () => {
+    if (!await confirmBox({ title: t("Girare subito i soldi al maker?"), text: t("Il trasferimento su Stripe non si può annullare."), ok: t("Gira ora") })) return;
+    act(b, () => payCall({ action: "admin_release", payment_id: b.dataset.rel }), t("Fatto")).then(again);
+  }));
+  $("pl").querySelectorAll("[data-ref]").forEach((b) => (b.onclick = async () => {
+    const max = +b.dataset.max;
+    const r = await formBox({ title: t("Rimborso al cliente"), fields: [{ id: "amt", label: t("Importo (€), massimo {0}", num(max)), value: num(max), inputmode: "decimal" }], ok: t("Rimborsa") });
+    if (!r) return;
+    const amount = parseDecimal(r.amt);
+    if (!(amount > 0 && amount <= max + 0.001)) { toast(t("Importo non valido.")); return; }
+    act(b, () => payCall({ action: "admin_refund", payment_id: b.dataset.ref, amount }), t("Rimborso fatto")).then(again);
+  }));
+}
+
+
+// ================================================================ 31 · Punti di ritiro partner e locker
+export async function pickupAdmin(body) {
+  const list = await rpcOr("admin_pickup_points", {}, []);
+  const kinds = [["shop", t("Negozio")], ["locker", t("Locker")], ["fablab", t("FabLab")], ["other", t("Altro")]];
+  body.innerHTML = `<p class="small muted">${T("Negozi, bar, FabLab o locker dove i maker lasciano i pezzi e i clienti li ritirano. Il cliente vede quelli entro 15 km dal maker.")}</p>
+    <button class="btn" id="ppNew">＋ ${T("Nuovo punto")}</button>
+    ${list.length ? `<div class="list">${list.map((x) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(x.name)}</strong> ${x.active ? "" : chip(T("Spento"))}<br><span class="small muted" translate="no">${esc([x.address, x.city, x.hours].filter(Boolean).join(" · "))}</span></span>
+      <button class="btn ghost small" data-ed="${esc(x.id)}">${T("Modifica")}</button></div>`).join("")}</div>` : `<p class="muted">${T("Nessun punto per ora.")}</p>`}`;
+  const edit = async (x) => {
+    const r = await formBox({ title: x ? t("Modifica punto") : t("Nuovo punto"), fields: [
+      { id: "name", label: t("Nome"), value: x?.name || "", required: true, max: 80 },
+      { id: "kind", label: t("Tipo"), type: "select", value: x?.kind || "shop", options: kinds },
+      { id: "address", label: t("Indirizzo"), value: x?.address || "", required: true, max: 200 },
+      { id: "city", label: t("Città"), value: x?.city || "", max: 80 },
+      { id: "hours", label: t("Orari (facoltativo)"), value: x?.hours || "", max: 200 },
+      { id: "active", label: t("Attivo"), type: "checkbox", value: x ? x.active : true }], ok: t("Salva") });
+    if (!r) return;
+    let lat = x?.lat, lng = x?.lng;
+    if (!x || r.address !== x.address || r.city !== x.city) {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(r.address + ", " + r.city)}`).then((q) => q.json()).catch(() => []);
+      if (!res[0]) { toast(t("Indirizzo non trovato sulla mappa: controllalo.")); return; }
+      lat = +res[0].lat; lng = +res[0].lon;
+    }
+    try {
+      await rpc("admin_pickup_point_save", { p_id: x?.id || null, p_name: r.name, p_kind: r.kind, p_address: r.address, p_city: r.city, p_hours: r.hours, p_lat: lat, p_lng: lng, p_active: r.active });
+      toast(t("Salvato")); pickupAdmin(body);
+    } catch (e) { toast(errText(e)); }
+  };
+  $("ppNew").onclick = () => edit(null);
+  body.querySelectorAll("[data-ed]").forEach((b) => (b.onclick = () => edit(list.find((x) => x.id === b.dataset.ed))));
+}
+
+// ================================================================ 47 · Metriche
+export async function metricsAdmin(body) {
+  const days = +(new URLSearchParams(location.hash.split("?")[1] || "").get("d") || 30);
+  const x = await rpc("admin_metrics", { p_days: days });
+  body.innerHTML = `<div class="segs">${[7, 30, 90, 365].map((d) => `<a class="seg${d === days ? " on" : ""}" href="#/admin/metriche?d=${d}">${d === 365 ? T("1 anno") : T("{0} giorni", d)}</a>`).join("")}</div>
+    <div class="kpis">${[["💶", t("Pagato nell'app"), euro(+x.gmv)], ["🏦", t("Commissioni"), euro(+x.fees)], ["🤝", t("Accordato fuori dall'app"), euro(+x.offapp_value)],
+      ["📨", t("Richieste"), x.requests], ["✅", t("Consegnate"), x.completed], ["⏱", t("Giorni medi alla consegna"), x.avg_delivery_days != null ? num(+x.avg_delivery_days, 1) : "—"],
+      ["👤", t("Nuovi utenti"), x.new_users], ["🖨", t("Nuovi maker"), x.new_makers]].map(([i, l, val]) => tile(i, l, String(val))).join("")}</div>
+    <h3>${T("Città con più richieste")}</h3><div class="list">${(x.cities || []).map((c) => `<div class="mrow"><span class="grow" translate="no">${esc(c.city)}</span><strong>${c.n}</strong></div>`).join("") || `<p class="muted">${T("Nessun dato.")}</p>`}</div>`;
+}
+
+// ================================================================ 45 · Account sospetti
+export async function fraudAdmin(body) {
+  const [list, audit, pairs, events, integ] = await Promise.all([rpc("admin_fraud_flags"), rpc("pp_security_audit").catch((e) => [{ severity: "alta", item: t("Controllo dei permessi"), problem: errText(e) }]),
+    rpc("admin_fraud_pairs").catch(() => null), rpc("admin_security_events", { p_limit: 60 }).catch(() => null), rpc("admin_integrity_summary").catch(() => null)]);
+  const KIND = { not_me: "🚨 " + t("\"Non sono io\""), stl_block: "🔫 " + t("File bloccato (arma)"), integrity_fail: "📱 " + t("App o telefono modificati"), gift_fraud: "🎁 " + t("Buono sospetto"), same_network: "🔗 " + t("Stessa rete") };
+  const bad = audit.filter((a) => a.severity !== "info");
+  body.innerHTML = `<p class="small muted">${T("Segnali automatici degli ultimi 90 giorni: non sono prove. Guarda i pagamenti e le chat prima di sospendere qualcuno.")}</p>
+    <div class="list">${list.length ? list.map((u) => `<div class="mrow"><span class="mrow-ico">⚠️</span><span class="grow"><strong translate="no">${esc(u.name || u.user_id.slice(0, 8))}</strong>
+      <span class="small muted"> · ${T("iscritto il {0}", fmtDay(u.since))}</span><br><span class="small">${u.reasons.map((r) => esc(t(r))).join(" · ")}</span></span>
+      <a class="btn ghost small" href="#/admin/utenti?q=${encodeURIComponent(u.user_id)}">${T("Apri")}</a></div>`).join("") : `<p class="muted">✓ ${T("Nessun account sospetto.")}</p>`}</div>
+    <h3>🔐 ${T("Permessi del database")}</h3>
+    ${bad.length ? `<div class="list">${bad.map((a) => `<div class="mrow"><span class="mrow-ico">${a.severity === "alta" ? "🔴" : "🟠"}</span><span class="grow"><strong translate="no">${esc(a.item)}</strong><br><span class="small">${esc(a.problem)}</span></span></div>`).join("")}</div>`
+      : `<p class="good">✓ ${T("Nessun problema nei permessi del database.")}</p>`}
+    <h3>🔗 ${T("Cliente e maker sulla stessa rete")}</h3>
+    <p class="small muted">${T("Possibili ordini finti per cashback, inviti o recensioni. Può essere anche una famiglia o un ufficio: controlla prima di agire.")}</p>
+    ${pairs == null ? `<p class="small muted">${T("Esegui 49_sicurezza_2.sql per vedere questa parte.")}</p>` : pairs.length ? `<div class="list">${pairs.map((x) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(x.customer || "?")}</strong> → <strong translate="no">${esc(x.maker || "?")}</strong>
+      <br><span class="small">${T("{0} ordini · {1}", x.orders, euro(x.total))}</span></span><a class="btn ghost small" href="#/admin/utenti?q=${encodeURIComponent(x.customer_id)}">${T("Apri")}</a></div>`).join("")}</div>` : `<p class="muted">✓ ${T("Nessuna coppia sospetta.")}</p>`}
+    <h3>📋 ${T("Eventi di sicurezza")}</h3>
+    ${events == null ? "" : events.length ? `<div class="list">${events.map((e) => `<div class="mrow"><span class="grow"><strong>${esc(KIND[e.kind] || e.kind)}</strong> · <span translate="no">${esc(e.name || "")}</span>
+      <br><span class="small muted" translate="no">${esc(e.detail)} · ${esc(fmtWhen(e.created_at))}</span></span></div>`).join("")}</div>` : `<p class="muted">✓ ${T("Nessun evento.")}</p>`}
+    ${integ ? `<h3>📱 ${T("Controllo dell'app (Play Integrity)")}</h3><p class="small">${T("Ultimi 30 giorni: {0} controlli, {1} app non originali, {2} telefoni modificati.", integ.checked, integ.app_bad, integ.device_bad)}
+      ${integ.required ? T("Obbligatorio: acceso.") : T("Obbligatorio: spento (solo registra). Si accende dal flag integrity_required in Funzioni.")}</p>` : ""}
+    <p class="small muted">${T("Bucket pubblici: {0}", audit.filter((a) => a.severity === "info").map((a) => a.item.replace("bucket ", "")).join(", ") || "—")}</p>`;
+}
+
+// ================================================================ 46 · Assistenza
+export async function supportAdmin(body) {
+  const st = new URLSearchParams(location.hash.split("?")[1] || "").get("s") === "closed" ? "closed" : "open";
+  const list = await rpc("admin_support_tickets", { p_status: st });
+  body.innerHTML = `<div class="segs"><a class="seg${st === "open" ? " on" : ""}" href="#/admin/assistenza">${T("Da rispondere")}</a><a class="seg${st === "closed" ? " on" : ""}" href="#/admin/assistenza?s=closed">${T("Chiuse")}</a></div>
+    <p class="small muted">${T("Domande che l'AI non ha risolto. Rispondi con un avviso o in chat, poi chiudi.")}</p>
+    <div class="list">${list.length ? list.map((x) => `<div class="card"><strong translate="no">${esc(x.name || "")}</strong> <span class="small muted">· ${esc(fmtDay(x.created_at))}</span>
+      <p translate="no">${esc(x.question)}</p>${x.ai_answer ? `<p class="small muted">${T("Risposta dell'AI")}: <span translate="no">${esc(x.ai_answer)}</span></p>` : ""}
+      ${x.status === "open" ? `<button class="btn ghost small" data-close="${esc(x.id)}">${T("Chiudi")}</button>` : x.admin_note ? `<p class="small">${esc(x.admin_note)}</p>` : ""}</div>`).join("") : `<p class="muted">${T("Nessuna domanda.")}</p>`}</div>`;
+  body.querySelectorAll("[data-close]").forEach((b) => (b.onclick = async () => {
+    const r = await formBox({ title: t("Chiudi la domanda"), fields: [{ id: "n", label: t("Nota (facoltativa)"), max: 1000 }], ok: t("Chiudi") });
+    if (!r) return;
+    try { await rpc("admin_support_close", { p_id: b.dataset.close, p_note: r.n || "" }); supportAdmin(body); } catch (e) { toast(errText(e)); }
+  }));
 }

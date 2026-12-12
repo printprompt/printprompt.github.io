@@ -63,7 +63,7 @@ export async function liveCard(box, requestId, { waiting = false } = {}) {
     const key = l.photo_path ? l.photo_path + "|" + l.photo_at : null;
     if (key && (key !== photoKey || Date.now() - signedAt > 50 * 60 * 1000)) {
       try {
-        const { data } = await sb.storage.from("request-files").createSignedUrl(l.photo_path, 3600);
+        const { data } = await sb.storage.from("request-files").createSignedUrl(l.photo_path, 300);
         if (data?.signedUrl) { photoUrl = data.signedUrl; photoKey = key; signedAt = Date.now(); }
       } catch (_) { /* resta la foto di prima */ }
     }

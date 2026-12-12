@@ -117,7 +117,7 @@ function decide(x, onDone) {
   const f = { status: x.status === "open" ? "resolved" : x.status, res: x.resolution || "agreement" };
   const dl = dialog(`<h2>${T("Decisione")}</h2><h3>${T("Stato")}</h3><div id="ds"></div><div id="dr"></div>
     <label for="dn">${T("Nota per cliente e maker")}</label><textarea id="dn" rows="3" maxlength="1000">${esc(x.admin_note || "")}</textarea>
-    ${hint(t("Cliente e maker ricevono un avviso e la decisione compare nella chat. Il rimborso vero, per ora, lo fa chi ha ricevuto il pagamento."))}
+    ${hint(t("Cliente e maker ricevono un avviso e la decisione compare nella chat. Se il cliente ha pagato nell'app, il rimborso parte da solo e al maker va il resto. Altrimenti il rimborso lo fa chi ha ricevuto il pagamento."))}
     <div class="row end"><button class="btn ghost" data-x>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
   const draw = () => {
     const amount = dl.querySelector("#da")?.value ?? (x.refund_amount != null ? num(x.refund_amount) : "");

@@ -12,6 +12,7 @@ import { embedDialog } from "../embed.js";
 import { ic } from "../icons.js";
 
 const ITALY = [12.5, 42.5];
+const skeleton = (n) => `<div aria-busy="true" aria-label="${esc(t("Carico…"))}">` + Array.from({ length: n }, () => `<div class="skel" aria-hidden="true"><i class="a"></i><div class="grow"><i class="l"></i><i class="m"></i></div></div>`).join("") + "</div>";
 const fav = { async get(id) { if (isGuest()) return false; const r = await sb.from("favorite_makers").select("maker_id").eq("user_id", myId()).eq("maker_id", id).maybeSingle(); return !!r.data; } };
 const compareIds = () => { try { return JSON.parse(localStorage.getItem("pp_compare") || "[]"); } catch (_) { return []; } };
 const setCompare = (ids) => { try { localStorage.setItem("pp_compare", JSON.stringify(ids.slice(-4))); } catch (_) {} };
@@ -32,7 +33,7 @@ export async function reportDialog(type, targetId) {
 export async function explore() {
   setTitle("");
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
-  const f = { tech: null, mat: params.get("mat") || null, pickup: false, shipping: false, now: false, sort: "near", within: null, open: false, printer: "", color: "", heat: false };
+  const f = { tech: null, mat: params.get("mat") || null, pickup: false, shipping: false, now: false, sort: "near", within: null, open: false, printer: "", color: "", heat: false, access: false, lang: "" };
   const v = view();
   const shortcuts = [["#/aperte/nuova", "megaphone", "Richiesta aperta"], ["#/calcola", "calc", "Calcola prezzo"], ["#/catalogo", "printer", "Stampanti"],
     ["#/preferiti", "heart", "Preferiti"], ["#/pagamenti", "card", "Pagamenti"], ["#/modelli", "box", "I miei modelli"], ["#/invita", "gift", "Invita amici"], ["#/maker/profilo", "wrench", "Diventa maker"]]
@@ -81,11 +82,12 @@ export async function explore() {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
     onLeave(() => map.remove());
   } catch (_) { $("map").innerHTML = `<p class="center muted">${T("Mappa non disponibile")}</p>`; }
-  let markers = [], list = [], live = {}, resp = {}, extra = {}, center = { lat: +(params.get("lat") || 42.5), lng: +(params.get("lng") || 12.5) }, radius = +(params.get("r") || 900);
+  let markers = [], list = [], live = {}, resp = {}, extra = {}, ex53 = {}, sites53 = [], center = { lat: +(params.get("lat") || 42.5), lng: +(params.get("lng") || 12.5) }, radius = +(params.get("r") || 900);
   if (params.get("lat") && map) map.jumpTo({ center: [center.lng, center.lat], zoom: radius > 200 ? 6 : 10 });
 
   async function load() {
     $("count").textContent = t("Cerco i maker…");
+    if (!list.length) $("makers").innerHTML = skeleton(3);
     try {
       list = await rpc("nearby_makers", { p_lat: center.lat, p_lng: center.lng, p_radius_km: radius,
         p_technology: f.tech || null, p_material: f.mat || null, p_pickup: f.pickup || null, p_shipping: f.shipping || null });
@@ -94,6 +96,8 @@ export async function explore() {
     const [lv, rm] = await Promise.all([rpcOr("makers_live", { p_ids: ids }, []), rpcOr("makers_response_minutes", { p_ids: ids }, [])]);
     live = Object.fromEntries(lv.map((x) => [x.id, x]));
     resp = Object.fromEntries(rm.map((x) => [x.maker_id, +x.minutes]));
+    // Migliorie 53: sede accessibile, lingue, in evidenza (44, 45, 62) e altre sedi dei maker (57)
+    await import("./extra53.js").then((x) => x.exploreData53(ids, center.lat, center.lng, radius)).then((d) => { ex53 = d.ex; sites53 = d.sites; }).catch(() => {});
     if (f.open || f.within || f.printer || f.color) await loadExtra(ids);
     render();
   }
@@ -115,6 +119,8 @@ export async function explore() {
     if (f.printer) out = out.filter((m) => (extra[m.id]?.printers || []).some((p) => `${p.nickname} ${p.model?.brand} ${p.model?.model}`.toLowerCase().includes(f.printer.toLowerCase())));
     if (f.color) out = out.filter((m) => (extra[m.id]?.colors || []).some((c) => (c || "").toLowerCase().includes(f.color.toLowerCase())));
     if (f.within) out = out.filter((m) => { const qd = extra[m.id]?.queue; return qd == null || 1 + qd + (f.shipping ? 2 : 0) <= f.within; });
+    if (f.access) out = out.filter((m) => ex53[m.id]?.accessible);
+    if (f.lang) out = out.filter((m) => (ex53[m.id]?.languages || []).includes(f.lang));
     const by = {
       near: (a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9),
       price: (a, b) => (a.min_hourly_rate ?? 1e9) - (b.min_hourly_rate ?? 1e9),
@@ -122,7 +128,8 @@ export async function explore() {
       resp: (a, b) => (resp[a.id] ?? 1e9) - (resp[b.id] ?? 1e9),
       value: (a, b) => ((b.rating_avg ?? 3) / (b.min_hourly_rate || 1)) - ((a.rating_avg ?? 3) / (a.min_hourly_rate || 1)),
     };
-    return out.sort(by[f.sort]);
+    out.sort(by[f.sort]);
+    return [...out.filter((m) => ex53[m.id]?.featured), ...out.filter((m) => !ex53[m.id]?.featured)];   // 62 · in evidenza per primi
   }
   function render() {
     const out = filtered();
@@ -135,9 +142,20 @@ export async function explore() {
       const el = document.createElement("a");
       el.href = `#/m/${m.id}`;
       el.title = m.display_name;
-      el.className = "pin" + (live[m.id]?.available ? " on" : "");
+      el.className = "pin" + (live[m.id]?.available ? " on" : "") + (ex53[m.id]?.featured ? " featured" : "");
       return new maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat]).addTo(map);
     });
+    const shown = new Set(out.map((m) => m.id));
+    for (const s of sites53.filter((s) => shown.has(s.maker_id))) {
+      const el = document.createElement("a");
+      el.href = `#/m/${s.maker_id}`;
+      el.title = `${s.maker_name} · ${s.name}`;
+      el.className = "pin site";
+      markers.push(new maplibregl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(map));
+    }
+    for (const m of out.filter((m) => ex53[m.id]?.featured)) {
+      $("makers").querySelector(`a[href="#/m/${m.id}"]`)?.insertAdjacentHTML("afterbegin", `<span class="chip featured-chip">⭐ ${T("In evidenza")}</span>`);
+    }
     const src = map.getSource?.("pp-makers");
     const data = { type: "FeatureCollection", features: out.map((m) => ({ type: "Feature", geometry: { type: "Point", coordinates: [m.lng, m.lat] } })) };
     if (src) src.setData(data);
@@ -162,11 +180,13 @@ export async function explore() {
       { id: "open", label: t("Aperto ora"), type: "checkbox", value: f.open },
       { id: "printer", label: t("Stampante"), value: f.printer, placeholder: t("Es. Bambu X1C, Prusa MK4"), max: 60 },
       { id: "color", label: t("Colore del filamento"), value: f.color, placeholder: t("Es. rosso, nero, trasparente"), max: 40 },
+      { id: "access", label: t("Sede accessibile (ritiro senza barriere)"), type: "checkbox", value: f.access },
+      { id: "lang", label: t("Lingua parlata"), type: "select", value: f.lang, options: [["", t("Qualsiasi")], ["en", "English"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"], ["pt", "Português"], ["ro", "Română"], ["ar", "العربية"], ["zh", "中文"], ["uk", "Українська"]] },
       { id: "heat", label: t("Mappa di calore") + " · " + t("Colora le zone con più maker"), type: "checkbox", value: f.heat },
       { id: "save", label: t("Salva questa ricerca"), type: "checkbox", value: false, hint: t("Ti avvisiamo quando un nuovo maker in questa zona corrisponde ai filtri (tecnologia, materiale, ritiro o spedizione).") },
       { id: "label", label: t("Nome (es. Resina ad Arezzo)"), max: 60 }], ok: t("Fatto") });
     if (!r) return;
-    Object.assign(f, { within: +r.within || null, open: r.open, printer: r.printer, color: r.color, heat: r.heat });
+    Object.assign(f, { within: +r.within || null, open: r.open, printer: r.printer, color: r.color, heat: r.heat, access: r.access, lang: r.lang });
     if (r.save) {
       if (isGuest()) toast(t("Per salvare le ricerche serve un account gratuito."));
       else if (radius > 500) toast(t("Sposta prima la mappa sulla zona che ti interessa."));
@@ -319,6 +339,7 @@ export async function makerPage(id) {
       <div class="muted">${esc([m.city, stats?.rating_count ? `★ ${num(stats.rating_avg, 1)} (${stats.rating_count})` : t("Nuovo su PrintPrompt"),
         stats?.completed_count ? (stats.completed_count === 1 ? t("1 stampa consegnata") : t("{0} stampe consegnate", stats.completed_count)) : null].filter(Boolean).join(" · "))}</div>
       ${stats?.response_hours != null ? `<div class="small muted">${T("risponde di solito in {0}", respText(stats.response_hours))}</div>` : ""}
+      <div class="small muted" id="dstats" data-m="${esc(m.id)}"></div>
       ${stats?.member_since ? `<div class="small muted">${T("su PrintPrompt da {0}", fmtDay(stats.member_since))}</div>` : ""}
       ${level?.level ? `<div class="small">${T("Maker {0}", t(level.level))} · ${level.done === 1 ? T("1 lavoro consegnato") : T("{0} lavori consegnati", level.done || 0)}</div>` : ""}</div>
       <div class="col">
@@ -376,7 +397,7 @@ export async function makerPage(id) {
     ${criteria?.count ? `<div class="row">${[["quality", "Qualità"], ["punctuality", "Puntualità"], ["communication", "Comunicazione"]].map(([k, l]) => criteria[k] != null ? chip(`${T(l)} ★ ${num(criteria[k], 1)}`) : "").join("")}</div>` : ""}
     ${rphotos.length ? `<h3>${T("Foto dei clienti")}</h3><div class="photos">${rphotos.map((p) => `<img src="${esc(photo(p.photo_path))}" alt="${T("Foto del cliente")}" loading="lazy" data-zoom="${esc(photo(p.photo_path))}">`).join("")}</div>` : ""}
     ${rvideos.length ? `<h3>${T("Video dei clienti")}</h3><div class="photos">${rvideos.map((x) => `<video src="${esc(photo(x.video_path, "review-videos"))}" controls preload="none" style="width:200px;border-radius:12px"></video>`).join("")}</div>` : ""}
-    ${reviewsShown.length ? reviewsShown.map((r) => `<div class="review"><span class="stars">${stars(r.rating)}</span>
+    ${reviewsShown.length ? reviewsShown.map((r) => `<div class="review" data-rid="${esc(r.request_id || "")}"><span class="stars">${stars(r.rating)}</span>
       <strong translate="no"> ${esc(r.author || t("Cliente"))}</strong> <span class="muted small">${esc(fmtDay(r.created_at))}${r.material ? " · " + T("Stampa in {0}", r.material) : ""}</span>${r.hidden ? " " + chip(T("Nascosta")) : ""}
       ${r.comment ? `<p translate="no">${esc(r.comment)}</p>` : ""}${r.reply ? `<p class="small muted">${T("Risposta di {0}", m.display_name)}: <span translate="no">${esc(r.reply)}</span></p>` : ""}
       <div class="row">${mine && !r.reply ? `<button class="btn ghost small" data-act="reply" data-id="${esc(r.request_id)}">${T("Rispondi alla recensione")}</button>` : ""}
@@ -396,7 +417,7 @@ export async function makerPage(id) {
     tick(); every(30000, tick);
   }
   v.querySelectorAll(".ba").forEach((b) => { const r = b.querySelector("input"), im = b.querySelector(".ba-before"); r.oninput = () => (im.style.clipPath = `inset(0 ${100 - r.value}% 0 0)`); });
-  v.querySelectorAll("[data-zoom]").forEach((img) => (img.onclick = () => dialog(`<img src="${esc(img.dataset.zoom)}" alt="" style="width:100%;border-radius:12px"><div class="row end"><button class="btn" onclick="this.closest('.dialog').remove()">${T("Chiudi")}</button></div>`, { wide: true })));
+  v.querySelectorAll("[data-zoom]").forEach((img) => (img.onclick = () => dialog(`<img src="${esc(img.dataset.zoom)}" alt="" style="width:100%;border-radius:12px"><div class="row end"><button class="btn" data-close-dialog>${T("Chiudi")}</button></div>`, { wide: true })));
   $("fav").onclick = async () => {
     if (needAccount(t("Per salvare i maker preferiti serve un account gratuito."))) return;
     const on = $("fav").textContent === "♡";
@@ -427,6 +448,9 @@ export async function makerPage(id) {
     if (needAccount(t("Per seguire un maker serve un account gratuito."))) return;
     try { await rpc("follow_set", { p_maker: id, p_on: !follow.following, p_notify: true }); if (!follow.following) toast(t("Ti avvisiamo quando mette oggetti nuovi in vetrina")); makerPage(id); } catch (e) { toast(errText(e)); }
   };
+  import("./extra51.js").then((x) => x.markVerified(v, id)).catch(() => {});
+  import("./extra52.js").then((x) => x.makerTrust52(v, id)).catch(() => {});
+  import("./extra53.js").then((x) => x.makerExtras53(v, id)).catch(() => {});
   wire(v, {
     reply: async (rid) => {
       const r = await formBox({ title: t("Rispondi alla recensione"), text: t("La risposta è pubblica e compare sotto la recensione nel tuo profilo."), fields: [{ id: "x", label: t("La tua risposta"), type: "textarea", max: 600, required: true }], ok: t("Pubblica") });
@@ -526,6 +550,7 @@ export async function itemPage(id) {
       <button class="btn ghost" id="save">${saved ? "♥" : "♡"} ${T("Salva")}</button><button class="btn ghost" id="col">📁 ${T("Collezione")}</button>
       <button class="btn ghost" id="share">${T("Condividi")}</button></div>`;
   $("buy").onclick = () => orderDialog(it);
+  import("./extra53.js").then((x) => x.itemExtras53(view(), it)).catch(() => {});
   $("share").onclick = () => share(it.title, location.href);
   $("col").onclick = async () => (await import("./lists.js")).addToCollection("item", it.id);
   $("save").onclick = async () => {
@@ -658,3 +683,13 @@ export async function printerModel(id) {
   $("ev").oninput = calc; $("eh").oninput = calc;
   calc();
 }
+
+// 12 · Tempi di consegna reali: "di solito consegna in N giorni" (dagli ultimi 12 mesi)
+new MutationObserver(() => {
+  const el = document.getElementById("dstats");
+  if (!el || el.dataset.done) return;
+  el.dataset.done = "1";
+  rpcOr("maker_delivery_stats", { p_maker: el.dataset.m }, null).then((x) => {
+    if (x?.median_days != null) el.textContent = "🚚 " + t("di solito consegna in {0} giorni (su {1} lavori)", num(Math.max(1, +x.median_days), 0), x.count);
+  });
+}).observe(document.body, { childList: true, subtree: true });

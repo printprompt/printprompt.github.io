@@ -20,3 +20,12 @@ export const FIREBASE_WEB = {
   messagingSenderId: "92030147395",
   vapidKey: "BIjmWaApETWWd-1JoyuHPQMYmeubakZjjfn_n9uGJpd0rR8Zs1hmCy6KECmhU1tVJe1-2bZpJymRpLcfLVPqgbY",
 };
+
+// CAPTCHA contro i bot (Cloudflare Turnstile). Vuota = spento. Vedi GUIDA_SICUREZZA.md.
+// È la chiave PUBBLICA ("Site Key"): la chiave segreta va solo nelle impostazioni di Supabase.
+export const TURNSTILE_SITEKEY = "";
+
+// App per iPhone (91): Apple chiede che, se c'è "Continua con Google", ci sia anche "Accedi con Apple".
+// Finché è false, nell'app per iPhone il tasto Google è nascosto (restano email e password).
+// Mettilo a true dopo aver acceso il provider Apple su Supabase (vedi GUIDA_IPHONE.md).
+export const APPLE_LOGIN = false;

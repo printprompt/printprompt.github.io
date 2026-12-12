@@ -5,6 +5,7 @@ import {
   sb, state, t, T, esc, u, view, $, rpc, rpcOr, q, toast, errText, isGuest, myId, myEmail, setTitle, backBar, empty, loading, chip,
   confirmBox, formBox, dialog, wire, act, avatar, photo, fmtDay, fmtLongDay, fmtWhen, fmtDateTime, euro, num, km, stars, requireAccount,
   needAccount, every, onLeave, hasRoute, parseDecimal, fmtMinutes, notify, statusPill, statusText, pickFile, saveBlob, uploadPhoto, refreshMe, locale,
+  captcha,
 } from "../core.js";
 import { quote, MATERIALS } from "../estimate.js";
 import { aiAssist } from "../ai.js";
@@ -32,7 +33,7 @@ export async function makerProfile() {
     m = (await sb.from("makers").select("*").eq("id", myId()).maybeSingle()).data;
     loc = m ? (await sb.from("maker_locations").select("lat,lng").eq("maker_id", myId()).maybeSingle()).data : null;
     emailSt = m ? null : await rpcOr("maker_email_status", {}, { verified: true });
-  } catch (e) { v.innerHTML = backBar(t("Profilo maker"), back) + empty("⚠️", t("Profilo non caricato"), errText(e), `<button class="btn" onclick="location.reload()">${T("Riprova")}</button>`); return; }
+  } catch (e) { v.innerHTML = backBar(t("Profilo maker"), back) + empty("⚠️", t("Profilo non caricato"), errText(e), `<button class="btn" data-reload>${T("Riprova")}</button>`); return; }
   setTitle(m ? t("Profilo maker") : t("Diventa maker"));
   if (!m && emailSt && emailSt.verified === false) return emailGate(emailSt);
   const f = { lat: loc?.lat ?? null, lng: loc?.lng ?? null, note: "" };
@@ -108,7 +109,7 @@ function emailGate(st) {
     <div id="code" hidden><label for="c">${T("Codice")}</label><input id="c" inputmode="numeric" maxlength="6"><button class="btn" id="ok">${T("Conferma")}</button>
     <p class="small muted">${T("Non arriva? Guarda nello spam. Il codice vale un'ora.")}</p></div></div>`;
   $("send").onclick = async () => {
-    try { const { error } = await sb.auth.signInWithOtp({ email: st.email || myEmail(), options: { shouldCreateUser: false } }); if (error) throw error; toast(t("Codice inviato: controlla la posta")); $("send").textContent = t("Mandalo di nuovo"); $("code").hidden = false; }
+    try { const { error } = await sb.auth.signInWithOtp({ email: st.email || myEmail(), options: { shouldCreateUser: false, captchaToken: await captcha() } }); if (error) throw error; toast(t("Codice inviato: controlla la posta")); $("send").textContent = t("Mandalo di nuovo"); $("code").hidden = false; }
     catch (e) { toast(errText(e)); }
   };
   $("ok").onclick = async () => {
@@ -462,7 +463,7 @@ export async function filamentStock() {
   const list = (await q(sb.from("filament_stock").select("*").eq("maker_id", myId())).catch(() => [])).sort((a, b) => a.material.localeCompare(b.material) || a.color.localeCompare(b.color));
   let mat = "PLA";
   v.innerHTML = `${backBar(t("Inventario filamento"), back)}<div class="narrow"><p class="muted">${T("I clienti vedono nel tuo profilo i colori che hai. Sotto i 200 g ti avvisiamo.")}</p>
-    <div class="list">${list.map((f) => `<div class="mrow"><span class="grow"><strong>${esc(t(f.material))} · <span translate="no">${esc(f.color)}</span></strong><br><span class="small ${f.grams < 200 ? "bad" : "muted"}">${T("{0} g", f.grams)}${f.grams < 200 ? " ⚠️ " + T("sta per finire") : ""}</span></span>
+    <div class="list">${list.map((f) => `<div class="mrow"><span class="grow"><strong>${esc(t(f.material))} · <span translate="no">${esc(f.color)}</span></strong><br><span class="small ${f.grams < 200 ? "bad" : "muted"}">${T("{0} g", f.grams)}${f.grams < 200 ? " ⚠️ " + T("sta per finire") + ` · <a target="_blank" rel="noopener" href="https://www.amazon.it/s?k=${encodeURIComponent("filamento " + f.material + " " + f.color + " 1kg 1.75")}">🛒 ${T("Ordina")}</a>` : ""}</span></span>
       <button class="btn ghost small" data-g="${esc(f.id)}|-100">−100 g</button><button class="btn ghost small" data-g="${esc(f.id)}|1000">+1 kg</button><button class="btn ghost small" data-d="${esc(f.id)}" aria-label="${T("Elimina")}">✕</button></div>`).join("")}</div>
     <h2>${T("Aggiungi una bobina")}</h2><div class="row">${MATERIALS.ALL.map((m) => `<label class="chip"><input type="radio" name="fm" value="${esc(m)}" ${m === mat ? "checked" : ""}> ${T(m)}</label>`).join("")}</div>
     <label for="fc">${T("Colore (es. Nero)")}</label><input id="fc" maxlength="30"><button class="btn wide" id="fadd">${T("Aggiungi (1 kg)")}</button></div>`;

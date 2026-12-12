@@ -1,0 +1,9 @@
+# Intestazioni di sicurezza (59). GitHub Pages le ignora: valgono solo se il sito passa su
+# Cloudflare Pages o Netlify (guida in GUIDA_SICUREZZA.md, sezione 14).
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), payment=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups

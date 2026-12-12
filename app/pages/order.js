@@ -3,11 +3,14 @@
 import {
   sb, state, t, T, esc, view, $, rpc, rpcOr, q, toast, errText, isGuest, myId, setTitle, backBar, empty, loading, chip,
   confirmBox, formBox, dialog, avatar, fmtDay, fmtDateTime, fmtWhen, euro, num, km, stars, needAccount, requireAccount, share,
-  every, onLeave, hasRoute, parseDecimal, fmtMinutes, notify, pushCall, statusPill, pickFile, saveBlob, photo as photoUrl,
+  every, onLeave, hasRoute, parseDecimal, fmtMinutes, notify, pushCall, statusPill, pickFile, saveBlob, photo as photoUrl, edge,
 } from "../core.js";
+import { lang } from "../i18n.js";
 import { quote, MATERIALS, shellFraction, shipCost, shipSizeClass, shipRatesOk } from "../estimate.js";
 import { UNITS, UNIT_LABEL, analyze, repair, bestOrientation, difficulty, writeStl, loadStlFile, checks, size as sizeLabel, viewer } from "../stl.js";
 import { aiAssist } from "../ai.js";
+import { weaponGate } from "../stlcheck.js";
+import { openExternal } from "../native.js";
 import { render as scadRender, holeScad } from "../scad.js";
 import { readStl } from "../slicer.js";
 import { MODEL_ACCEPT, isModelName, formatLabel } from "../formats.js";
@@ -139,6 +142,12 @@ function stlBox(root, onChange) {
       <p class="small muted">${T("Allunga, accorcia, ingrandisce, specchia e fa fori dritti. Controlla l'anteprima: se il risultato non ti piace, ricarica il file originale.")}</p></details>`;
     vw = viewer($("stl-canvas"));
     vw.set(s.pos);
+    // 89: anteprima del colore scritto dal cliente
+    const colEl = $("col");
+    if (colEl) {
+      vw.setColor(colEl.value);
+      if (!colEl.dataset.pv) { colEl.dataset.pv = "1"; colEl.addEventListener("input", () => vw?.setColor?.(colEl.value)); }
+    }
     onLeave(() => vw?.destroy());
     $("stl-change").onclick = async () => load(await pickFile(MODEL_ACCEPT));
     $("stl-del").onclick = () => { state.stl = null; changed(); };
@@ -302,6 +311,7 @@ export async function newRequest(makerId) {
       <button type="button" class="btn ghost small" id="adv-go">${T("Consigliami")}</button><p id="adv-res"></p></details>
     <p class="small"><a href="#/materiali">${T("Quale materiale scegliere?")}</a></p>
     <label for="col">${T("Colore")}</label><input id="col" maxlength="80"><p class="small muted" id="col-hint"></p>
+    <label for="ncol">${T("Quanti colori nello stesso pezzo")}</label><select id="ncol">${[1, 2, 3, 4, 5, 6, 8, 12, 16].map((n) => `<option value="${n}">${n === 1 ? T("Un colore") : T("{0} colori (stampante multimateriale)", n)}</option>`).join("")}</select>
     <div class="row"><strong class="grow">${T("Quantità")}</strong><button type="button" class="btn ghost small" id="qm">−</button><strong id="qv" style="min-width:32px;text-align:center">1</strong><button type="button" class="btn ghost small" id="qp">+</button></div>
     <details><summary>${T("Opzioni avanzate: strato, riempimento, pareti")}</summary>
       <p class="small"><strong>${T("Altezza dello strato")}</strong></p><div class="row">${[[0.12, "Fine"], [0.16, "Buona"], [0.2, "Normale"], [0.28, "Veloce"]].map(([x, l]) => `<label class="chip"><input type="radio" name="layer" value="${x}"${x === 0.2 ? " checked" : ""}> ${T(l)} ${num(x, 2)} mm</label>`).join("")}</div>
@@ -528,12 +538,15 @@ export async function newRequest(makerId) {
     const id = crypto.randomUUID();
     let path = null;
     try {
+      await weaponGate(state.stl);   // sicurezza: niente armi
       const body = await stl.bytes();
       if (body.size > MAX_UPLOAD) throw new Error("PP: " + t("Il file supera 50 MB: esportalo con meno dettagli e riprova."));
       path = await uploadRequestStl(id, body);
       const base = { p_file_name: state.stl.name, p_file_size: body.size, p_material: f.material, p_color: $("col").value.trim(), p_quantity: f.qty, p_delivery: f.delivery,
         p_est_volume: round2(a.cm3), p_size_x: round2(a.x), p_size_y: round2(a.y), p_size_z: round2(a.z), p_address: addr };
-      await rpc("create_request", { p_id: id, p_maker: makerId, p_printer: p.id, p_file_path: path, p_notes: notes, p_est_total: r?.total ?? null, ...base });
+      const ncol = +($("ncol")?.value || 1);
+      const notesC = ncol > 1 ? [t("🎨 Multicolore: {0} colori nello stesso pezzo (AMS/MMU)", ncol), notes].filter(Boolean).join("\n").slice(0, 1000) : notes;
+      await rpc("create_request", { p_id: id, p_maker: makerId, p_printer: p.id, p_file_path: path, p_notes: notesC, p_est_total: r?.total ?? null, ...base });
       path = null;
       if ($("conf")?.checked) await rpc("request_set_confidential", { p_id: id, p_on: true }).catch(() => {});   // 125: prima delle copie
       if (f.promo) await rpc("promo_redeem", { p_request: id, p_code: f.promo.code }).catch(() => {});
@@ -596,7 +609,7 @@ export async function openRequests() {
       <p><strong>${o.offer_count === 0 ? T("Ancora nessuna offerta: i maker vicini ricevono la tua richiesta.") : o.offer_count === 1 ? T("1 offerta · {0} €", num(o.best_price || 0)) : T("{0} offerte · dalla più bassa {1} €", o.offer_count, num(o.best_price || 0))}</strong></p>
       ${o.status === "open" ? `<p class="small">${esc(countdown(o.expires_at))}</p>` : ""}
       ${o.status === "assigned" && o.request_id ? `<a class="btn wide" href="#/chat/${esc(o.request_id)}">${T("Apri la richiesta")}</a>`
-        : o.status === "open" ? `<div class="row"><button class="btn small" data-x="toggle" data-id="${esc(o.id)}" ${o.offer_count ? "" : "disabled"}>${open === o.id ? T("Nascondi offerte") : T("Vedi offerte")}</button>
+        : o.status === "open" ? `<div class="row">${o.quantity > 50 ? `<button class="btn small" data-x="split" data-id="${esc(o.id)}" ${o.offer_count ? "" : "disabled"}>🧩 ${T("Dividi tra i maker")}</button>` : ""}<button class="btn small${o.quantity > 50 ? " ghost" : ""}" data-x="toggle" data-id="${esc(o.id)}" ${o.offer_count ? "" : "disabled"}>${open === o.id ? T("Nascondi offerte") : T("Vedi offerte")}</button>
           <button class="btn ghost small" data-x="close" data-id="${esc(o.id)}">${T("Chiudi")}</button></div>` : ""}
       ${open === o.id ? offerCompare(offers) : ""}${open === o.id ? [...offers].sort((a, b) => a.price - b.price).map((x, i) => `<div class="offer-row">${i === 0 && offers.length > 1 ? `<p class="small"><strong>🏆 ${T("Offerta più bassa")}</strong></p>` : ""}
         <div class="row">${avatar(x.maker_name)}<div class="grow"><strong translate="no">${esc(x.maker_name)}</strong><br><span class="small">${x.rating_count ? `★ ${num(x.rating_avg, 1)} (${x.rating_count})` : T("Nuovo")}</span></div><strong class="big">${euro(x.price)}</strong></div>
@@ -607,6 +620,7 @@ export async function openRequests() {
       const id = b.dataset.id;
       if (b.dataset.x === "toggle") { open = open === id ? null : id; load(); }
       if (b.dataset.x === "close") { try { await rpc("open_request_close", { p_id: id }); load(); } catch (e) { toast(errText(e)); } }
+      if (b.dataset.x === "split") seriesSplit(id, load);
       if (b.dataset.x === "choose") {
         const [oid, name, price] = id.split("|");
         if (!await confirmBox({ title: t("Scegli {0} per {1} €?", name, num(+price)), text: t("La richiesta passa a questo maker, già confermata: potrà iniziare a stampare. Le altre offerte vengono chiuse."), ok: t("Scegli") })) return;
@@ -616,6 +630,27 @@ export async function openRequests() {
   };
   await load();
   every(20000, load);
+}
+
+/** Piccola serie (idea 49): mostra come verrebbe divisa e, se il cliente conferma, crea una richiesta per ogni maker. */
+async function seriesSplit(id, reload) {
+  let plan;
+  try { plan = await rpc("open_series_plan", { p_id: id }); } catch (e) { toast(errText(e)); return; }
+  const dl = dialog(`<h2>🧩 ${T("Dividi la serie tra i maker")}</h2>
+    <p>${T("{0} pezzi su {1} coperti · totale {2}", plan.covered, plan.quantity, euro(plan.total))}</p>
+    <div class="list">${plan.parts.map((x) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(x.maker_name)}</strong><br>
+      <span class="small muted">${T("{0} pezzi · {1} al pezzo · pronti il {2}", x.quantity, euro(x.unit_price), fmtDay(x.ready_date))}</span></span><strong>${euro(x.price)}</strong></div>`).join("")}</div>
+    ${plan.missing > 0 ? `<div class="notice">⚠️ ${T("Mancano {0} pezzi: puoi aspettare altre offerte o partire solo con questi.", plan.missing)}</div>` : ""}
+    <p class="small muted">${T("Scelgo prima le offerte più convenienti per pezzo e, a parità, i maker con voto più alto. Ogni maker riceve una richiesta già confermata con la sua parte.")}</p>
+    <div class="row end"><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-ok>${plan.missing > 0 ? T("Parti con {0} pezzi", plan.covered) : T("Conferma la divisione")}</button></div>`);
+  dl.querySelector("[data-no]").onclick = () => dl.close();
+  dl.querySelector("[data-ok]").onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    try {
+      const n = await rpc("open_series_split", { p_id: id, p_partial: plan.missing > 0 });
+      dl.close(); toast(t("Serie divisa tra {0} maker: trovi le richieste in Richieste.", n)); reload();
+    } catch (err) { toast(errText(err)); e.currentTarget.disabled = false; }
+  };
 }
 
 async function nearOpen() {
@@ -629,20 +664,24 @@ async function nearOpen() {
       ${o.notes ? `<p translate="no">“${esc(o.notes)}”</p>` : ""}<p class="small"><strong>${o.offer_count === 0 ? T("Nessuna offerta per ora: sii il primo!") : T("{0} offerte già fatte", o.offer_count)}</strong> · ${esc(countdown(o.expires_at))}</p>
       ${o.my_price != null ? chip(T("La tua offerta: {0} €", num(o.my_price)), "dark") : ""}
       ${o.reverse_auction ? `<p class="small reverse-note">🔻 ${o.best_price != null ? T("Asta al ribasso: l'offerta più bassa è {0} €. Per entrare fai meno.", num(+o.best_price)) : T("Asta al ribasso: fai la prima offerta.")}</p>` : ""}
-      <div class="row"><button class="btn small" data-offer="${esc(o.id)}">${o.my_price == null ? T("Fai un'offerta") : T("Cambia offerta")}</button><button class="btn ghost small" data-file="${esc(o.file_path)}" data-name="${esc(o.file_name)}">⬇ ${T("File")}</button></div></div>`).join("")
+      <div class="row">${o.quantity > 50 ? `<p class="small">🧩 ${T("Piccola serie: puoi offrirti per una parte dei pezzi.")}</p>` : ""}<button class="btn small" data-offer="${esc(o.id)}" data-qty="${o.quantity}">${o.my_price == null ? T("Fai un'offerta") : T("Cambia offerta")}</button><button class="btn ghost small" data-file="${esc(o.file_path)}" data-name="${esc(o.file_name)}">⬇ ${T("File")}</button></div></div>`).join("")
       : empty("📍", t("Nessuna richiesta aperta vicino a te"), t("Quando qualcuno nella tua zona pubblica un file, lo trovi qui. Mettiti \"Disponibile ora\" dal Profilo per farti trovare."));
-    $("ol").querySelectorAll("[data-file]").forEach((b) => (b.onclick = async () => { try { const { data, error } = await sb.storage.from("request-files").download(b.dataset.file); if (error) throw error; saveBlob(data, b.dataset.name); toast(t("File salvato")); } catch (e) { toast(errText(e)); } }));
+    $("ol").querySelectorAll("[data-file]").forEach((b) => (b.onclick = async () => { try { const { data, error } = await sb.storage.from("request-files").download(b.dataset.file); if (error) throw error; saveBlob(data, b.dataset.name); rpc("file_opened", { p_path: b.dataset.file }).catch(() => {}); toast(t("File salvato")); } catch (e) { toast(errText(e)); } }));
     $("ol").querySelectorAll("[data-offer]").forEach((b) => (b.onclick = async () => {
       if (!printers.length) return toast(t("Non hai stampanti attive: aggiungine una dal Profilo."));
+      const seriesQty = +b.dataset.qty || 0, isSeries = seriesQty > 50;
       const r = await formBox({ title: t("La tua offerta"), fields: [
         { id: "p", label: t("Stampante"), type: "select", value: printers[0].id, options: printers.map((x) => [x.id, x.nickname || (x.model ? x.model.brand + " " + x.model.model : "")]) },
-        { id: "price", label: t("Prezzo totale (€)"), required: true },
+        ...(isSeries ? [{ id: "qty", label: t("Quanti pezzi puoi fare (su {0})", seriesQty), type: "number", value: String(seriesQty), min: 1, maxv: seriesQty, required: true }] : []),
+        { id: "price", label: isSeries ? t("Prezzo per i tuoi pezzi (€)") : t("Prezzo totale (€)"), required: true },
         { id: "d", label: t("Pronta tra"), type: "select", value: "3", options: [1, 2, 3, 5, 7, 10, 14].map((n) => [n, n === 1 ? t("1 giorno") : t("{0} giorni", n)]) },
         { id: "n", label: t("Nota per il cliente (facoltativa)"), type: "textarea", max: 500 }], ok: t("Invia offerta"),
         validate: (x) => { const pr = parseDecimal(x.price); return pr > 0 && pr <= 10000 ? null : t("Scrivi un prezzo valido, es. 12,50."); } });
       if (!r) return;
       try {
-        await rpc("open_request_offer", { p_id: b.dataset.offer, p_printer: r.p, p_price: parseDecimal(r.price), p_ready: new Date(Date.now() + +r.d * 864e5).toISOString().slice(0, 10), p_note: r.n || "" });
+        const ready = new Date(Date.now() + +r.d * 864e5).toISOString().slice(0, 10);
+        if (isSeries) await rpc("open_series_offer", { p_id: b.dataset.offer, p_printer: r.p, p_quantity: Math.round(r.qty), p_price: parseDecimal(r.price), p_ready: ready, p_note: r.n || "" });
+        else await rpc("open_request_offer", { p_id: b.dataset.offer, p_printer: r.p, p_price: parseDecimal(r.price), p_ready: ready, p_note: r.n || "" });
         toast(t("Offerta inviata")); load();
       } catch (e) { toast(errText(e)); }
     }));
@@ -661,7 +700,8 @@ export async function newOpenRequest() {
     <div class="form-grid"><div><div id="stlbox"></div>
     <h2>${T("Materiale")}</h2><div class="row">${[["FDM", "Filamento"], ["Resina", "Resina"]].map(([k, l]) => `<label class="chip"><input type="radio" name="tech" value="${k}"${k === "FDM" ? " checked" : ""}> ${T(l)}</label>`).join("")}</div><div class="row" id="mats"></div>
     <label for="col">${T("Colore (facoltativo)")}</label><input id="col" maxlength="80">
-    <label for="qty">${T("Quantità")}</label><input id="qty" type="number" min="1" max="50" value="1" style="width:100px">
+    <label for="qty">${T("Quantità")}</label><input id="qty" type="number" min="1" max="500" value="1" style="width:100px">
+    <p class="small muted">${T("Oltre 50 pezzi diventa una piccola serie: più maker possono prenderne una parte e tu la dividi tra loro con un tocco.")}</p>
     <h2>${T("Consegna")}</h2><div class="row"><label class="chip"><input type="radio" name="dl" value="pickup" checked> ${T("Ritiro di persona")}</label><label class="chip"><input type="radio" name="dl" value="shipping"> ${T("Spedizione")}</label></div>
     <div id="ship" hidden>${addressFields("b")}<p class="small muted">${T("L'indirizzo lo vede solo il maker che scegli, dopo la scelta.")}</p></div>
     <h2>${T("Dove sei")}</h2><div class="row"><input id="place" class="grow" maxlength="80" placeholder="${T("Città")}"><button type="button" class="btn ghost small" id="gps">📍 ${T("Usa la mia posizione")}</button></div><p class="small muted" id="gps-l"></p>
@@ -713,6 +753,7 @@ export async function newOpenRequest() {
         if (!res[0]) throw new Error("PP: " + t("Non trovo \"{0}\": prova con città e provincia.", place));
         lat = +res[0].lat; lng = +res[0].lon;
       }
+      await weaponGate(state.stl);   // sicurezza: niente armi
       const body = await stl.bytes();
       if (body.size > MAX_UPLOAD) throw new Error("PP: " + t("Il file supera 50 MB: esportalo con meno dettagli e riprova."));
       const id = crypto.randomUUID();
@@ -722,7 +763,9 @@ export async function newOpenRequest() {
         p_est_volume: round2(a.cm3), p_size_x: round2(a.x), p_size_y: round2(a.y), p_size_z: round2(a.z), p_lat: lat, p_lng: lng, p_city: place, p_radius_km: f.radius, p_address: addr });
       path = null;
       if (f.hours !== 168) await rpc("open_request_set_duration", { p_id: id, p_hours: f.hours }).catch(() => {});
-      if ($("rev")?.checked) await rpc("open_request_set_reverse", { p_id: id, p_on: true }).catch(() => {});
+      const wanted = Math.min(500, Math.max(1, +$("qty").value || 1));
+      if (wanted > 50) await rpc("open_request_set_series", { p_id: id, p_quantity: wanted });
+      else if ($("rev")?.checked) await rpc("open_request_set_reverse", { p_id: id, p_on: true }).catch(() => {});
       pushCall({ open_request_id: id });
       state.stl = null;
       toast(t("Richiesta pubblicata: i maker vicini possono farti un'offerta."));
@@ -735,42 +778,200 @@ export async function newOpenRequest() {
   };
 }
 
-// ================================================================ Pagamenti
-const METHODS = [["Carta di credito o debito", "Visa, Mastercard, American Express", false], ["Google Pay", "Paghi con un tocco", false], ["PayPal", "Con il tuo conto PayPal", false],
-  ["Accordo con il maker", "Contanti al ritiro o bonifico: vi accordate in chat", true]];
-const methodRows = (sel) => METHODS.map(([l, d, on], i) => `<label class="mrow${on ? "" : " off"}"><input type="radio" name="pm" ${on ? "" : "disabled"} ${on && sel ? "checked" : ""}><span class="grow"><strong>${T(l)}</strong><br><span class="small muted">${T(d)}</span></span>${on ? chip(T("Attivo"), "dark") : chip(T("In arrivo"))}</label>`).join("");
+// ================================================================ Pagamenti (Stripe)
+// La pagina Stripe si apre nella stessa scheda; al ritorno l'indirizzo porta ?session=cs_… e qui controllo com'è andata.
+// Se si arriva dall'app Android (from=app), dopo il pagamento si dice di tornare all'app.
+const hashParams = () => new URLSearchParams((location.hash.split("?")[1] || ""));
+const payStatus = (s) => ({ paid: [T("Trattenuto"), ""], releasing: [T("Trattenuto"), ""], released: [T("Pagato al maker"), "dark"], refunded: [T("Rimborsato"), ""] }[s] || [esc(s), ""]);
+const kindLabel = (k) => ({ full: t("Stampa"), deposit: t("Acconto"), balance: t("Saldo"), tip: t("Mancia"), gift: t("Buono regalo") }[k] || k);
+
+export const payCall = (body) => import("./extra51.js").then((x) => x.payEdge({ ...body, language: lang, from: "web" }));
+/** Ritorno da Stripe partito dall'app Android: il browser di solito non ha l'accesso, quindi dico solo di tornare all'app. */
+export function appReturn(title, backHref) {
+  const p = hashParams();
+  if (p.get("from") !== "app") return false;
+  const ok = !p.get("cancelled") && (p.get("session") || p.get("stripe") === "done");
+  setTitle(t(title));
+  view().innerHTML = backBar(t(title), backHref) + `<div class="narrow">${appBanner(ok, p.get("stripe") ? t("Conto Stripe aggiornato") : null)}</div>`;
+  return true;
+}
+/** Torno da Stripe: controllo il pagamento e pulisco l'indirizzo. */
+async function backFromStripe(hashBase) {
+  const p = hashParams();
+  const session = p.get("session");
+  if (p.get("cancelled")) { history.replaceState(null, "", "#" + hashBase); toast(t("Pagamento annullato: non ti è stato addebitato nulla.")); return null; }
+  if (!session) return null;
+  history.replaceState(null, "", "#" + hashBase);
+  try {
+    const r = await payCall({ action: "confirm", session_id: session });
+    if (r?.request_id) notify(r.request_id);
+    return { ok: ["paid", "released", "releasing"].includes(r?.status), kind: r?.kind };
+  } catch (e) { toast(errText(e)); return { ok: false }; }
+}
+const appBanner = (ok, title) => `<div class="card" style="text-align:center"><p class="big">${ok ? "✅" : "↩️"}</p>
+  <h2>${title ? esc(title) : ok ? T("Pagamento riuscito") : T("Pagamento non completato")}</h2>
+  <p>${T("Puoi chiudere questa pagina e tornare all'app PrintPrompt: lì trovi tutto aggiornato.")}</p></div>`;
+
 export async function payments() {
+  if (appReturn("Pagamenti", "#/profilo")) return;
   if (requireAccount(t("Per i pagamenti serve un account gratuito."))) return;
   setTitle(t("Pagamenti"));
   const v = view();
-  v.innerHTML = `${backBar(t("Pagamenti"), "#/profilo")}
-    <div class="card"><h2>${T("Credito PrintPrompt")}</h2><p class="big">0,00 €</p><p class="small muted">${T("Il credito degli inviti e dei rimborsi comparirà qui quando i pagamenti saranno attivi.")}</p></div>
-    <h2>${T("Metodi di pagamento")}</h2><div class="list">${methodRows(true)}</div><button class="btn ghost" disabled>${T("Aggiungi una carta (in arrivo)")}</button>
+  v.innerHTML = backBar(t("Pagamenti"), "#/profilo") + loading();
+  const back = await backFromStripe("/pagamenti");
+  if (back?.ok && back.kind === "gift") toast(t("Buono regalo pronto: trovi il codice qui sotto."));
+  const [credit, moves, gifts] = await Promise.all([rpcOr("my_credit", {}, 0), rpcOr("my_payments", {}, []), rpcOr("my_gift_cards", {}, [])]);
+const cb = await rpcOr("my_cashback_status", {}, null);
+  const cashback = cb ? `<div class="card"><h3>🔁 ${T("Cashback clienti abituali")}</h3><p class="small">${+cb.orders >= 5 ? T("Attivo: ricevi il 2% in credito su ogni ordine pagato con carta.") : T("Dal 5° ordine pagato nell'app ricevi il 2% in credito. Ordini fatti: {0} su 5.", cb.orders)}</p>${+cb.earned > 0 ? `<p class="small muted">${T("Guadagnato finora: {0}", euro(+cb.earned))}</p>` : ""}</div>` : "";
+  v.innerHTML = `${backBar(t("Pagamenti"), "#/profilo")}<div class="narrow">
+    <div class="card"><h2>${T("Credito PrintPrompt")}</h2><p class="big">${euro(credit || 0)}</p>
+      <p class="small muted">${T("Lo usi per pagare le stampe. Arriva dai buoni regalo e dai rimborsi.")}</p>
+      <div class="row"><input id="gcode" class="grow" placeholder="${T("Codice del buono")}" maxlength="20" style="text-transform:uppercase"><button class="btn" id="redeem">${T("Usa")}</button></div></div>
+    <h2>${T("Metodi di pagamento")}</h2>
+    <div class="list"><div class="mrow"><span class="mrow-ico">💳</span><span class="grow"><strong>${T("Carta, Google Pay, Apple Pay, PayPal")}</strong><br><span class="small muted">${T("Su una pagina sicura di Stripe. PrintPrompt non vede i dati della carta.")}</span></span>${chip(T("Attivo"), "dark")}</div>
+      <div class="mrow"><span class="mrow-ico">💬</span><span class="grow"><strong>${T("Accordo con il maker")}</strong><br><span class="small muted">${T("Contanti al ritiro o bonifico: vi accordate in chat")}</span></span>${chip(T("Attivo"), "dark")}</div></div>
+    <div class="notice">🛡️ ${T("Quando paghi nell'app, PrintPrompt tiene i soldi e li gira al maker solo dopo la consegna. Se la richiesta viene annullata, ti vengono restituiti.")}</div>
+    ${cashback}<h2>${T("Buoni regalo")}</h2>
+    <div class="card"><p class="small">${T("Regala una stampa 3D: chi riceve il codice lo trasforma in credito.")}</p>
+      <div class="row">${[10, 25, 50, 100].map((a) => `<button class="btn ghost gamt" data-a="${a}">${a} €</button>`).join("")}</div>
+      <label for="gto">${T("Per chi (facoltativo)")}</label><input id="gto" maxlength="60">
+      <label for="gmsg">${T("Messaggio (facoltativo)")}</label><input id="gmsg" maxlength="300">
+      <button class="btn wide" id="gbuy" disabled>${T("Compra il buono")}</button></div>
+    ${gifts.length ? `<div class="list">${gifts.map((g) => `<div class="mrow"><span class="mrow-ico">🎁</span><span class="grow"><strong translate="no">${esc(g.code)}</strong> · ${euro(g.amount)}<br>
+      <span class="small muted">${g.to_name ? T("Per {0}", g.to_name) + " · " : ""}${g.status === "redeemed" ? T("Già usato") : T("Da usare")}</span></span>
+      ${g.status === "active" ? `<button class="btn ghost gshare" data-c="${esc(g.code)}" data-a="${esc(g.amount)}">↗</button>` : ""}</div>`).join("")}</div>` : ""}
     <h2>${T("Promozioni")}</h2><a class="mrow" href="#/invita"><span class="mrow-ico">🎁</span><span class="grow"><strong>${T("Invita amici")}</strong><br><span class="small muted">${T("Condividi il tuo codice invito")}</span></span><span>›</span></a>
-    <h2>${T("Movimenti")}</h2><div id="mov">${loading()}</div>`;
-  const list = (await rpcOr("my_requests", {}, [])).filter((r) => r.role === "customer" && r.status === "completed");
-  $("mov").innerHTML = list.length ? `<div class="list">${list.map((r) => `<a class="mrow" href="#/chat/${esc(r.id)}"><span class="grow"><strong translate="no">${esc(r.file_name)}</strong><br>
-    <span class="small muted">${T("{0} · {1} · pagato al maker", r.other_name, fmtWhen(r.updated_at))}</span></span><strong>${r.offer_price != null ? euro(r.offer_price) : ""}</strong></a>`).join("")}</div>`
-    : `<p class="muted">${T("Nessuna stampa completata per ora.")}</p>`;
+    <h2>${T("Movimenti")}</h2>
+    ${moves.length ? `<div class="list">${moves.map((m) => {
+      const [st, cls] = payStatus(m.status);
+      const href = m.request_id ? `#/chat/${esc(m.request_id)}` : "#/pagamenti";
+      return `<a class="mrow" href="${href}"><span class="grow"><strong translate="no">${esc(kindLabel(m.kind))} · ${esc(m.title)}</strong><br>
+        <span class="small muted">${esc(m.other_name)}${m.other_name ? " · " : ""}${esc(fmtWhen(m.created_at))}${m.on_hold ? " · " + T("in verifica") : ""}</span></span>
+        <span style="text-align:right"><strong>${m.role === "maker" ? "+" + euro(m.maker_amount) : euro(m.amount)}</strong><br>${chip(st, cls)}</span></a>`;
+    }).join("")}</div>` : `<p class="muted">${T("Nessun pagamento per ora.")}</p>`}</div>`;
+  $("redeem").onclick = async () => {
+    try { const a = await rpc("gift_redeem", { p_code: $("gcode").value }); toast(t("Aggiunti {0} al tuo credito", euro(a))); payments(); } catch (e) { toast(errText(e)); }
+  };
+  let amount = 0;
+  v.querySelectorAll(".gamt").forEach((b) => b.onclick = () => {
+    amount = +b.dataset.a; v.querySelectorAll(".gamt").forEach((x) => x.classList.toggle("ghost", x !== b)); $("gbuy").disabled = false;
+    $("gbuy").textContent = t("Compra il buono da {0}", euro(amount));
+  });
+  $("gbuy").onclick = async () => {
+    $("gbuy").disabled = true;
+    try { const r = await payCall({ action: "gift", amount, to_name: $("gto").value, message: $("gmsg").value }); openExternal(r.url); }
+    catch (e) { toast(errText(e)); $("gbuy").disabled = false; }
+  };
+  v.querySelectorAll(".gshare").forEach((b) => b.onclick = () => share(t("Buono regalo PrintPrompt"), location.origin + location.pathname + "#/pagamenti",
+    t("Ti ho regalato {0} per una stampa 3D su PrintPrompt. Codice: {1} (Profilo → Pagamenti → Usa)", euro(b.dataset.a), b.dataset.c)));
 }
+
 export async function checkout(id) {
+  if (appReturn("Pagamento", "#/chat/" + id)) return;
   if (requireAccount(t("Per i pagamenti serve un account gratuito."))) return;
   setTitle(t("Pagamento"));
   const v = view();
   v.innerHTML = backBar(t("Pagamento"), "#/chat/" + id) + loading();
-  const d = await rpcOr("request_detail", { p_id: id.toLowerCase() }, null);
-  if (!d) { v.innerHTML = backBar(t("Pagamento"), "#/richieste") + empty("⚠️", t("Richiesta non disponibile")); return; }
-  const price = Number(d.offer_price ?? d.est_total ?? 0);
+  const back = await backFromStripe("/pagamento/" + id);
+  if (back?.ok) toast(t("Pagamento riuscito. PrintPrompt lo tiene fino alla consegna."));
+  const [d, s] = await Promise.all([rpcOr("request_detail", { p_id: id.toLowerCase() }, null), rpcOr("request_pay_state", { p_id: id.toLowerCase() }, null)]);
+  if (!d || !s) { v.innerHTML = backBar(t("Pagamento"), "#/richieste") + empty("⚠️", t("Richiesta non disponibile")); return; }
+  const price = Number(s.price || d.offer_price || d.est_total || 0);
+  const credit = Number(s.my_credit || 0);
+  const dueNow = (kind) => kind === "deposit" ? +s.deposit_amount : +s.due;
+  let kind = s.paid > 0 ? "balance" : "full";
+
+  const releaseText = s.held > 0 ? (s.release_after ? T("Il maker riceverà i soldi il {0}, se non segnali problemi.", fmtDateTime(s.release_after)) : T("PrintPrompt tiene {0} fino alla consegna.", euro(s.held))) : "";
   v.innerHTML = `${backBar(t("Pagamento"), "#/chat/" + id)}<div class="narrow">
-    <div class="card" style="text-align:center"><span class="small muted">${T("Totale da pagare")}</span><p class="big">${euro(price)}</p>
+    <div class="card" style="text-align:center"><span class="small muted">${s.due > 0 ? T("Da pagare") : T("Pagato")}</span><p class="big">${euro(s.due > 0 ? s.due : s.paid)}</p>
       <p class="small" translate="no">${esc(t("{0} · {1} × {2} · {3}", d.maker_name, d.quantity, d.file_name, t(d.material)))}</p></div>
     <h2>${T("Riepilogo")}</h2><table class="calc"><tr><td>${T("Stampa (offerta del maker)")}</td><td>${euro(price)}</td></tr>
       <tr><td>${T("Consegna")}</td><td>${d.delivery === "shipping" ? T("Spedizione") : T("Ritiro di persona")}</td></tr>
-      <tr><td>${T("Commissione PrintPrompt")}</td><td>${T("inclusa ({0}%)", 12)}</td></tr><tr><th>${T("Totale")}</th><th>${euro(price)}</th></tr></table>
-    <h2>${T("Metodo di pagamento")}</h2><div class="list">${methodRows(true)}</div>
-    <div class="notice">ℹ️ ${T("I pagamenti nell'app arrivano presto: saranno protetti e il maker riceverà i soldi solo dopo la consegna. Per ora paghi il maker come vi accordate in chat.")}</div>
-    <button class="btn wide" disabled>${T("Paga {0} € (in arrivo)", num(price))}</button>
+      <tr><td>${T("Commissione PrintPrompt")}</td><td>${T("inclusa ({0}%)", s.commission_pct)}</td></tr>
+      ${s.paid > 0 ? `<tr><td>${T("Già pagato")}</td><td>− ${euro(s.paid)}</td></tr>` : ""}
+      ${s.tips > 0 ? `<tr><td>${T("Mancia")}</td><td>${euro(s.tips)}</td></tr>` : ""}
+      <tr><th>${T("Da pagare")}</th><th>${euro(s.due)}</th></tr></table>
+    ${releaseText ? `<div class="notice">🛡️ ${releaseText}</div>` : ""}
+    <div id="payBox"></div>
+    <div id="tipBox"></div>
     <a class="btn ghost wide" href="#/chat/${esc(id)}">${T("Accordati in chat con {0}", d.maker_name)}</a></div>`;
+
+  const box = $("payBox");
+  if (s.can_pay && !s.maker_ready) {
+    box.innerHTML = `<div class="notice">ℹ️ ${T("{0} non riceve ancora pagamenti con carta. Per ora paghi come vi accordate in chat.", d.maker_name)}</div>`;
+  } else if (s.can_pay) {
+    const draw = () => {
+      const total = dueNow(kind);
+      const useCredit = $("useCredit")?.checked ?? credit > 0;
+      const card = Math.max(0, total - (useCredit ? Math.min(credit, total) : 0));
+      box.innerHTML = `<h2>${T("Come vuoi pagare")}</h2>
+        ${s.deposit_allowed ? `<div class="list"><label class="mrow"><input type="radio" name="pk" value="full" ${kind === "full" ? "checked" : ""}><span class="grow"><strong>${T("Tutto ora")}</strong><br><span class="small muted">${euro(s.due)}</span></span></label>
+          <label class="mrow"><input type="radio" name="pk" value="deposit" ${kind === "deposit" ? "checked" : ""}><span class="grow"><strong>${T("Acconto del 30%")}</strong><br><span class="small muted">${T("{0} ora, il resto prima della consegna", euro(s.deposit_amount))}</span></span></label></div>` : ""}
+        ${credit > 0 ? `<label class="row"><input type="checkbox" id="useCredit" ${useCredit ? "checked" : ""}> <span>${T("Usa il credito PrintPrompt ({0})", euro(credit))}</span></label>` : ""}
+        <div class="notice">🛡️ ${T("PrintPrompt tiene i soldi e li gira al maker solo dopo la consegna. Se la richiesta viene annullata, ti vengono restituiti.")}</div>
+        <button class="btn wide" id="payBtn">${card > 0 ? T("Paga {0} € con carta", num(card)) : T("Paga con il credito")}</button>
+        <p class="small muted center">${T("Carta, Google Pay, Apple Pay o PayPal, su una pagina sicura di Stripe.")}</p>`;
+      box.querySelectorAll("input[name=pk]").forEach((r) => r.onchange = () => { kind = r.value; draw(); });
+      $("useCredit")?.addEventListener("change", draw);
+      $("payBtn").onclick = async () => {
+        $("payBtn").disabled = true;
+        try {
+          const r = await payCall({ action: "checkout", request_id: id.toLowerCase(), kind, use_credit: !!$("useCredit")?.checked });
+          if (r.url) openExternal(r.url); else { notify(id); toast(t("Pagato con il credito.")); checkout(id); }
+        } catch (e) { toast(errText(e)); $("payBtn").disabled = false; }
+      };
+    };
+    draw();
+  } else if (s.due <= 0 && s.paid > 0) {
+    box.innerHTML = `<p class="center">✅ ${T("Stampa pagata")}</p>`;
+  } else if (!["accepted", "printing", "ready", "completed"].includes(s.status)) {
+    box.innerHTML = `<div class="notice">ℹ️ ${T("Potrai pagare dopo aver accettato l'offerta del maker.")}</div>`;
+  }
+
+  if (s.can_tip && s.maker_ready) {
+    const tb = $("tipBox");
+    tb.innerHTML = `<h2>${T("Lascia una mancia")}</h2><p class="small muted">${T("Va tutta a {0}.", d.maker_name)}</p>
+      <div class="row">${[2, 5, 10].map((a) => `<button class="btn ghost tip" data-a="${a}">${a} €</button>`).join("")}<input id="tipOther" type="number" min="1" max="200" step="1" placeholder="${T("Altro")}" style="width:90px"></div>`;
+    const go = async (a) => {
+      if (!(a >= 1)) return;
+      try { const r = await payCall({ action: "checkout", request_id: id.toLowerCase(), kind: "tip", tip: a, use_credit: credit > 0 }); if (r.url) openExternal(r.url); else { toast(t("Grazie! Mancia inviata.")); checkout(id); } }
+      catch (e) { toast(errText(e)); }
+    };
+    tb.querySelectorAll(".tip").forEach((b) => b.onclick = () => go(+b.dataset.a));
+    $("tipOther").onchange = () => go(Math.round(+$("tipOther").value));
+  }
+}
+
+/** Riquadro "Ricevi pagamenti con carta" per la pagina Guadagni del maker. */
+export async function payoutCard() {
+  if (hashParams().get("stripe")) history.replaceState(null, "", "#/maker/guadagni");
+  let a = await rpcOr("my_payout_account", {}, null);
+  if (a?.connected && !a.transfers_enabled) {
+    const fresh = await payCall({ action: "connect_status" }).catch(() => null);
+    if (fresh) a = await rpcOr("my_payout_account", {}, a);
+  }
+  if (!a) return "";
+  const money = `<p class="small">${T("Trattenuti in attesa di consegna: {0} · già girati a te: {1}", euro(a.held), euro(a.released))}</p>`;
+  if (a.transfers_enabled) {
+    return `<div class="card"><h3>💳 ${T("Pagamenti con carta attivi")}</h3>${money}
+      <p class="small muted">${T("I clienti possono pagarti con carta. Ricevi il prezzo meno la commissione del 12% dopo la consegna; Stripe lo versa sul tuo conto in banca.")}</p>
+      <button class="btn ghost" id="stripeDash">${T("Versamenti e conto bancario")}</button></div>`;
+  }
+  return `<div class="card"><h3>💳 ${T("Ricevi pagamenti con carta")}</h3>${a.connected ? money : ""}
+    <p class="small">${a.connected ? T("Mancano alcuni dati su Stripe: completali per ricevere i pagamenti.") : T("Collega un conto Stripe gratuito: i clienti pagano nell'app e tu ricevi i soldi in banca dopo la consegna, senza contestazioni sul pagamento.")}</p>
+    <button class="btn" id="stripeConnect">${a.connected ? T("Completa su Stripe") : T("Collega Stripe")}</button></div>`;
+}
+export function payoutCardWire() {
+  $("stripeConnect")?.addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    try {
+      if (!(await import("./extra51.js").then((x) => x.reauth(t("Per collegare o cambiare il conto dove ricevi i soldi scrivi la tua password."))))) { e.target.disabled = false; return; }
+      const r = await payCall({ action: "connect" }); openExternal(r.url);
+    } catch (err) { toast(errText(err)); e.target.disabled = false; }
+  });
+  $("stripeDash")?.addEventListener("click", async () => {
+    try { const r = await payCall({ action: "dashboard" }); openExternal(r.url, { newTab: true }); } catch (err) { toast(errText(err)); }
+  });
 }
 
 // ================================================================ Ordine di gruppo

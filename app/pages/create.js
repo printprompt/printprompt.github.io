@@ -313,7 +313,7 @@ export async function myModels() {
   v.innerHTML = backBar(t("I miei modelli"), "#/crea") + loading(t("Carico i tuoi modelli…"));
   let list;
   try { list = await q(sb.from("ai_designs").select("*").eq("user_id", myId()).order("updated_at", { ascending: false })); }
-  catch (e) { v.innerHTML = backBar(t("I miei modelli"), "#/crea") + empty("⚠️", t("Modelli non caricati"), errText(e), `<button class="btn" onclick="location.reload()">${T("Riprova")}</button>`); return; }
+  catch (e) { v.innerHTML = backBar(t("I miei modelli"), "#/crea") + empty("⚠️", t("Modelli non caricati"), errText(e), `<button class="btn" data-reload>${T("Riprova")}</button>`); return; }
   if (!list.length) { v.innerHTML = backBar(t("I miei modelli"), "#/crea") + empty("🧊", t("Ancora nessun modello"), t("I modelli che crei con l'AI si salvano qui da soli: puoi riaprirli e cambiarli quando vuoi."), `<a class="btn" href="#/crea">${T("Crea il primo modello")}</a>`); return; }
   v.innerHTML = `${backBar(t("I miei modelli"), "#/crea")}<div class="list">${list.map((d) => `<div class="mrow"><span class="mrow-ico">🧊</span>
     <button class="grow linkish" data-open="${esc(d.id)}"><strong translate="no">${esc(d.title)}</strong><br><span class="small muted">${d.id === S.designId ? T("Aperto ora · ") : ""}${T("Modificato {0}", fmtWhen(d.updated_at))}</span></button>

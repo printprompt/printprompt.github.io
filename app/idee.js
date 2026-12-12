@@ -66,7 +66,7 @@ export async function qcCard(box, opts) {
       : `<p class="small muted">${T("Prima della consegna misura il pezzo con il calibro e manda una foto: il cliente vede che è giusto.")}</p>`}
     ${canEdit ? `<button class="btn ${qc ? "ghost " : ""}small" id="qc-do">${qc ? T("Aggiorna il controllo") : T("Fai il controllo qualità")}</button>` : ""}</div>`;
   if (qc?.photo_path) {
-    sb.storage.from("request-files").createSignedUrl(qc.photo_path, 3600).then(({ data }) => {
+    sb.storage.from("request-files").createSignedUrl(qc.photo_path, 300).then(({ data }) => {
       const img = box.querySelector(".qc-photo"); if (img && data?.signedUrl) img.src = data.signedUrl;
     }).catch(() => {});
   }
@@ -152,7 +152,7 @@ export async function timelapseCard(box, id) {
     const pick = sampleFrames(frames), urls = [];
     for (let i = 0; i < pick.length; i++) {
       b.textContent = t("Carico {0} di {1}…", i + 1, pick.length);
-      try { const { data } = await sb.storage.from("request-files").createSignedUrl(pick[i].path, 3600); if (data?.signedUrl) urls.push(data.signedUrl); } catch (_) {}
+      try { const { data } = await sb.storage.from("request-files").createSignedUrl(pick[i].path, 300); if (data?.signedUrl) urls.push(data.signedUrl); } catch (_) {}
     }
     if (!urls.length) { b.disabled = false; b.textContent = "▶ " + t("Guarda il timelapse"); return toast(t("Foto non disponibile")); }
     await Promise.all(urls.map((u) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = u; })));

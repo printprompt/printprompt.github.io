@@ -34,7 +34,8 @@ export function community() {
   const items = [["📰", "Maker che segui", "Le novità dei maker che segui: oggetti in vetrina e lavori.", "#/seguiti"], ["💬", "Forum", "Domande e risposte su materiali, stampanti e modelli.", "#/forum"],
     ["📍", "Eventi vicino a te", "Mercatini, FabLab, workshop e fiere sulla mappa.", "#/eventi"], ["🏙", "Gruppi per città", "Una bacheca per chi stampa nella tua città.", "#/gruppi"],
     ["🧩", "Libreria di modelli", "Modelli creati con l'AI dagli altri: aprili e fai il tuo remix.", "#/libreria"], ["✨", "Lavori della settimana", "Le foto più belle degli ultimi giorni, con i commenti.", "#/settimana"],
-    ["🏆", "Sfide", "Ogni mese un tema: stampa, carica la foto e vota.", "#/sfide"]];
+    ["🏆", "Sfide", "Ogni mese un tema: stampa, carica la foto e vota.", "#/sfide"], ["⚙️", "Profili slicer", "Impostazioni testate dalla community per stampante e materiale.", "#/profili-slicer"],
+    ["🔩", "Cerca un ricambio", "Il pezzo rotto di un elettrodomestico: cercalo per marca e codice.", "#/ricambi"]];
   view().innerHTML = `${backBar(t("Community"), "#/profilo")}<div class="narrow list">${items.map(([e, ti, d, h]) => `<a class="mrow" href="${h}"><span class="mrow-ico">${e}</span><span class="grow"><strong>${T(ti)}</strong><br><span class="small muted">${T(d)}</span></span><span class="muted">›</span></a>`).join("")}
     <a class="mrow" href="#/classifica"><span class="mrow-ico">🥇</span><span class="grow"><strong>${T("Classifica dei maker della settimana")}</strong></span><span class="muted">›</span></a>
     <a class="mrow" href="#/classifica/citta"><span class="mrow-ico">🏙</span><span class="grow"><strong>${T("Classifica per città")}</strong></span><span class="muted">›</span></a></div>`;
@@ -392,4 +393,52 @@ export async function publicUser(id) {
   setTitle(x.name);
   v.innerHTML = `${backBar(x.name, "#/sfide")}<div class="narrow"><div class="row">${avatar(x.name, null, true)}<div><h1 translate="no">${esc(x.name)}</h1>${x.member_since ? `<span class="small muted">${T("su PrintPrompt da {0}", fmtDay(x.member_since))}</span>` : ""}</div></div>
     ${(x.wins || []).map((w) => `<p>🏆 ${T("Ha vinto: {0}", w)}</p>`).join("")}<div class="grid-photos">${(x.photos || []).map((p) => `<img src="${esc(photo(p))}" alt="" loading="lazy">`).join("")}</div></div>`;
+}
+
+// ================================================================ 34 · Profili slicer condivisi
+export async function slicerProfiles() {
+  setTitle(t("Profili slicer"));
+  const v = view();
+  const qs = new URLSearchParams(location.hash.split("?")[1] || "").get("q") || "";
+  v.innerHTML = backBar(t("Profili slicer"), "#/community") + loading();
+  const list = await rpcOr("slicer_profiles_list", { p_query: qs }, []);
+  v.innerHTML = `${backBar(t("Profili slicer"), "#/community")}<div class="narrow">
+    <p class="muted">${T("Impostazioni dello slicer provate da altri maker: scegli stampante e materiale, scarica il profilo e importalo nel tuo slicer.")}</p>
+    <div class="row"><input id="sp-q" class="grow" maxlength="60" value="${esc(qs)}" placeholder="${T("Stampante o materiale, es. Bambu A1 PETG")}"><button class="btn ghost" id="sp-go">${T("Cerca")}</button></div>
+    ${isGuest() ? "" : `<button class="btn small" id="sp-add" style="margin:12px 0">＋ ${T("Condividi un profilo")}</button>`}
+    <div class="list">${list.length ? list.map((p) => `<div class="mrow"><span class="mrow-ico">⚙️</span><span class="grow"><strong translate="no">${esc(p.title)}</strong><br>
+      <span class="small muted" translate="no">${esc([p.printer, p.material, p.slicer].filter(Boolean).join(" · "))}</span><br>
+      <span class="small muted">${T("di {0}", esc(p.author))} · ⬇ ${p.downloads} · ♥ ${p.likes}</span>${p.notes ? `<br><span class="small" translate="no">${esc(p.notes)}</span>` : ""}</span>
+      <span class="col"><button class="btn ghost small" data-dl="${esc(p.id)}">⬇</button>${isGuest() ? "" : `<button class="btn ghost small" data-like="${esc(p.id)}" data-on="${p.liked ? 1 : 0}">${p.liked ? "♥" : "♡"}</button>`}
+      ${p.mine ? `<button class="btn ghost small" data-del="${esc(p.id)}">🗑</button>` : ""}</span></div>`).join("") : `<p class="muted">${T("Nessun profilo per questa ricerca.")}</p>`}</div></div>`;
+  const go = () => { location.hash = "#/profili-slicer" + ($("sp-q").value.trim() ? "?q=" + encodeURIComponent($("sp-q").value.trim()) : ""); };
+  $("sp-go").onclick = go;
+  $("sp-q").onkeydown = (e) => { if (e.key === "Enter") go(); };
+  v.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => {
+    try {
+      const x = await rpc("slicer_profile_get", { p_id: b.dataset.dl });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([x.content], { type: "text/plain" }));
+      a.download = x.file_name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { toast(errText(e)); }
+  }));
+  v.querySelectorAll("[data-like]").forEach((b) => (b.onclick = async () => { try { await rpc("slicer_profile_like", { p_id: b.dataset.like, p_on: b.dataset.on !== "1" }); slicerProfiles(); } catch (e) { toast(errText(e)); } }));
+  v.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => { if (!await confirmBox({ title: t("Eliminare il profilo?"), ok: t("Elimina"), danger: true })) return; try { await rpc("slicer_profile_delete", { p_id: b.dataset.del }); slicerProfiles(); } catch (e) { toast(errText(e)); } }));
+  $("sp-add")?.addEventListener("click", async () => {
+    if (needAccount()) return;
+    const f = await pickFile(".ini,.json,.3mf,.curaprofile,.fff,.txt");
+    if (!f) return;
+    if (f.size > 290000 || /\.3mf$/i.test(f.name)) return toast(t("Il profilo è troppo grande: esporta solo le impostazioni (.ini o .json), non il progetto."));
+    const r = await formBox({ title: t("Condividi un profilo"), fields: [
+      { id: "ti", label: t("Titolo"), required: true, max: 80, placeholder: t("Es. PETG veloce e resistente") },
+      { id: "pr", label: t("Stampante"), required: true, max: 80, placeholder: "Bambu Lab A1" },
+      { id: "ma", label: t("Materiale"), required: true, max: 40, placeholder: "PETG" },
+      { id: "sl", label: t("Slicer"), max: 40, placeholder: "OrcaSlicer 2.2" },
+      { id: "no", label: t("Note (facoltative)"), type: "textarea", max: 600 }], ok: t("Condividi") });
+    if (!r) return;
+    try {
+      await rpc("slicer_profile_add", { p_title: r.ti, p_printer: r.pr, p_material: r.ma, p_slicer: r.sl || "", p_notes: r.no || "", p_file_name: f.name, p_content: await f.text() });
+      toast(t("Profilo condiviso. Grazie!")); slicerProfiles();
+    } catch (e) { toast(errText(e)); }
+  });
 }

@@ -3,6 +3,7 @@
 import {
   sb, state, t, T, esc, u, view, $, rpc, rpcOr, q, toast, errText, isGuest, myId, setTitle, backBar, empty, loading,
   confirmBox, formBox, wire, act, avatar, photo, fmtDay, euro, num, requireAccount, share, fmtMinutes, parseDecimal, chip, PLAY_URL, hasRoute,
+  edge,
 } from "../core.js";
 import { lang } from "../i18n.js";
 import { quote, MATERIALS, PRICING } from "../estimate.js";
@@ -15,7 +16,7 @@ export async function favorites() {
   v.innerHTML = backBar(t("Maker preferiti")) + loading(t("Carico i preferiti…"));
   let list;
   try { list = await rpc("my_favorites"); } catch (e) {
-    v.innerHTML = backBar(t("Maker preferiti")) + empty("⚠️", t("Preferiti non caricati"), errText(e), `<button class="btn" onclick="location.reload()">${T("Riprova")}</button>`);
+    v.innerHTML = backBar(t("Maker preferiti")) + empty("⚠️", t("Preferiti non caricati"), errText(e), `<button class="btn" data-reload>${T("Riprova")}</button>`);
     return;
   }
   v.innerHTML = backBar(t("Maker preferiti")) + (list.length ? `<div class="list">${list.map((m) => `
@@ -56,7 +57,7 @@ export async function invite() {
   const title = await rpcOr("ab_assign", { p_key: "invite_title" }, null);
   const used = r.invited ?? 0;
   v.innerHTML = `${backBar(t("Invita amici"))}<div class="card"><h2>${esc(t(title?.value || "Porta un amico su PrintPrompt"))}</h2>
-    <p>${T("Quando i pagamenti saranno nell'app, tu e il tuo amico riceverete 5 € di credito alla sua prima stampa. Il tuo codice vale già da ora.")}</p>
+    <p>${T("Tu e il tuo amico ricevete 5 € di credito quando la sua prima stampa pagata nell'app (almeno 15 €) viene consegnata.")}</p>
     <p class="small muted">${T("Il tuo codice")}</p><p class="code" translate="no">${esc(r.code || "")}</p>
     <p class="small">${used === 1 ? T("1 amico l'ha già usato") : T("{0} amici l'hanno già usato", used)}</p>
     <div class="row"><button class="btn" data-act="share">${T("Condividi")}</button><button class="btn ghost" data-act="copy">${T("Copia")}</button></div></div>
@@ -192,11 +193,45 @@ export async function help() {
   setTitle(t("Guida rapida"));
   const g = await loadGuides();
   const open = new URLSearchParams(location.hash.split("?")[1] || "").get("t");
-  view().innerHTML = `${backBar(t("Guida rapida"))}<p class="muted">${T("Le risposte alle domande più comuni, in parole semplici.")}</p>
+  view().innerHTML = `${backBar(t("Guida rapida"))}${isGuest() ? "" : `<div class="card"><h3>💬 ${T("Chiedi all'assistenza")}</h3>
+      <p class="small muted">${T("Risponde subito l'AI. Se serve una persona, passiamo la domanda all'amministratore.")}</p>
+      <textarea id="sup-q" maxlength="600" placeholder="${T("Es. Quando arrivano i soldi al maker?")}"></textarea>
+      <button class="btn small" id="sup-go">${T("Chiedi")}</button><div id="sup-a"></div></div>`}
+    <a class="mrow" href="#/ricambi"><span class="mrow-ico">🔩</span><span class="grow"><strong>${T("Cerca un ricambio")}</strong><br><span class="small muted">${T("Il pezzo rotto di un elettrodomestico: cercalo per marca e codice.")}</span></span><span class="muted">›</span></a>
+    <p class="muted">${T("Le risposte alle domande più comuni, in parole semplici.")}</p>
     ${g.help.map((s, i) => `<details class="card"${open == i ? " open" : ""}><summary><strong>${T(s.title)}</strong></summary>${renderItems(s.items)}
       ${s.icon === "ic_description" ? `${hasRoute("#/crea") ? `<a class="btn small" href="#/crea">${T("Crea con l'AI")}</a>` : ""}` : ""}
       ${s.icon === "ic_inventory_2" ? `<a class="btn ghost small" href="#/materiali">${T("Guida ai materiali")}</a>` : ""}
       ${s.icon === "ic_storefront" ? `${hasRoute("#/maker/profilo") ? `<a class="btn small" href="#/maker/profilo">${T("Diventa maker")}</a>` : ""}` : ""}</details>`).join("")}`;
+  $("sup-go")?.addEventListener("click", async (e) => {
+    const qx = $("sup-q").value.trim(), box = $("sup-a");
+    if (qx.length < 3) return;
+    e.currentTarget.disabled = true;
+    box.innerHTML = loading();
+    try {
+      const r = await edge("ai-assist", { task: "support", question: qx, page: "aiuto", language: lang });
+      box.innerHTML = `<p>${esc(r.answer)}</p><p class="small muted">🤖 ${T("Risposta generata dall'AI: può sbagliare. Per decisioni su soldi e rimborsi decide una persona.")}</p>${r.needs_human ? `<button class="btn ghost small" id="sup-h">${T("Passa la domanda all'amministratore")}</button>` : `<button class="btn ghost small" id="sup-h">${T("Non mi basta: scrivi all'amministratore")}</button>`}`;
+      $("sup-h").onclick = async (ev) => { if ((await act(ev.currentTarget, () => rpc("support_ticket_send", { p_question: qx, p_ai_answer: r.answer, p_page: "aiuto" }))) !== undefined) box.innerHTML = `<p class="good">✓ ${T("Domanda inviata: ti rispondiamo negli avvisi o in chat.")}</p>`; };
+    } catch (err) { box.innerHTML = `<p class="bad small">${esc(errText(err))}</p>`; }
+    finally { e.currentTarget.disabled = false; }
+  });
+}
+
+// 16 · Ricambi: cerca il pezzo rotto per marca e codice su Printables, Thingiverse e MakerWorld
+export function spareParts() {
+  setTitle(t("Cerca un ricambio"));
+  view().innerHTML = `${backBar(t("Cerca un ricambio"), "#/aiuto")}<div class="narrow"><p class="muted">${T("Scrivi marca, modello e il nome o il codice del pezzo: spesso qualcuno l'ha già disegnato. Se non c'è, un maker può ridisegnarlo da una foto con le misure.")}</p>
+    <label for="rp-b">${T("Marca e modello")}</label><input id="rp-b" maxlength="80" placeholder="${T("Es. Bosch serie 4 lavastoviglie")}">
+    <label for="rp-p">${T("Pezzo o codice")}</label><input id="rp-p" maxlength="80" placeholder="${T("Es. ruota cestello, 00165314")}">
+    <div class="list" id="rp-l" style="margin-top:12px"></div>
+    <a class="btn ghost small" href="#/aperte">${T("Non lo trovi? Pubblica una richiesta aperta con una foto")}</a></div>`;
+  const draw = () => {
+    const qx = [$("rp-b").value, $("rp-p").value].map((x) => x.trim()).filter(Boolean).join(" ");
+    const e = encodeURIComponent(qx);
+    $("rp-l").innerHTML = qx.length < 3 ? "" : [["Printables", `https://www.printables.com/search/models?q=${e}`], ["Thingiverse", `https://www.thingiverse.com/search?q=${e}`], ["MakerWorld", `https://makerworld.com/en/search/models?keyword=${e}`], ["Google", `https://www.google.com/search?q=${encodeURIComponent(qx + " stl")}`]]
+      .map(([n, h]) => `<a class="mrow" target="_blank" rel="noopener" href="${h}"><span class="mrow-ico">🔎</span><span class="grow"><strong>${T("Cerca su {0}", n)}</strong></span><span class="muted">↗</span></a>`).join("");
+  };
+  $("rp-b").oninput = draw; $("rp-p").oninput = draw;
 }
 export async function info() {
   setTitle(t("Info, privacy e condizioni"));

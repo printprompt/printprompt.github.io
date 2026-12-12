@@ -15,6 +15,7 @@ import { liveCard } from "../live.js";
 import { PRICING } from "../estimate.js";
 import { aiAssist, chatLines } from "../ai.js";
 import { qcCard, ndaCard, timelapseCard } from "../idee.js";
+import { bubbleExtras, fileAccessBox } from "./extra52.js";
 
 const STEPS = ["sent", "offered", "accepted", "printing", "ready", "completed"];
 const ACTIVE = ["inquiry", "sent", "offered", "accepted", "printing", "ready"];
@@ -31,7 +32,7 @@ export async function requestsList() {
   const v = view();
   v.innerHTML = loading(t("Carico le richieste…"));
   let list;
-  try { list = await rpc("my_requests"); } catch (e) { v.innerHTML = empty("⚠️", t("Richieste non caricate"), errText(e), `<button class="btn" onclick="location.reload()">${T("Riprova")}</button>`); return; }
+  try { list = await rpc("my_requests"); } catch (e) { v.innerHTML = empty("⚠️", t("Richieste non caricate"), errText(e), `<button class="btn" data-reload>${T("Riprova")}</button>`); return; }
   const tab = new URLSearchParams(location.hash.split("?")[1] || "").get("t") || "out";
   const sent = list.filter((r) => r.role === "customer"), received = list.filter((r) => r.role === "maker");
   const unread = (l) => l.filter((r) => r.unread).length;
@@ -97,12 +98,15 @@ export async function requestPage(id) {
   setTitle(t("Richiesta"));
   const isCustomer = d.role === "customer";
   const other = isCustomer ? d.maker_name : d.customer_name;
+  import("./extra51.js").then((x) => x.pauseBox(id, !isCustomer, d.status || d.request?.status))
+    .then(() => fileAccessBox(id)).catch(() => {});
   v.innerHTML = `<div class="backbar"><a class="btn ghost small" href="#/richieste">←</a><h1 class="grow" translate="no">${esc(other)}</h1>
       ${isCustomer ? `<a class="btn ghost small" href="#/m/${esc(d.maker_id)}">${T("Profilo")}</a>` : ""}<button class="btn ghost small" id="menu" aria-label="${T("Altre azioni")}">⋮</button></div>
     <div class="req-grid"><section id="cards"></section><section id="chatbox"></section></div>`;
   $("menu").onclick = () => menu(ctx);
   await Promise.all([drawCards(ctx), drawChat(ctx)]);
   rpc("request_seen", { p_id: id }).catch(() => {});
+  import("./extra53.js").then((x) => x.requestExtras53(ctx)).catch(() => {});
 }
 
 async function menu(ctx) {
@@ -296,12 +300,20 @@ async function drawCards(ctx) {
       : `<p class="small muted">${T("Manda lo stesso file ad altri maker vicini e confronta prezzi e tempi qui.")}</p>`}
       ${["sent", "offered"].includes(s) ? `<button class="btn ghost small" data-act="otherMakers">${T("Chiedi anche ad altri maker")}</button>` : ""}</div>`);
   }
+  // 31 · Punto di ritiro partner o locker
+  if (!closed && ["sent", "offered", "accepted", "printing", "ready"].includes(s)) {
+    out.push(`<div class="card" id="ppoint" data-req="${esc(id)}"></div>`);
+    setTimeout(() => pickupPointCard(id, isCustomer, d, s), 0);
+  }
   // Ricevuta
   if (["accepted", "printing", "ready", "completed"].includes(s)) out.push(`<button class="btn ghost small" data-act="receipt">🧾 ${T("Scarica la ricevuta (PDF)")}</button>`);
+  if (s === "offered" && d.offer_price != null) out.push(`<button class="btn ghost small" data-act="quote">📄 ${T("Scarica il preventivo (PDF)")}</button>`);
+  // 7 · il maker restituisce una parte al cliente (soldi ancora trattenuti)
+  if (!isCustomer && ["accepted", "printing", "ready", "completed"].includes(s) && hasRoute("#/pagamenti")) out.push(`<button class="btn ghost small" data-act="makerRefund">↩️ ${T("Rimborsa una parte al cliente")}</button>`);
   // Note private
   out.push(`<div class="card"><h3>📝 ${T("Note private")}</h3><textarea id="pnote" maxlength="2000" placeholder="${T("Solo tu le vedi: misure, accordi, promemoria…")}">${esc(note)}</textarea><span class="small muted" id="pnote-s"></span></div>`);
   // Pagamento
-  if (isCustomer && d.offer_price != null && ["offered", "accepted", "printing", "ready"].includes(s) && hasRoute("#/pagamenti")) out.push(`<a class="mrow" href="#/pagamento/${esc(id)}"><span class="mrow-ico">💳</span><span class="grow"><strong>${T("Pagamento")}</strong><br><span class="small muted">${T("{0} € · per ora lo accordi con il maker", num(d.offer_price))}</span></span><span class="muted">›</span></a>`);
+  if (isCustomer && d.offer_price != null && ["offered", "accepted", "printing", "ready", "completed"].includes(s) && hasRoute("#/pagamenti")) out.push(`<a class="mrow" href="#/pagamento/${esc(id)}"><span class="mrow-ico">💳</span><span class="grow"><strong>${s === "completed" ? T("Pagamento e mancia") : T("Pagamento")}</strong><br><span class="small muted">${s === "offered" ? T("{0} € · paghi dopo aver accettato l'offerta", num(d.offer_price)) : T("{0} € · con carta o come vi accordate in chat", num(d.offer_price))}<br>🛡️ ${T("Con la carta i soldi restano protetti fino alla consegna")}</span></span><span class="muted">›</span></a>`);
   // Foto del pezzo finito
   if (["printing", "ready", "completed"].includes(s) && !(isCustomer && !ex.final_photo_path)) {
     const st = ex.photo_status;
@@ -322,7 +334,7 @@ async function drawCards(ctx) {
     const has = ex.carrier || ex.tracking_code;
     out.push(`<div class="card"><h3>🚚 ${T("Spedizione")}</h3>${has ? `<p>${T("Corriere")}: <strong translate="no">${esc(ex.carrier || "")}</strong><br>${T("Codice")}: <strong translate="no">${esc(ex.tracking_code || "")}</strong></p><a class="btn ghost small" target="_blank" rel="noopener" href="${esc(trackUrl(ex.carrier, ex.tracking_code))}">${T("Segui il pacco")}</a>`
       : `<p class="small muted">${isCustomer ? T("Il maker aggiungerà qui il codice di tracking quando spedisce.") : T("Quando spedisci, aggiungi corriere e codice: il cliente potrà seguire il pacco.")}</p>`}
-      ${!isCustomer && s !== "completed" ? `<button class="btn ghost small" data-act="tracking">${has ? T("Cambia tracking") : T("Aggiungi tracking")}</button>` : ""}</div>`);
+      ${!isCustomer && s !== "completed" ? `<button class="btn ghost small" data-act="tracking">${has ? T("Cambia tracking") : T("Aggiungi tracking")}</button> <button class="btn ghost small" data-act="shipLabel">📦 ${T("Prepara l'etichetta")}</button>` : ""}</div>`);
   }
   // Ristampa, difetti, vetrina, recensioni
   if (isCustomer && s === "completed" && !ex.files_purged) out.push(`<button class="btn ghost" data-act="reorder">🔁 ${T("Ristampa uguale")}</button>`);
@@ -432,6 +444,7 @@ function wireFile(ctx) {
     if (cache) return cache;
     const { data, error } = await sb.storage.from("request-files").download(d.file_path);
     if (error) throw error;
+    rpc("file_opened", { p_path: d.file_path }).catch(() => {});   // migliorie 52: il cliente vede chi apre il file
     return (cache = await data.arrayBuffer());
   };
   ctx.getStl = getStl;
@@ -463,7 +476,7 @@ function wireFile(ctx) {
 /** Foto private (nello spazio dei file delle richieste): le scarico con l'accesso dell'utente. */
 async function loadPrivatePhotos(root) {
   for (const img of root.querySelectorAll("img.private-photo[data-path]")) {
-    try { const { data } = await sb.storage.from("request-files").createSignedUrl(img.dataset.path, 3600); if (data?.signedUrl) img.src = data.signedUrl; } catch (_) {}
+    try { const { data } = await sb.storage.from("request-files").createSignedUrl(img.dataset.path, 300); if (data?.signedUrl) img.src = data.signedUrl; } catch (_) {}
   }
 }
 
@@ -478,7 +491,7 @@ function wireCards(ctx, { review, more, slots }) {
     cancel: async () => { const r = await reason(t("Annullare la richiesta?"), c ? t("Il maker vedrà che hai annullato.") : t("Il cliente vedrà che hai annullato: spiegagli il motivo."), t("Annulla richiesta")); if (r) { try { await rpc("request_cancel", { p_id: id, p_reason: r.r }); done(t("Richiesta annullata")); } catch (e) { toast(errText(e)); } } },
     rejectOffer: async () => { const r = await reason(t("Rifiutare l'offerta?"), t("La richiesta verrà chiusa. Se preferisci trattare, scrivi prima al maker in chat."), t("Rifiuta offerta")); if (r) { try { await rpc("request_cancel", { p_id: id, p_reason: [t("Offerta non accettata"), r.r].filter(Boolean).join(": ") }); done(t("Offerta rifiutata")); } catch (e) { toast(errText(e)); } } },
     accept: async () => {
-      if (!await confirmBox({ title: t("Accetti l'offerta di {0} €?", num(d.offer_price || 0)), text: (ship ? t("Il maker vedrà il tuo indirizzo di spedizione e potrà iniziare a stampare. ") : t("Il maker potrà iniziare a stampare. ")) + t("Il pagamento lo concordi direttamente con lui."), ok: t("Accetta") })) return;
+      if (!await confirmBox({ title: t("Accetti l'offerta di {0} €?", num(d.offer_price || 0)), text: (ship ? t("Il maker vedrà il tuo indirizzo di spedizione e potrà iniziare a stampare. ") : t("Il maker potrà iniziare a stampare. ")) + t("Poi puoi pagare con carta nell'app (PrintPrompt tiene i soldi fino alla consegna) o accordarti con lui."), ok: t("Accetta") })) return;
       try { await rpc("request_accept", { p_id: id }); done(t("Offerta accettata")); } catch (e) { toast(errText(e)); }
     },
     start: async (_, b) => { if ((await act(b, () => rpc("request_advance", { p_id: id, p_status: "printing", p_note: "" }))) !== undefined) done(t("Stampa iniziata")); },
@@ -571,6 +584,15 @@ function wireCards(ctx, { review, more, slots }) {
       });
     },
     receipt: () => receipt(d),
+    quote: () => receipt(d, "quote"),
+    makerRefund: async () => {
+      const r = await formBox({ title: t("Rimborsa una parte al cliente"), text: t("Per esempio per un ritardo o un piccolo difetto, senza aprire una contestazione. Si può fare solo finché i soldi non ti sono stati girati; il rimborso torna sulla carta del cliente."),
+        fields: [{ id: "a", label: t("Importo (€)"), required: true, max: 8, placeholder: "5" }, { id: "w", label: t("Motivo"), max: 120, placeholder: t("Es. consegna in ritardo") }], ok: t("Rimborsa") });
+      if (!r) return;
+      const amount = parseDecimal(r.a);
+      if (!(amount > 0)) return toast(t("Importo non valido."));
+      try { await edge("payments", { action: "maker_refund", request_id: id, amount, reason: r.w || "" }); done(t("Rimborso fatto")); } catch (e) { toast(errText(e)); }
+    },
     photoOk: async (_, b) => { if ((await act(b, () => rpc("request_photo_answer", { p_id: id, p_ok: true, p_note: "" }))) !== undefined) done(t("Foto approvata")); },
     photoFix: async () => { const r = await formBox({ title: t("Cosa va corretto?"), fields: [{ id: "x", label: t("Spiega al maker cosa non va"), type: "textarea", required: true, max: 500 }], ok: t("Invia") }); if (r) { try { await rpc("request_photo_answer", { p_id: id, p_ok: false, p_note: r.x }); done(t("Richiesta di correzione inviata")); } catch (e) { toast(errText(e)); } } },
     finalPhoto: async (_, b) => {
@@ -582,6 +604,15 @@ function wireCards(ctx, { review, more, slots }) {
       const ex = ctx.extras || {};
       const r = await formBox({ title: t("Spedizione"), fields: [{ id: "c", label: t("Corriere"), value: ex.carrier || "", required: true, max: 40, placeholder: "BRT, Poste, GLS, DHL…" }, { id: "k", label: t("Codice"), value: ex.tracking_code || "", required: true, max: 60 }], ok: t("Salva") });
       if (r) { try { await rpc("request_set_tracking", { p_id: id, p_carrier: r.c, p_code: r.k }); done(t("Tracking salvato")); } catch (e) { toast(errText(e)); } }
+    },
+    // 30 · Etichetta corriere: copia indirizzo e pacco, poi apre il comparatore dei corrieri
+    shipLabel: async () => {
+      const a = d.address || {};
+      const grams = Math.round((Number(d.est_volume_cm3) || 50) * 1.25 * (Number(d.quantity) || 1) + 150);
+      const txt = [a.full_name, a.street, `${a.zip || ""} ${a.city || ""} ${a.province || ""}`.trim(), a.phone ? "Tel. " + a.phone : "", "", t("Peso stimato del pacco: {0} kg", (grams / 1000).toFixed(2)), t("Riferimento: richiesta {0}", String(id).slice(0, 8))].filter((x, i) => x || i > 3).join("\n");
+      if (!await confirmBox({ title: t("Prepara l'etichetta"), text: txt + "\n\n" + t("Copiamo questi dati e apriamo Packlink, dove confronti i corrieri, paghi e stampi l'etichetta. Poi torna qui e incolla il codice di tracking."), ok: t("Copia e apri") })) return;
+      await navigator.clipboard?.writeText(txt).catch(() => {});
+      window.open("https://www.packlink.it/", "_blank", "noopener");
     },
     reorder: async () => {
       if (!await confirmBox({ title: t("Ristampare da {0}?", d.maker_name), text: t("Mandiamo a {0} una nuova richiesta con lo stesso file e le stesse scelte. Ti farà una nuova offerta.", d.maker_name), ok: t("Invia") })) return;
@@ -614,7 +645,10 @@ function wireCards(ctx, { review, more, slots }) {
       if (dur > 31) return toast(t("Il video dura più di 30 secondi: accorcialo e riprova."));
       await act(b, async () => {
         const path = `${ctx.me}/${crypto.randomUUID()}.${(f.name.split(".").pop() || "mp4").toLowerCase().slice(0, 5)}`;
-        const up = await sb.storage.from("review-videos").upload(path, f, { contentType: f.type || "video/mp4" });
+        // sicurezza (6): via posizione GPS e modello del telefono dal video
+        const { stripVideoMetadata } = await import("../mp4clean.js");
+        const clean = stripVideoMetadata(await f.arrayBuffer()).data;
+        const up = await sb.storage.from("review-videos").upload(path, new Blob([clean], { type: f.type || "video/mp4" }), { contentType: f.type || "video/mp4" });
         if (up.error) throw up.error;
         await rpc("review_set_video", { p_request: id, p_path: path });
       }, t("Video aggiunto alla recensione"));
@@ -656,16 +690,26 @@ async function uploadChatFile(me, file, name) {
   return path;
 }
 
-function receipt(d) {
+async function receipt(d, kind = "receipt") {
   const w = window.open("", "_blank");
   if (!w) return toast(t("Consenti le finestre a comparsa per scaricare la ricevuta."));
-  const rows = [[t("Richiesta"), d.id.slice(0, 8).toUpperCase()], [t("Data"), fmtDay(d.created_at)], [t("Maker"), d.maker_name], [t("Cliente"), d.customer_name], [t("File"), d.file_name],
-    [t("Materiale"), t(d.material) + (d.color ? " · " + d.color : "")], [t("Quantità"), d.quantity], [t("Consegna"), d.delivery === "shipping" ? t("Spedizione") : t("Ritiro di persona")],
-    [t("Stato"), statusLabel(d.status, d.delivery, d.role === "customer")], [t("Totale"), d.offer_price != null ? euro(d.offer_price) : "–"]];
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(t("Ricevuta"))} PrintPrompt</title><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px}td{padding:8px 0;border-bottom:1px solid #ddd}td:last-child{text-align:right}table{width:100%;border-collapse:collapse}</style></head>
-    <body><h1>PrintPrompt</h1><h2>${esc(t("Ricevuta"))}</h2><table>${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table>
-    <p style="color:#666;font-size:13px">${esc(t("Il pagamento è stato accordato direttamente tra cliente e maker. Documento senza valore fiscale."))}</p><script>print()<\/script></body></html>`);
+  const quote = kind === "quote";
+  const pay = quote ? null : await rpcOr("request_pay_state", { p_id: d.id }, null);
+  const title = quote ? t("Preventivo") : t("Ricevuta");
+  const rows = [[quote ? t("Preventivo n.") : t("Richiesta"), d.id.slice(0, 8).toUpperCase()], [t("Data"), fmtDay(quote ? new Date().toISOString() : d.created_at)], [t("Maker"), d.maker_name], [t("Cliente"), d.customer_name], [t("File"), d.file_name],
+    [t("Materiale"), t(d.material) + (d.color ? " · " + d.color : "")], [t("Quantità"), d.quantity], [t("Consegna"), d.delivery === "shipping" ? t("Spedizione") : t("Ritiro di persona")]];
+  if (quote) { if (d.offer_ready_date) rows.push([t("Pronta entro"), fmtDay(d.offer_ready_date)]); rows.push([t("Valido fino al"), fmtDay(new Date(Date.now() + 14 * 864e5).toISOString())]); }
+  else rows.push([t("Stato"), statusLabel(d.status, d.delivery, d.role === "customer")]);
+  if (pay && +pay.paid > 0) rows.push([t("Pagato con carta su PrintPrompt"), euro(+pay.paid)]);
+  rows.push([t("Totale"), d.offer_price != null ? euro(d.offer_price) : "–"]);
+  const foot = quote ? t("Prezzo proposto dal maker, spedizione compresa se richiesta. Si conferma accettando l'offerta su PrintPrompt.")
+    : pay && +pay.paid > 0 ? t("Pagamento con carta incassato da PrintPrompt per conto del maker. Per la fattura fiscale chiedi al maker i suoi dati.")
+    : t("Il pagamento è stato accordato direttamente tra cliente e maker. Documento senza valore fiscale.");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)} PrintPrompt</title><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px}td{padding:8px 0;border-bottom:1px solid #ddd}td:last-child{text-align:right}table{width:100%;border-collapse:collapse}</style></head>
+    <body><h1>PrintPrompt</h1><h2>${esc(title)}</h2><table>${rows.map(([x, y]) => `<tr><td>${esc(x)}</td><td>${esc(y)}</td></tr>`).join("")}</table>
+    ${quote && d.offer_note ? `<p>${esc(d.offer_note)}</p>` : ""}<p style="color:#666;font-size:13px">${esc(foot)}</p></body></html>`);
   w.document.close();
+  w.focus(); w.print();
 }
 
 // Offerta del maker, con il file dello slicer (102)
@@ -683,6 +727,14 @@ async function offerDialog(ctx) {
     <label for="of-n">${T("Nota per il cliente (facoltativa)")}</label><textarea id="of-n" maxlength="500">${esc(d.offer_note || "")}</textarea>
     <div class="row end"><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-ok>${T("Invia offerta")}</button></div>`);
   dl.querySelector("[data-no]").onclick = () => dl.close();
+  rpcOr("offer_price_hint", { p_request: d.id }, null).then((h) => {
+    if (!h?.price) return;
+    const p = document.createElement("p");
+    p.className = "small";
+    p.innerHTML = `💡 ${T("Prezzo suggerito dalle tue offerte passate: {0} (su {1} lavori)", euro(h.price), h.based_on)} <button class="btn ghost small" type="button">${T("Usa")}</button>`;
+    p.querySelector("button").onclick = () => { dl.querySelector("#of-p").value = num(h.price); };
+    dl.querySelector("#of-p").after(p);
+  });
   dl.querySelector("#of-file").onclick = async () => {
     const f = await pickFile(".gcode,.gco,.bgcode,.3mf");
     if (!f) return;
@@ -784,9 +836,10 @@ async function drawChat(ctx) {
         : `<button class="filelink" data-dl="${esc(x.attachment_path)}" data-name="${esc(x.attachment_name || "file")}">📎 <span translate="no">${esc(x.attachment_name || "file")}</span> <span class="small">${kb(x.attachment_size)}</span></button>`) : "";
       const text = x.attachment_path && /^[📎🎤🖼]/u.test(x.body || "") ? "" : x.body || "";
       const quoted = x.reply_to && msgById[x.reply_to] ? `<div class="quoted" translate="no">${esc(String(msgById[x.reply_to].body || "📎").slice(0, 80))}</div>` : "";
+      const extLink = !mine && /https?:\/\/|www\./i.test(x.body || "") && !/printprompt\.github\.io/i.test(x.body || "");
       const scam = !mine && /\b[A-Z]{2}\d{2}(\s?[A-Z0-9]{4}){3,7}|paypal\.me|western\s*union|postepay|fuori\s+(dall'?\s*)?app|pagami\s+(su|con|tramite)/i.test(x.body || "");
       const rs = reactBy[x.id] || [];
-      return `<div class="bubble ${mine ? "me" : "other"}" data-mid="${esc(x.id)}">${quoted}${file}<span translate="no">${esc(text)}</span>${scam ? `<div class="small" style="color:#d32f2f;margin-top:4px">${T("⚠️ Non mandare soldi con bonifici, ricariche o link esterni.")}</div>` : ""}
+      return `<div class="bubble ${mine ? "me" : "other"}" data-mid="${esc(x.id)}">${quoted}${file}<span translate="no">${esc(text)}</span>${extLink ? `<div class="small muted" style="margin-top:4px">${T("🔗 Link esterno: stai per lasciare PrintPrompt. Aprilo solo se ti fidi e non inserire mai password o dati della carta.")}</div>` : ""}${scam ? `<div class="small" style="color:#d32f2f;margin-top:4px">${T("⚠️ Non mandare soldi con bonifici, ricariche o link esterni.")}</div>` : ""}${bubbleExtras(x, mine)}
         <span class="time">${fmtTime(x.created_at)}${rs.length ? " · " + rs.map((r) => r.emoji).join("") : ""}</span>
         <span class="bact"><button data-react="${esc(x.id)}" aria-label="👍">👍</button><button data-react2="${esc(x.id)}" aria-label="❤">❤</button><button data-rep="${esc(x.id)}" aria-label="${T("Rispondi")}">↩</button></span></div>`;
     }).join("") || `<p class="center muted small">${T("Scrivi qui per accordarvi su dettagli, colori, ritiro e pagamento. Puoi mandare anche foto e file.")}</p>`;
@@ -796,9 +849,9 @@ async function drawChat(ctx) {
     box.querySelectorAll("[data-wd]").forEach((b) => (b.onclick = async () => { try { await rpc("chat_offer_withdraw", { p_offer: b.dataset.wd }); toast(t("Offerta ritirata")); load(true); } catch (e) { toast(errText(e)); } }));
     box.querySelectorAll("[data-react],[data-react2]").forEach((b) => (b.onclick = async () => { try { await rpc("message_react", { p_message: b.dataset.react || b.dataset.react2, p_emoji: b.dataset.react ? "👍" : "❤️" }); load(true); } catch (e) { toast(errText(e)); } }));
     box.querySelectorAll("[data-rep]").forEach((b) => (b.onclick = () => { replyTo = b.dataset.rep; const m2 = msgById[replyTo]; $("replying").hidden = false; $("replying").innerHTML = `↩ <span translate="no">${esc(String(m2?.body || "").slice(0, 60))}</span> <button class="btn ghost small" id="norep">✕</button>`; $("norep").onclick = () => { replyTo = null; $("replying").hidden = true; }; $("t").focus(); }));
-    box.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { try { const { data, error } = await sb.storage.from("request-files").download(b.dataset.dl); if (error) throw error; saveBlob(data, b.dataset.name); } catch (e) { toast(errText(e)); } }));
+    box.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { try { const { data, error } = await sb.storage.from("request-files").download(b.dataset.dl); if (error) throw error; saveBlob(data, b.dataset.name); rpc("file_opened", { p_path: b.dataset.dl }).catch(() => {}); } catch (e) { toast(errText(e)); } }));
     loadPrivatePhotos(box);
-    for (const a of box.querySelectorAll("audio.private-audio[data-path]")) { const { data } = await sb.storage.from("request-files").createSignedUrl(a.dataset.path, 3600).catch(() => ({})); if (data?.signedUrl) a.src = data.signedUrl; }
+    for (const a of box.querySelectorAll("audio.private-audio[data-path]")) { const { data } = await sb.storage.from("request-files").createSignedUrl(a.dataset.path, 900).catch(() => ({})); if (data?.signedUrl) a.src = data.signedUrl; }
     if (atBottom || force) box.scrollTop = box.scrollHeight;
     rpc("request_seen", { p_id: id }).catch(() => {});
   }
@@ -845,4 +898,36 @@ async function drawChat(ctx) {
     .subscribe();
   onLeave(() => sb.removeChannel(channel));
   every(15000, () => load(false).catch(() => {}));
+}
+
+
+// ================================================================ 31 · Punti di ritiro partner e locker
+async function pickupPointCard(id, isCustomer, d, s, tries = 0) {
+  const el = document.getElementById("ppoint");
+  if (!el || el.dataset.req !== id) { if (tries < 20) setTimeout(() => pickupPointCard(id, isCustomer, d, s, tries + 1), 100); return; }
+  const cur = await rpcOr("request_pickup_point", { p_id: id }, null);
+  const canEdit = isCustomer && ["sent", "offered", "accepted", "printing"].includes(s);
+  if (d.delivery === "shipping") {
+    const code = cur?.locker_code || "";
+    if (!code && !canEdit) { el.remove(); return; }
+    el.innerHTML = `<h3>📦 ${T("Locker")}</h3>${code ? `<p>${T("Spedizione al locker {0}", "")}<strong translate="no">${esc(code)}</strong></p>` : `<p class="small muted">${T("Non sei a casa? Fatti spedire in un locker (InPost o simili): scrivi il codice del locker.")}</p>`}
+      ${canEdit ? `<div class="row"><input id="lk" maxlength="20" placeholder="${T("Es. MIL123M")}" value="${esc(code)}" style="text-transform:uppercase"><button class="btn small" id="lkSave">${T("Salva")}</button></div>` : ""}`;
+    $("lkSave")?.addEventListener("click", async (e) => { if ((await act(e.currentTarget, () => rpc("request_set_locker", { p_id: id, p_code: $("lk").value }), t("Salvato"))) !== undefined) pickupPointCard(id, isCustomer, d, s); });
+    return;
+  }
+  const chosen = cur?.id ? cur : null;
+  if (!chosen && !canEdit) { el.remove(); return; }
+  const list = canEdit ? await rpcOr("pickup_points_for_request", { p_id: id }, []) : [];
+  if (!chosen && !list.length) { el.remove(); return; }
+  const icon = (k) => ({ locker: "🔐", fablab: "🛠", shop: "🏪" }[k] || "📍");
+  el.innerHTML = `<h3>📍 ${T("Punto di ritiro")}</h3>
+    ${chosen ? `<p><strong translate="no">${icon(chosen.kind)} ${esc(chosen.name)}</strong><br><span class="small" translate="no">${esc(chosen.address)}${chosen.hours ? " · " + esc(chosen.hours) : ""}</span></p>
+      <p class="small muted">${isCustomer ? T("Il maker lascia qui il pezzo: lo ritiri con il codice di ritiro.") : T("Lascia qui il pezzo per il cliente, poi segna la richiesta come pronta.")}</p>`
+      : `<p class="small muted">${T("Non riesci a passare dal maker? Scegli un negozio o un locker partner vicino a lui.")}</p>`}
+    ${canEdit ? `<div class="list">${list.map((x) => `<button class="mrow" data-pp="${esc(x.id)}"><span class="mrow-ico">${icon(x.kind)}</span><span class="grow"><strong translate="no">${esc(x.name)}</strong><br>
+      <span class="small muted" translate="no">${esc(x.address)}${x.hours ? " · " + esc(x.hours) : ""} · ${esc(km(x.distance_km))}</span></span>${x.chosen ? chip(T("Scelto"), "dark") : ""}</button>`).join("")}</div>
+      ${chosen ? `<button class="btn ghost small" data-pp="">${T("Ritiro dal maker")}</button>` : ""}` : ""}`;
+  el.querySelectorAll("[data-pp]").forEach((b) => (b.onclick = async () => {
+    if ((await act(b, () => rpc("request_set_pickup_point", { p_id: id, p_point: b.dataset.pp || null }), t("Salvato"))) !== undefined) { notify(id); pickupPointCard(id, isCustomer, d, s); }
+  }));
 }
