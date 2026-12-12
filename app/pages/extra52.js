@@ -5,7 +5,7 @@ import {
   setTitle, requireAccount, fmtWhen, fmtDay, euro, chip,
 } from "../core.js";
 
-const SITE = "https://printprompt.github.io";
+const SITE = "https://printpromptapp.com";
 
 // ---------------------------------------------------------------- 10 + 11 · chi apre i file
 /** Da chiamare dopo ogni download di un file di una richiesta o di un allegato della chat. */

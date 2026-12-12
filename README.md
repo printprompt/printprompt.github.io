@@ -1,14 +1,14 @@
 # Sito di PrintPrompt
 
-Pubblicato su GitHub Pages: https://printprompt.github.io
+Pubblicato su GitHub Pages: https://printpromptapp.com
 
 ## Indirizzi
 
 | Cosa | Indirizzo |
 |---|---|
-| Sito pubblico (presentazione e pagine delle città) | https://printprompt.github.io/ |
-| App web: tutto quello che fa l'app (accesso, richieste, chat, community, slicer…) | https://printprompt.github.io/app/ |
-| Pannello admin (solo con un account admin; porta dentro l'app web) | https://printprompt.github.io/admin/ |
+| Sito pubblico (presentazione e pagine delle città) | https://printpromptapp.com/ |
+| App web: tutto quello che fa l'app (accesso, richieste, chat, community, slicer…) | https://printpromptapp.com/app/ |
+| Pannello admin (solo con un account admin; porta dentro l'app web) | https://printpromptapp.com/admin/ |
 
 ## Cartelle
 

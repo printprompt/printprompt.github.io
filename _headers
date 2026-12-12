@@ -1,5 +1,5 @@
 # Intestazioni di sicurezza (59). GitHub Pages le ignora: valgono solo se il sito passa su
-# Cloudflare Pages o Netlify (guida in GUIDA_SICUREZZA.md, sezione 14).
+# Cloudflare Pages o Netlify (guida in docs/GUIDA_SICUREZZA.md, sezione 14).
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff

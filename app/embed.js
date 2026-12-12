@@ -1,7 +1,7 @@
 // 120 · Pulsante "Richiedi una stampa" da mettere sul sito del maker (uguale all'app: EmbedUi.kt).
 import { t, T, esc, dialog, toast } from "./core.js";
 
-const BASE = "https://printprompt.github.io";
+const BASE = "https://printpromptapp.com";
 const LABEL = {
   it: "Richiedi una stampa 3D su PrintPrompt",
   en: "Order a 3D print on PrintPrompt",

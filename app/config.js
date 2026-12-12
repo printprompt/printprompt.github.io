@@ -21,7 +21,7 @@ export const FIREBASE_WEB = {
   vapidKey: "BIjmWaApETWWd-1JoyuHPQMYmeubakZjjfn_n9uGJpd0rR8Zs1hmCy6KECmhU1tVJe1-2bZpJymRpLcfLVPqgbY",
 };
 
-// CAPTCHA contro i bot (Cloudflare Turnstile). Vuota = spento. Vedi GUIDA_SICUREZZA.md.
+// CAPTCHA contro i bot (Cloudflare Turnstile). Vuota = spento. Vedi docs/GUIDA_SICUREZZA.md.
 // È la chiave PUBBLICA ("Site Key"): la chiave segreta va solo nelle impostazioni di Supabase.
 export const TURNSTILE_SITEKEY = "";
 

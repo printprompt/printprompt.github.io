@@ -836,7 +836,7 @@ async function drawChat(ctx) {
         : `<button class="filelink" data-dl="${esc(x.attachment_path)}" data-name="${esc(x.attachment_name || "file")}">📎 <span translate="no">${esc(x.attachment_name || "file")}</span> <span class="small">${kb(x.attachment_size)}</span></button>`) : "";
       const text = x.attachment_path && /^[📎🎤🖼]/u.test(x.body || "") ? "" : x.body || "";
       const quoted = x.reply_to && msgById[x.reply_to] ? `<div class="quoted" translate="no">${esc(String(msgById[x.reply_to].body || "📎").slice(0, 80))}</div>` : "";
-      const extLink = !mine && /https?:\/\/|www\./i.test(x.body || "") && !/printprompt\.github\.io/i.test(x.body || "");
+      const extLink = !mine && /https?:\/\/|www\./i.test(x.body || "") && !/printpromptapp\.com|printprompt\.github\.io/i.test(x.body || "");
       const scam = !mine && /\b[A-Z]{2}\d{2}(\s?[A-Z0-9]{4}){3,7}|paypal\.me|western\s*union|postepay|fuori\s+(dall'?\s*)?app|pagami\s+(su|con|tramite)/i.test(x.body || "");
       const rs = reactBy[x.id] || [];
       return `<div class="bubble ${mine ? "me" : "other"}" data-mid="${esc(x.id)}">${quoted}${file}<span translate="no">${esc(text)}</span>${extLink ? `<div class="small muted" style="margin-top:4px">${T("🔗 Link esterno: stai per lasciare PrintPrompt. Aprilo solo se ti fidi e non inserire mai password o dati della carta.")}</div>` : ""}${scam ? `<div class="small" style="color:#d32f2f;margin-top:4px">${T("⚠️ Non mandare soldi con bonifici, ricariche o link esterni.")}</div>` : ""}${bubbleExtras(x, mine)}

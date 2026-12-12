@@ -574,7 +574,7 @@ export async function settings() {
     <button class="btn small" data-act="business">${T("Salva")}</button></div>
   <div class="card"><h2>${T("Link personale, servizi extra, offerte, fedeltà e regalo")}</h2>
     <h3>${T("Il tuo link personale")}</h3><p class="small muted">${T("Una pagina tutta tua sul sito, da mettere su Instagram, biglietti da visita e volantini.")}</p>
-    <div class="row"><span class="muted">printprompt.github.io/</span><input id="handle" class="grow" maxlength="30" placeholder="${T("es. stampe-di-marco")}" value="${esc(m.handle || "")}"><button class="btn small" data-act="handle">${T("Salva link")}</button></div>
+    <div class="row"><span class="muted">printpromptapp.com/</span><input id="handle" class="grow" maxlength="30" placeholder="${T("es. stampe-di-marco")}" value="${esc(m.handle || "")}"><button class="btn small" data-act="handle">${T("Salva link")}</button></div>
     <h3>${T("Servizi extra a listino")}</h3>${services.map((x) => `<div class="row"><span class="grow">${u(x.name)} · ${euro(x.price)} ${x.per_piece ? T("al pezzo") : T("a ordine")}</span><button class="btn ghost small" data-act="delService" data-id="${esc(x.id)}">${T("Togli")}</button></div>`).join("")}
     <div class="row"><input id="sn" class="grow" maxlength="60" placeholder="${T("Es. Verniciatura")}"><input id="sp" inputmode="decimal" style="width:90px" placeholder="€">
       <label class="chip"><input type="checkbox" id="spp"> ${T("al pezzo")}</label><button class="btn small" data-act="addService">${T("Aggiungi")}</button></div>

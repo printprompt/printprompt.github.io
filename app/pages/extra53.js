@@ -7,7 +7,7 @@ import {
   share, item, lang, UUID, img,
 } from "../core.js";
 
-const SITE = "https://printprompt.github.io";
+const SITE = "https://printpromptapp.com";
 const APP = SITE + "/app/";
 const pay = (body) => import("./order.js").then((x) => x.payCall(body));
 const qr = (text, size = 600) => `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=10&data=${encodeURIComponent(text)}`;
@@ -487,7 +487,7 @@ export async function voucherPage(code) {
       <p>${T("Da usare per farti stampare in 3D quello che vuoi da un maker vicino a te.")}</p>
       <img src="${esc(qr(url, 300))}" alt="" width="180" height="180">
       <p style="font-family:monospace;font-size:1.6rem;letter-spacing:.15em">${esc(c.code)}</p>
-      <p class="small">${T("Apri printprompt.github.io/app → Pagamenti → Buoni e scrivi il codice.")}</p></div>`;
+      <p class="small">${T("Apri printpromptapp.com/app → Pagamenti → Buoni e scrivi il codice.")}</p></div>`;
   $("pr").onclick = () => window.print();
 }
 
@@ -566,7 +566,7 @@ export async function yearRecap() {
   const wrap = (text, y) => { const words = text.split(" "); let line = "", yy = y; for (const w of words) { if (c.measureText(line + w).width > 920) { c.fillText(line, 80, yy); line = ""; yy += 58; } line += w + " "; } c.fillText(line, 80, yy); return yy + 90; };
   let y = 420;
   for (const l of lines.length ? lines : [t("Quest'anno è appena iniziato: la prima stampa è dietro l'angolo!")]) y = wrap(l, y);
-  c.font = "34px sans-serif"; c.fillText("printprompt.github.io", 80, 1280);
+  c.font = "34px sans-serif"; c.fillText("printpromptapp.com", 80, 1280);
   const blob = () => new Promise((res) => $("cv").toBlob(res, "image/png"));
   $("dl").onclick = async () => saveBlob(await blob(), `printprompt-${r.year}.png`);
   $("sh").onclick = async () => {
