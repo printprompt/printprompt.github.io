@@ -208,5 +208,14 @@
  "Una quota è in pagamento proprio ora: riprova tra qualche minuto.",
  "Voto da 1 a 5.",
  "È il tuo laboratorio.",
- "È lo stesso account."
+ "È lo stesso account.",
+ "Il codice fiscale non sembra giusto: controlla le lettere e le cifre.",
+ "L'IBAN non sembra giusto: controlla le cifre.",
+ "Paese non valido.",
+ "Questo buono è scaduto.",
+ "Scrivi l'indirizzo completo di residenza o della sede.",
+ "Scrivi la data di nascita.",
+ "Scrivi nome e cognome (o il nome dell'attività).",
+ "Solo i maker professionisti.",
+ "Hai spento l'AI in Impostazioni: riaccendila per usare questa funzione."
 ]

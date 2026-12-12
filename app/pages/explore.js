@@ -550,7 +550,7 @@ export async function itemPage(id) {
       <button class="btn ghost" id="save">${saved ? "♥" : "♡"} ${T("Salva")}</button><button class="btn ghost" id="col">📁 ${T("Collezione")}</button>
       <button class="btn ghost" id="share">${T("Condividi")}</button></div>`;
   $("buy").onclick = () => orderDialog(it);
-  import("./extra53.js").then((x) => x.itemExtras53(view(), it)).catch(() => {});
+  import("./extra53.js").then((x) => x.itemExtras53(view(), it)).then(() => import("./extra54.js")).then((x) => x.itemExtras54(view(), it)).catch(() => {});
   $("share").onclick = () => share(it.title, location.href);
   $("col").onclick = async () => (await import("./lists.js")).addToCollection("item", it.id);
   $("save").onclick = async () => {
