@@ -134,6 +134,27 @@ export const ROUTES = [
   [/^\/recesso$/, "extra54", "withdrawalPage"],
   [/^\/accessibilita$/, "extra54", "accessibilityPage"],
   [/^\/admin\/legge$/, "extra54", "adminLaw"],
+  // Migliorie per clienti e maker (SQL 55)
+  [/^\/altro$/, "extra55", "hub55"],
+  [/^\/email-ordini$/, "extra55", "prefsPage"],
+  [/^\/plus$/, "extra55", "plusPage"],
+  [/^\/promemoria$/, "extra55", "remindersPage"],
+  [/^\/riparo$/, "extra55", "repairPage"],
+  [/^\/quanto-grande$/, "extra55", "sizePage"],
+  [/^\/pagamenti-30$/, "extra55", "net30Page"],
+  [/^\/paga\/([0-9a-f]{20,40})$/, "extra55", "payPublic"],
+  [/^\/maker\/link-pagamento$/, "extra55", "payLinksPage"],
+  [/^\/maker\/prelievi$/, "extra55", "payoutsPage"],
+  [/^\/maker\/spese$/, "extra55", "expensesPage"],
+  [/^\/maker\/opzioni55$/, "extra55", "makerOptions55"],
+  [/^\/maker\/listini$/, "extra55", "priceListsPage"],
+  [/^\/maker\/oss$/, "extra55", "ossPage"],
+  [/^\/chiosco$/, "extra55", "kioskPage"],
+  [/^\/notte$/, "extra55", "nightPage"],
+  [/^\/mercatino$/, "extra55", "usedPage"],
+  [/^\/acquisti-gruppo$/, "extra55", "groupBuysPage"],
+  [/^\/admin\/aziende$/, "extra55", "adminNet30"],
+  [/^\/condividi$/, "extra55", "sharePage55"],
   [/^\/strumenti$/, "tools53", "toolsHub"],
   [/^\/strumenti\/sezione$/, "tools53", "sectionTool"],
   [/^\/strumenti\/controlli$/, "tools53", "checksTool"],
@@ -156,7 +177,7 @@ export const TABS = [
 const tabOf = (path) => path === "/chat" ? "chat"
   : /^\/(richieste|chat|nuova|aperte|pagament|cliente|carrello|quota|file-digitali|modellazione|noleggi)/.test(path) ? "requests"
   : /^\/(crea|modelli|libreria)/.test(path) ? "explore"
-  : /^\/(profilo|accedi|password|impostazioni|sicurezza|ambasciatori|staff|preferiti|bloccati|invita|desideri|collezioni|ricerche|mie-stampe|oggetti-salvati|aiuto|ricambi|profili-slicer|info|materiali|tutorial|calcola|cambia-password|maker\/|maker-plus|novita|strumenti|casa|anno|beta|unisci-account|buono|qr-vetrina|community|seguiti|settimana|forum|eventi|gruppi|classifica|sfide|u\/)/.test(path) ? "profile"
+  : /^\/(profilo|accedi|password|impostazioni|sicurezza|ambasciatori|staff|preferiti|bloccati|invita|desideri|collezioni|ricerche|mie-stampe|oggetti-salvati|aiuto|ricambi|profili-slicer|info|materiali|tutorial|calcola|cambia-password|maker\/|maker-plus|novita|strumenti|altro|email-ordini|plus|promemoria|riparo|quanto-grande|pagamenti-30|chiosco|notte|mercatino|acquisti-gruppo|casa|anno|beta|unisci-account|buono|qr-vetrina|community|seguiti|settimana|forum|eventi|gruppi|classifica|sfide|u\/)/.test(path) ? "profile"
   : /^\/admin/.test(path) ? "admin"
   : "explore";
 

@@ -1,7 +1,7 @@
 // PrintPrompt web: rende il sito installabile e lo apre anche con rete debole.
 // Le pagine del sito si prendono prima dalla rete (sempre aggiornate) e, se manca, dalla copia salvata.
 // I dati (Supabase) e le mappe non vengono mai salvati qui.
-const CACHE = "printprompt-web-v38";
+const CACHE = "printprompt-web-v39";
 const ENGINE = "printprompt-openscad-2025.01";   // il motore 3D resta anche quando il sito si aggiorna
 const SHELL = ["./", "./index.html", "./boot.js", "./vendor/supabase.js", "./vendor/firebase.js", "./vendor/maplibre-gl.js", "./vendor/maplibre-gl.css", "./app.css", "./app.js", "./icons.js", "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "./core.js", "./push.js", "./crash.js", "./estimate.js", "./guides.json", "./pages/explore.js", "./pages/requests.js", "./pages/order.js", "./pages/create.js", "./pages/maker.js", "./pages/community.js", "./pages/maker2.js", "./ai.js", "./scad.js", "./scad-worker.js", "./stl.js", "./stlcheck.js", "./mp4clean.js", "./native.js", "./formats.js", "./live.js", "./embed.js", "./idee.js", "./aiphoto.js", "./slicing.js", "./layers.js", "./slice-worker.js", "./sliceui.js", "./occt-worker.js", "./pages/account.js", "./pages/lists.js", "./config.js", "./i18n.js", "./slicer.js", "./i18n/en.json", "./i18n/es.json", "./i18n/server.json", "../icon.svg"];
 
@@ -9,11 +9,26 @@ self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ENGINE && k !== "printprompt-prefs").map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ENGINE && k !== "printprompt-prefs" && k !== "printprompt-share").map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
+  // Migliorie 55 (40): "Condividi → PrintPrompt" dal telefono (Web Share Target). Il file resta qui finché la pagina lo prende.
+  if (e.request.method === "POST" && url.origin === location.origin && url.pathname.endsWith("/share-target")) {
+    e.respondWith((async () => {
+      const form = await e.request.formData().catch(() => null);
+      const f = form?.get("file");
+      const q = new URLSearchParams();
+      for (const k of ["title", "text", "url"]) if (form?.get(k)) q.set(k, String(form.get(k)).slice(0, 500));
+      if (f && typeof f !== "string" && f.size <= 50 * 1048576) {
+        const c = await caches.open("printprompt-share");
+        await c.put("shared-file", new Response(f, { headers: { "Content-Type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name || "modello.stl") } }));
+      }
+      return Response.redirect("./#/condividi" + (q.toString() ? "?" + q : ""), 303);
+    })());
+    return;
+  }
   if (e.request.method !== "GET" || url.origin !== location.origin) return;   // solo i file del sito
   // il motore 3D (11 MB) non cambia: si scarica una volta e poi si prende dalla copia salvata
   if (url.pathname.includes("/openscad/") || url.pathname.includes("/occt/")) {

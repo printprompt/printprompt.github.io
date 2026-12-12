@@ -287,6 +287,7 @@ export async function searchObjects() {
     } catch (e) { res.innerHTML = `<p>${esc(errText(e))}</p>`; }
   };
   $("f").onsubmit = (ev) => { ev.preventDefault(); run(); };
+  import("./extra55.js").then((x) => x.searchSuggest55($("q"))).catch(() => {});   // 41
   import("../aiphoto.js").then((a) => a.photoSearchButton($("ps-box"), (w) => { $("q").value = w; run(); })).catch(() => {});   // 127 · 40
   if (qs) run();
 }
@@ -450,7 +451,7 @@ export async function makerPage(id) {
   };
   import("./extra51.js").then((x) => x.markVerified(v, id)).catch(() => {});
   import("./extra52.js").then((x) => x.makerTrust52(v, id)).catch(() => {});
-  import("./extra53.js").then((x) => x.makerExtras53(v, id)).catch(() => {});
+  import("./extra53.js").then((x) => x.makerExtras53(v, id)).then(() => import("./extra55.js")).then((x) => x.makerExtras55(v, id)).catch(() => {});
   wire(v, {
     reply: async (rid) => {
       const r = await formBox({ title: t("Rispondi alla recensione"), text: t("La risposta è pubblica e compare sotto la recensione nel tuo profilo."), fields: [{ id: "x", label: t("La tua risposta"), type: "textarea", max: 600, required: true }], ok: t("Pubblica") });

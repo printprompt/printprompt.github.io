@@ -294,6 +294,7 @@ export async function newRequest(makerId) {
   const today = new Date().toISOString().slice(0, 10);
   const away = m.away_to && m.away_to >= today ? (m.away_from && m.away_from > today ? t("In ferie dal {0} al {1}: se ti serve prima, scrivigli ora.", fmtDay(m.away_from), fmtDay(m.away_to)) : t("In ferie: rientra il {0}. Puoi scrivergli: le richieste partono al rientro.", fmtDay(m.away_to))) : "";
   const DKEY = "pp_draft_" + makerId;
+  await import("./extra55.js").then((x) => x.draftPull55(DKEY, makerId)).catch(() => {});   // 46: bozza iniziata su un altro dispositivo
   const draft = (() => { try { return JSON.parse(localStorage.getItem(DKEY) || "null"); } catch (_) { return null; } })();
   const f = { printer: null, material: "", qty: 1, delivery: m.offers_pickup ? "pickup" : "shipping", urgent: false, date: "", layer: 0.2, infill: 15, walls: 2, promo: null, gift: false, services: new Set(), also: new Set(), extra: [] };
 
@@ -435,7 +436,9 @@ export async function newRequest(makerId) {
       if (!$("col")) return;   // pagina già chiusa
       const d = { material: f.material, color: $("col").value, quantity: f.qty, delivery: f.delivery, notes: $("nt").value, ...readAddress("a"), fileName: state.stl?.name || "" };
       const empty = !d.color && !d.notes && !d.full_name && !d.street && d.quantity === 1 && !d.fileName;
+      d._at = Date.now();
       try { empty ? localStorage.removeItem(DKEY) : localStorage.setItem(DKEY, JSON.stringify(d)); } catch (_) {}
+      import("./extra55.js").then((x) => x.draftPush55(makerId, empty ? null : d)).catch(() => {});
     }, 600);
   }
   // collegamenti
@@ -573,6 +576,7 @@ export async function newRequest(makerId) {
       }
       clearTimeout(dt);
       try { localStorage.removeItem(DKEY); } catch (_) {}
+      import("./extra55.js").then((x) => x.draftPush55(makerId, null)).catch(() => {});
       state.stl = null;
       toast(copies ? t("Richiesta inviata a {0} e ad altri {1} maker", m.display_name, copies) : t("Richiesta inviata a {0}", m.display_name));
       location.hash = "#/chat/" + id;

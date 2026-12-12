@@ -139,6 +139,7 @@ function settingsLinks(account) {
   return `<div class="list menu">
     ${item("#/novita", "✨", t("Novità: carrello, strumenti 3D, regali e altro"))}
     ${item("#/legale", "⚖️", t("Legge e trasparenza: dati fiscali, commissioni, senza AI, recesso"))}
+    ${item("#/altro", "🧰", t("Altre funzioni: email sugli ordini, Plus, promemoria, prelievi, spese, chiosco"))}
     ${account ? item("#/impostazioni", "⚙️", t("Impostazioni: non disturbare, sconti, offerte automatiche")) : ""}
     ${item("#/aiuto", "💡", t("Guida rapida: come funziona"))}
     ${item("#/materiali", "🧪", t("Guida ai materiali"))}

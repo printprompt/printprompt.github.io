@@ -274,6 +274,8 @@ export async function uploadPhoto(file, folder = "", { bucket = PHOTO_BUCKET, ma
   return path;
 }
 export function pickFile(accept) {
+  // Migliorie 55 (40): un file arrivato con "Condividi → PrintPrompt" si usa alla prima scelta del file
+  if (state.sharedFile) { const f = state.sharedFile; state.sharedFile = null; return Promise.resolve(f); }
   return new Promise((resolve) => {
     const i = document.createElement("input");
     i.type = "file"; i.accept = accept || "";

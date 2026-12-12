@@ -106,7 +106,7 @@ export async function requestPage(id) {
   $("menu").onclick = () => menu(ctx);
   await Promise.all([drawCards(ctx), drawChat(ctx)]);
   rpc("request_seen", { p_id: id }).catch(() => {});
-  import("./extra53.js").then((x) => x.requestExtras53(ctx)).catch(() => {});
+  import("./extra53.js").then((x) => x.requestExtras53(ctx)).then(() => import("./extra55.js")).then((x) => x.requestExtras55(ctx)).catch(() => {});
 }
 
 async function menu(ctx) {
@@ -809,7 +809,7 @@ async function drawChat(ctx) {
     ]);
     msgs = m || [];
     ctx.msgs = msgs;
-    const key = msgs.length + "|" + offers.map((o) => o.status).join() + "|" + reacts.length;
+    const key = msgs.length + "|" + offers.map((o) => o.status).join() + "|" + reacts.length + "|" + msgs.map((x) => x.edited_at || "").join("");
     if (!force && key === lastKey) return;
     lastKey = key;
     const byId = Object.fromEntries(offers.map((o) => [o.id, o]));
@@ -840,12 +840,15 @@ async function drawChat(ctx) {
       const scam = !mine && /\b[A-Z]{2}\d{2}(\s?[A-Z0-9]{4}){3,7}|paypal\.me|western\s*union|postepay|fuori\s+(dall'?\s*)?app|pagami\s+(su|con|tramite)/i.test(x.body || "");
       const rs = reactBy[x.id] || [];
       return `<div class="bubble ${mine ? "me" : "other"}" data-mid="${esc(x.id)}">${quoted}${file}<span translate="no">${esc(text)}</span>${extLink ? `<div class="small muted" style="margin-top:4px">${T("🔗 Link esterno: stai per lasciare PrintPrompt. Aprilo solo se ti fidi e non inserire mai password o dati della carta.")}</div>` : ""}${scam ? `<div class="small" style="color:#d32f2f;margin-top:4px">${T("⚠️ Non mandare soldi con bonifici, ricariche o link esterni.")}</div>` : ""}${bubbleExtras(x, mine)}
-        <span class="time">${fmtTime(x.created_at)}${rs.length ? " · " + rs.map((r) => r.emoji).join("") : ""}</span>
+        <span class="time">${fmtTime(x.created_at)}${x.edited_at && !x.unsent ? " · " + T("modificato") : ""}${rs.length ? " · " + rs.map((r) => r.emoji).join("") : ""}</span>
+        ${mine && x.kind === "text" && !x.unsent && Date.now() - Date.parse(x.created_at) < 15 * 60000 ? `<span class="bact"><button data-edit="${esc(x.id)}" aria-label="${T("Modifica")}">✎</button><button data-unsend="${esc(x.id)}" aria-label="${T("Ritira")}">🗑</button></span>` : ""}
         <span class="bact"><button data-react="${esc(x.id)}" aria-label="👍">👍</button><button data-react2="${esc(x.id)}" aria-label="❤">❤</button><button data-rep="${esc(x.id)}" aria-label="${T("Rispondi")}">↩</button></span></div>`;
     }).join("") || `<p class="center muted small">${T("Scrivi qui per accordarvi su dettagli, colori, ritiro e pagamento. Puoi mandare anche foto e file.")}</p>`;
     box.querySelectorAll("[data-acc],[data-dec]").forEach((b) => (b.onclick = async () => {
       try { await rpc("chat_offer_answer", { p_offer: b.dataset.acc || b.dataset.dec, p_accept: !!b.dataset.acc }); toast(b.dataset.acc ? t("Offerta accettata") : t("Offerta rifiutata")); notify(id); ctx.reload(); } catch (e) { toast(errText(e)); }
     }));
+    box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = async () => { const m2 = msgById[b.dataset.edit]; const r = await formBox({ title: t("Modifica il messaggio"), fields: [{ id: "b", type: "textarea", value: m2?.body || "", max: 1000, required: true }] }); if (r) rpc("message_edit55", { p_id: b.dataset.edit, p_body: r.b }).then(() => load(true)).catch((e) => toast(errText(e))); }));
+    box.querySelectorAll("[data-unsend]").forEach((b) => (b.onclick = async () => { if (await confirmBox({ title: t("Ritirare il messaggio?"), text: t("Al suo posto resta la scritta \"Messaggio ritirato\"."), danger: true })) rpc("message_unsend55", { p_id: b.dataset.unsend }).then(() => load(true)).catch((e) => toast(errText(e))); }));
     box.querySelectorAll("[data-wd]").forEach((b) => (b.onclick = async () => { try { await rpc("chat_offer_withdraw", { p_offer: b.dataset.wd }); toast(t("Offerta ritirata")); load(true); } catch (e) { toast(errText(e)); } }));
     box.querySelectorAll("[data-react],[data-react2]").forEach((b) => (b.onclick = async () => { try { await rpc("message_react", { p_message: b.dataset.react || b.dataset.react2, p_emoji: b.dataset.react ? "👍" : "❤️" }); load(true); } catch (e) { toast(errText(e)); } }));
     box.querySelectorAll("[data-rep]").forEach((b) => (b.onclick = () => { replyTo = b.dataset.rep; const m2 = msgById[replyTo]; $("replying").hidden = false; $("replying").innerHTML = `↩ <span translate="no">${esc(String(m2?.body || "").slice(0, 60))}</span> <button class="btn ghost small" id="norep">✕</button>`; $("norep").onclick = () => { replyTo = null; $("replying").hidden = true; }; $("t").focus(); }));
@@ -894,7 +897,7 @@ async function drawChat(ctx) {
   });
   await load(true);
   const channel = sb.channel("web-chat-" + id)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "request_messages", filter: `request_id=eq.${id}` }, () => load(true).catch(() => {}))
+    .on("postgres_changes", { event: "*", schema: "public", table: "request_messages", filter: `request_id=eq.${id}` }, () => load(true).catch(() => {}))
     .subscribe();
   onLeave(() => sb.removeChannel(channel));
   every(15000, () => load(false).catch(() => {}));
