@@ -1,12 +1,1 @@
-// PrintPrompt web — 103 · Lo slicing gira qui, fuori dalla pagina: lo schermo resta libero.
-import { slice } from "./slicing.js";
-onmessage = (e) => {
-  try {
-    const r = slice(new Float32Array(e.data.pos), e.data.opts, (p) => postMessage({ progress: p }));
-    const transfer = [];
-    for (const L of r.layers) { transfer.push(L.segs.buffer); if (L.sup) transfer.push(L.sup.buffer); }
-    postMessage({ ok: true, stats: r.stats, grid: r.grid, layers: r.layers }, transfer);
-  } catch (err) {
-    postMessage({ ok: false, error: String((err && err.message) || err) });
-  }
-};
+import{slice as a}from"./slicing.js";onmessage=t=>{try{const s=a(new Float32Array(t.data.pos),t.data.opts,r=>postMessage({progress:r})),e=[];for(const r of s.layers)e.push(r.segs.buffer),r.sup&&e.push(r.sup.buffer);postMessage({ok:!0,stats:s.stats,grid:s.grid,layers:s.layers},e)}catch(s){postMessage({ok:!1,error:String(s&&s.message||s)})}};

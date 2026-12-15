@@ -1,314 +1,77 @@
-// PrintPrompt web — 112 · Le liste e le guide del Profilo: preferiti, bloccati, invita amici, desideri,
-// collezioni, ricerche salvate, le mie stampe, oggetti salvati, guida, info, materiali, tutorial, calcola prezzo.
-import {
-  sb, state, t, T, esc, u, view, $, rpc, rpcOr, q, toast, errText, isGuest, myId, setTitle, backBar, empty, loading,
-  confirmBox, formBox, wire, act, avatar, photo, fmtDay, euro, num, requireAccount, share, fmtMinutes, parseDecimal, chip, PLAY_URL, hasRoute,
-  edge,
-} from "../core.js";
-import { lang } from "../i18n.js";
-import { quote, MATERIALS, PRICING } from "../estimate.js";
-
-// ---------------------------------------------------------------- Maker preferiti
-export async function favorites() {
-  if (requireAccount(t("Accedi per salvare i maker preferiti."))) return;
-  setTitle(t("Maker preferiti"));
-  const v = view();
-  v.innerHTML = backBar(t("Maker preferiti")) + loading(t("Carico i preferiti…"));
-  let list;
-  try { list = await rpc("my_favorites"); } catch (e) {
-    v.innerHTML = backBar(t("Maker preferiti")) + empty("⚠️", t("Preferiti non caricati"), errText(e), `<button class="btn" data-reload>${T("Riprova")}</button>`);
-    return;
-  }
-  v.innerHTML = backBar(t("Maker preferiti")) + (list.length ? `<div class="list">${list.map((m) => `
-    <div class="maker"><a class="row grow" href="#/m/${esc(m.id)}">${avatar(m.display_name, m.avatar)}
-      <span class="grow"><strong>${u(m.display_name)}</strong>${m.verified ? " " + chip("✓", "dark") : ""}
-      <br><span class="small muted">${u(m.city || "")} · ${m.rating_count ? `★ ${num(m.rating_avg, 1)} (${m.rating_count})` : T("Nuovo")}${m.available ? "" : " · " + T("In pausa: al momento non accetta richieste")}</span></span></a>
-      <button class="btn ghost small" data-act="share" data-id="${esc(m.id)}" aria-label="${T("Condividi il profilo")}">↗</button>
-      <button class="btn ghost small" data-act="remove" data-id="${esc(m.id)}" aria-label="${T("Togli dai preferiti")}">♥</button></div>`).join("")}</div>`
-    : empty("♡", t("Nessun preferito"), t("Tocca il cuore nella pagina di un maker per ritrovarlo qui, anche quando sei lontano."), `<a class="btn" href="#/">${T("Trova un maker")}</a>`));
-  wire(v, {
-    remove: async (id, b) => { await act(b, () => q(sb.from("favorite_makers").delete().eq("user_id", myId()).eq("maker_id", id)), t("Tolto dai preferiti")); favorites(); },
-    share: (id) => { const m = list.find((x) => x.id === id); share(t("{0} su PrintPrompt", m?.display_name || ""), `${location.origin}/m/?id=${id}`); },
-  });
-}
-
-// ---------------------------------------------------------------- Utenti bloccati
-export async function blocked() {
-  if (requireAccount()) return;
-  setTitle(t("Utenti bloccati"));
-  const v = view();
-  v.innerHTML = backBar(t("Utenti bloccati")) + loading();
-  const list = await rpc("my_blocks").catch((e) => { toast(errText(e)); return []; });
-  v.innerHTML = backBar(t("Utenti bloccati")) + (list.length ? `<div class="list">${list.map((b) => `<div class="maker"><div class="avatar" translate="no">${esc((b.name || "?")[0])}</div>
-    <div class="grow"><strong>${u(b.name || "?")}</strong><br><span class="small muted">${fmtDay(b.created_at)}</span></div>
-    <button class="btn ghost small" data-act="unblock" data-id="${esc(b.user_id)}">${T("Sblocca")}</button></div>`).join("")}</div>`
-    : empty("🚫", t("Nessun utente bloccato"), t("Puoi bloccare qualcuno dal menu ⋮ della chat: non potrete più scrivervi né mandarvi richieste.")));
-  wire(v, { unblock: async (id, b) => { await act(b, () => rpc("unblock_user", { p_user: id }), t("Sbloccato")); blocked(); } });
-}
-
-// ---------------------------------------------------------------- Invita amici
-export async function invite() {
-  if (requireAccount()) return;
-  setTitle(t("Invita amici"));
-  const v = view();
-  v.innerHTML = backBar(t("Invita amici")) + loading();
-  let r;
-  try { r = await rpc("my_referral"); } catch (e) { v.innerHTML = backBar(t("Invita amici")) + empty("⚠️", t("Non riesco a caricare"), errText(e)); return; }
-  const title = await rpcOr("ab_assign", { p_key: "invite_title" }, null);
-  const used = r.invited ?? 0;
-  v.innerHTML = `${backBar(t("Invita amici"))}<div class="card"><h2>${esc(t(title?.value || "Porta un amico su PrintPrompt"))}</h2>
-    <p>${T("Tu e il tuo amico ricevete 5 € di credito quando la sua prima stampa pagata nell'app (almeno 15 €) viene consegnata.")}</p>
-    <p class="small muted">${T("Il tuo codice")}</p><p class="code" translate="no">${esc(r.code || "")}</p>
-    <p class="small">${used === 1 ? T("1 amico l'ha già usato") : T("{0} amici l'hanno già usato", used)}</p>
-    <div class="row"><button class="btn" data-act="share">${T("Condividi")}</button><button class="btn ghost" data-act="copy">${T("Copia")}</button></div></div>
-    <div class="card"><h2>${T("Hai il codice di un amico?")}</h2>
-    ${r.used_code ? `<p>${T("Hai già usato un codice invito. Grazie!")}</p>` : `<div class="row"><input id="rc" class="grow" maxlength="6" placeholder="${T("Codice di 6 caratteri")}" style="text-transform:uppercase"><button class="btn" data-act="redeem">${T("Usa il codice")}</button></div>
-      <p class="small muted">${T("Si può usare un solo codice, nei primi 30 giorni dall'iscrizione.")}</p>`}</div>`;
-  wire(v, {
-    share: () => { rpcOr("ab_convert", { p_key: "invite_title" }, null); share("PrintPrompt", `${location.origin}${location.pathname}#/accedi?mode=register&invito=${encodeURIComponent(r.code)}`); },
-    copy: async () => { await navigator.clipboard?.writeText(r.code); toast(t("Codice copiato")); },
-    redeem: async (_, b) => { await act(b, () => rpc("redeem_referral", { p_code: $("rc").value.trim().toUpperCase() }), t("Codice usato!")); invite(); },
-  });
-}
-
-// ---------------------------------------------------------------- Lista dei desideri
-export async function wishlist() {
-  if (requireAccount()) return;
-  setTitle(t("Lista dei desideri"));
-  const v = view();
-  const list = await q(sb.from("wishes").select("*").eq("user_id", myId()).order("done").order("created_at", { ascending: false })).catch(() => []);
-  v.innerHTML = `${backBar(t("Lista dei desideri"))}<p class="muted">${T("Le cose che vuoi stampare prima o poi. Se metti un promemoria, ti avvisiamo noi.")}</p>
-    <form id="f" class="card"><input id="wt" maxlength="120" required placeholder="${T("Cosa vorresti stampare?")}">
-    <div class="row">${[[0, "Nessun promemoria"], [7, "Tra 1 settimana"], [30, "Tra 1 mese"], [90, "Tra 3 mesi"]].map(([d, l]) => `<label class="chip"><input type="radio" name="wr" value="${d}" ${d === 0 ? "checked" : ""}> ${T(l)}</label>`).join("")}</div>
-    <button class="btn">${T("Aggiungi alla lista")}</button></form>
-    <div class="list">${list.map((w) => `<div class="maker"><input type="checkbox" data-done="${esc(w.id)}" ${w.done ? "checked" : ""} aria-label="✓">
-      <div class="grow"><strong class="${w.done ? "muted" : ""}">${u(w.title)}</strong>${w.remind_at ? `<br><span class="small muted">${T("promemoria il {0}", fmtDay(w.remind_at))}</span>` : ""}</div>
-      <a class="btn ghost small" href="#/cerca?q=${encodeURIComponent(w.title)}">${T("Cerca")}</a>
-      <button class="btn ghost small" data-act="del" data-id="${esc(w.id)}">✕</button></div>`).join("")}</div>`;
-  $("f").onsubmit = async (ev) => {
-    ev.preventDefault();
-    const d = +(v.querySelector("input[name=wr]:checked")?.value || 0);
-    await act($("f").querySelector("button"), () => q(sb.from("wishes").insert({ user_id: myId(), title: $("wt").value.trim(), remind_at: d ? new Date(Date.now() + d * 864e5).toISOString().slice(0, 10) : null })));
-    wishlist();
-  };
-  v.querySelectorAll("[data-done]").forEach((c) => (c.onchange = async () => { try { await q(sb.from("wishes").update({ done: c.checked }).eq("id", c.dataset.done)); } catch (e) { toast(errText(e)); } }));
-  wire(v, { del: async (id, b) => { await act(b, () => q(sb.from("wishes").delete().eq("id", id))); wishlist(); } });
-}
-
-// ---------------------------------------------------------------- Collezioni
-export async function collections() {
-  if (requireAccount()) return;
-  setTitle(t("Collezioni"));
-  const v = view();
-  const list = await q(sb.from("collections").select("*").eq("user_id", myId()).order("created_at")).catch(() => []);
-  const contents = await Promise.all(list.map((c) => rpcOr("collection_content", { p_collection: c.id }, [])));
-  v.innerHTML = `${backBar(t("Collezioni"))}<p class="muted">${T("Raggruppa maker e oggetti per tema (Casa, Regali, Ricambi…): tocca \"📁 Collezione\" nel profilo di un maker o su un oggetto della vetrina.")}</p>
-    ${list.map((c, i) => `<div class="card"><div class="row"><h2 class="grow">${u(c.name)}</h2><button class="btn ghost small" data-act="delCol" data-id="${esc(c.id)}">🗑️</button></div>
-      ${contents[i].length ? `<div class="list">${contents[i].map((x) => `<div class="maker">
-        ${x.photo_path ? `<img class="avatar" style="border-radius:10px" src="${esc(photo(x.photo_path))}" alt="">` : `<div class="avatar">${x.kind === "maker" ? "🧑‍🔧" : "📦"}</div>`}
-        <a class="grow" href="${x.kind === "maker" ? "#/m/" : "#/o/"}${esc(x.ref_id)}"><strong>${u(x.title)}</strong><br><span class="small muted">${x.kind === "maker" ? T("Maker") : T("Oggetto")}${x.subtitle ? " · " + u(x.subtitle) : ""}${x.price != null ? " · " + euro(x.price) : ""}</span></a>
-        <button class="btn ghost small" data-act="rm" data-id="${esc(c.id)}|${esc(x.kind)}|${esc(x.ref_id)}">✕</button></div>`).join("")}</div>` : `<p class="muted">${T("Collezione vuota.")}</p>`}</div>`).join("")}`;
-  wire(v, {
-    delCol: async (id) => { if (!await confirmBox({ title: t("Eliminare la collezione?"), ok: t("Elimina"), danger: true })) return; try { await q(sb.from("collections").delete().eq("id", id)); collections(); } catch (e) { toast(errText(e)); } },
-    rm: async (key, b) => { const [cid, kind, ref] = key.split("|"); await act(b, () => q(sb.from("collection_items").delete().eq("collection_id", cid).eq("kind", kind).eq("ref_id", ref))); collections(); },
-  });
-}
-/** "📁 Collezione": aggiunge un maker o un oggetto a una collezione (nuova o esistente). */
-export async function addToCollection(kind, refId) {
-  if (isGuest()) { toast(t("Serve un account gratuito.")); return; }
-  const list = await q(sb.from("collections").select("*").eq("user_id", myId())).catch(() => []);
-  const r = await formBox({ title: t("Aggiungi a una collezione"), fields: [
-    { id: "c", label: t("Collezione"), type: "select", value: list[0]?.id || "", options: [...list.map((c) => [c.id, c.name]), ["", t("Nuova collezione…")]] },
-    { id: "n", label: t("Nome della nuova collezione"), max: 40, placeholder: t("Es. Regali") }], ok: t("Aggiungi") });
-  if (!r) return;
-  try {
-    let cid = r.c;
-    if (!cid) {
-      if (!r.n) return toast(t("Scrivi il nome della collezione."));
-      cid = (await q(sb.from("collections").insert({ user_id: myId(), name: r.n }).select("id").single())).id;
-    }
-    await q(sb.from("collection_items").upsert({ collection_id: cid, kind, ref_id: refId }, { onConflict: "collection_id,kind,ref_id" }));
-    toast(t("Aggiunto alla collezione"));
-  } catch (e) { toast(errText(e)); }
-}
-
-// ---------------------------------------------------------------- Ricerche salvate
-export async function savedSearches() {
-  if (requireAccount()) return;
-  setTitle(t("Ricerche salvate"));
-  const v = view();
-  const list = await q(sb.from("saved_searches").select("*").eq("user_id", myId()).order("created_at", { ascending: false })).catch(() => []);
-  v.innerHTML = backBar(t("Ricerche salvate")) + (list.length ? `<div class="list">${list.map((s) => `<div class="maker"><div class="grow"><strong>${u(s.label || t("Ricerca"))}</strong>
-    <br><span class="small muted">${[T("entro {0} km", num(s.radius_km, 0)), s.technology, s.material, s.pickup ? T("ritiro") : null, s.shipping ? T("spedizione") : null].filter(Boolean).join(" · ")}</span></div>
-    <a class="btn ghost small" href="#/?lat=${s.lat}&lng=${s.lng}&r=${s.radius_km}${s.material ? "&mat=" + encodeURIComponent(s.material) : ""}">${T("Cerca")}</a>
-    <button class="btn ghost small" data-act="del" data-id="${esc(s.id)}">✕</button></div>`).join("")}</div>`
-    : empty("🔎", t("Nessuna ricerca salvata"), t("In Esplora tocca \"Altri filtri\" → \"Salva questa ricerca\": ti avvisiamo quando arriva un nuovo maker che fa al caso tuo.")));
-  wire(v, { del: async (id, b) => { await act(b, () => q(sb.from("saved_searches").delete().eq("id", id))); savedSearches(); } });
-}
-
-// ---------------------------------------------------------------- Le mie stampe
-export async function printHistory() {
-  if (requireAccount()) return;
-  setTitle(t("Le mie stampe"));
-  const v = view();
-  v.innerHTML = backBar(t("Le mie stampe")) + loading();
-  const list = await rpcOr("my_print_history", {}, []);
-  v.innerHTML = backBar(t("Le mie stampe")) + (list.length ? `<div class="list">${list.map((h) => `<div class="maker">
-    ${h.final_photo_path ? `<img class="avatar" style="border-radius:10px" src="${esc(photo(h.final_photo_path))}" alt="">` : `<div class="avatar">🧊</div>`}
-    <a class="grow" href="#/chat/${esc(h.id)}"><strong>${u(h.file_name)}</strong><br><span class="small muted">${u(h.maker_name)} · ${esc(h.material)} · ×${h.quantity}${h.price != null ? " · " + euro(h.price) : ""} · ${fmtDay(h.completed_at)}</span></a>
-    ${h.files_purged ? "" : `<button class="btn ghost small" data-act="reorder" data-id="${esc(h.id)}">${T("Ristampa")}</button>`}</div>`).join("")}</div>`
-    : empty("🧊", t("Ancora nessuna stampa consegnata"), t("Qui trovi tutto quello che hai fatto stampare, con foto e file, per rifarlo con un tocco.")));
-  wire(v, { reorder: async (id, b) => { const rid = await act(b, () => rpc("request_reorder", { p_id: id }), t("Ristampa inviata al maker")); if (rid) location.hash = "#/chat/" + rid; } });
-}
-
-// ---------------------------------------------------------------- Oggetti salvati
-export async function shopSaved() {
-  if (requireAccount()) return;
-  setTitle(t("Oggetti salvati"));
-  const v = view();
-  v.innerHTML = backBar(t("Oggetti salvati")) + loading();
-  const [fav, past] = await Promise.all([rpcOr("my_shop_favorites", {}, []), rpcOr("my_shop_orders", {}, [])]);
-  const row = (it, extra = "") => `<a class="maker" href="#/o/${esc(it.id)}">${it.photo_path ? `<img class="avatar" style="border-radius:10px" src="${esc(photo(it.photo_path))}" alt="">` : `<div class="avatar">📦</div>`}
-    <span class="grow"><strong>${u(it.title)}</strong><br><span class="small muted">${u(it.maker_name || "")} · ${euro(it.price)}${extra}</span></span></a>`;
-  v.innerHTML = backBar(t("Oggetti salvati")) + (!fav.length && !past.length ? empty("🛍️", t("Ancora niente qui"), t("Nelle vetrine dei maker tocca ♡ per salvare un oggetto: ti avvisiamo se il prezzo scende."))
-    : `${past.length ? `<h2>${T("Ordina di nuovo")}</h2><div class="list">${past.map((it) => row(it, ` · ×${it.last_quantity}`)).join("")}</div>` : ""}
-       ${fav.length ? `<h2>${T("Salvati")}</h2><div class="list">${fav.map((it) => row(it, it.saved_price != null && Number(it.price) < Number(it.saved_price) ? " · ↓ " + euro(it.saved_price) : "")).join("")}</div>` : ""}`);
-}
-
-// ---------------------------------------------------------------- Guide (testi dell'app, in guides.json)
-let guides;
-const loadGuides = async () => (guides ??= await fetch("./guides.json").then((r) => r.json()));
-const renderItems = (items) => {
-  let out = "", list = null;
-  const close = () => { if (list) { out += `</${list}>`; list = null; } };
-  for (const it of items) {
-    if (it.n) { if (list !== "ol") { close(); out += "<ol>"; list = "ol"; } out += `<li>${T(it.t)}</li>`; }
-    else if (it.d) { if (list !== "ul") { close(); out += "<ul>"; list = "ul"; } out += `<li>${T(it.d)}</li>`; }
-    else { close(); out += `<p>${it.args ? esc(t(it.p, num(PRICING.SETUP_FEE, 0), Math.round(PRICING.COMMISSION * 100), num(PRICING.SHIPPING_ITALY, 0))) : T(it.p)}</p>`; }
-  }
-  close();
-  return out;
-};
-export async function help() {
-  setTitle(t("Guida rapida"));
-  const g = await loadGuides();
-  const open = new URLSearchParams(location.hash.split("?")[1] || "").get("t");
-  view().innerHTML = `${backBar(t("Guida rapida"))}${isGuest() ? "" : `<div class="card"><h3>💬 ${T("Chiedi all'assistenza")}</h3>
-      <p class="small muted">${T("Risponde subito l'AI. Se serve una persona, passiamo la domanda all'amministratore.")}</p>
-      <textarea id="sup-q" maxlength="600" placeholder="${T("Es. Quando arrivano i soldi al maker?")}"></textarea>
-      <button class="btn small" id="sup-go">${T("Chiedi")}</button><div id="sup-a"></div></div>`}
-    <a class="mrow" href="#/ricambi"><span class="mrow-ico">🔩</span><span class="grow"><strong>${T("Cerca un ricambio")}</strong><br><span class="small muted">${T("Il pezzo rotto di un elettrodomestico: cercalo per marca e codice.")}</span></span><span class="muted">›</span></a>
-    <p class="muted">${T("Le risposte alle domande più comuni, in parole semplici.")}</p>
-    ${g.help.map((s, i) => `<details class="card"${open == i ? " open" : ""}><summary><strong>${T(s.title)}</strong></summary>${renderItems(s.items)}
-      ${s.icon === "ic_description" ? `${hasRoute("#/crea") ? `<a class="btn small" href="#/crea">${T("Crea con l'AI")}</a>` : ""}` : ""}
-      ${s.icon === "ic_inventory_2" ? `<a class="btn ghost small" href="#/materiali">${T("Guida ai materiali")}</a>` : ""}
-      ${s.icon === "ic_storefront" ? `${hasRoute("#/maker/profilo") ? `<a class="btn small" href="#/maker/profilo">${T("Diventa maker")}</a>` : ""}` : ""}</details>`).join("")}`;
-  $("sup-go")?.addEventListener("click", async (e) => {
-    const qx = $("sup-q").value.trim(), box = $("sup-a");
-    if (qx.length < 3) return;
-    e.currentTarget.disabled = true;
-    box.innerHTML = loading();
-    try {
-      const r = await edge("ai-assist", { task: "support", question: qx, page: "aiuto", language: lang });
-      box.innerHTML = `<p>${esc(r.answer)}</p><p class="small muted">🤖 ${T("Risposta generata dall'AI: può sbagliare. Per decisioni su soldi e rimborsi decide una persona.")}</p>${r.needs_human ? `<button class="btn ghost small" id="sup-h">${T("Passa la domanda all'amministratore")}</button>` : `<button class="btn ghost small" id="sup-h">${T("Non mi basta: scrivi all'amministratore")}</button>`}`;
-      $("sup-h").onclick = async (ev) => { if ((await act(ev.currentTarget, () => rpc("support_ticket_send", { p_question: qx, p_ai_answer: r.answer, p_page: "aiuto" }))) !== undefined) box.innerHTML = `<p class="good">✓ ${T("Domanda inviata: ti rispondiamo negli avvisi o in chat.")}</p>`; };
-    } catch (err) { box.innerHTML = `<p class="bad small">${esc(errText(err))}</p>`; }
-    finally { e.currentTarget.disabled = false; }
-  });
-}
-
-// 16 · Ricambi: cerca il pezzo rotto per marca e codice su Printables, Thingiverse e MakerWorld
-export function spareParts() {
-  setTitle(t("Cerca un ricambio"));
-  view().innerHTML = `${backBar(t("Cerca un ricambio"), "#/aiuto")}<div class="narrow"><p class="muted">${T("Scrivi marca, modello e il nome o il codice del pezzo: spesso qualcuno l'ha già disegnato. Se non c'è, un maker può ridisegnarlo da una foto con le misure.")}</p>
-    <label for="rp-b">${T("Marca e modello")}</label><input id="rp-b" maxlength="80" placeholder="${T("Es. Bosch serie 4 lavastoviglie")}">
-    <label for="rp-p">${T("Pezzo o codice")}</label><input id="rp-p" maxlength="80" placeholder="${T("Es. ruota cestello, 00165314")}">
+import{sb as u,t,T as e,esc as r,u as g,view as v,$ as c,rpc as k,rpcOr as L,q as $,toast as _,errText as T,isGuest as j,myId as z,setTitle as h,backBar as p,empty as y,loading as q,confirmBox as G,formBox as O,wire as M,act as f,avatar as F,photo as R,fmtDay as P,euro as b,num as C,requireAccount as w,share as A,fmtMinutes as B,parseDecimal as S,chip as Q,hasRoute as N,edge as V}from"../core.js";import{lang as I}from"../i18n.js";import{quote as Y,MATERIALS as E,PRICING as H}from"../estimate.js";export async function favorites(){if(w(t("Accedi per salvare i maker preferiti.")))return;h(t("Maker preferiti"));const o=v();o.innerHTML=p(t("Maker preferiti"))+q(t("Carico i preferiti…"));let l;try{l=await k("my_favorites")}catch(a){o.innerHTML=p(t("Maker preferiti"))+y("⚠️",t("Preferiti non caricati"),T(a),`<button class="btn" data-reload>${e("Riprova")}</button>`);return}o.innerHTML=p(t("Maker preferiti"))+(l.length?`<div class="list">${l.map(a=>`
+    <div class="maker"><a class="row grow" href="#/m/${r(a.id)}">${F(a.display_name,a.avatar)}
+      <span class="grow"><strong>${g(a.display_name)}</strong>${a.verified?" "+Q("✓","dark"):""}
+      <br><span class="small muted">${g(a.city||"")} · ${a.rating_count?`★ ${C(a.rating_avg,1)} (${a.rating_count})`:e("Nuovo")}${a.available?"":" · "+e("In pausa: al momento non accetta richieste")}</span></span></a>
+      <button class="btn ghost small" data-act="share" data-id="${r(a.id)}" aria-label="${e("Condividi il profilo")}">↗</button>
+      <button class="btn ghost small" data-act="remove" data-id="${r(a.id)}" aria-label="${e("Togli dai preferiti")}">♥</button></div>`).join("")}</div>`:y("♡",t("Nessun preferito"),t("Tocca il cuore nella pagina di un maker per ritrovarlo qui, anche quando sei lontano."),`<a class="btn" href="#/">${e("Trova un maker")}</a>`)),M(o,{remove:async(a,i)=>{await f(i,()=>$(u.from("favorite_makers").delete().eq("user_id",z()).eq("maker_id",a)),t("Tolto dai preferiti")),favorites()},share:a=>{const i=l.find(s=>s.id===a);A(t("{0} su PrintPrompt",i?.display_name||""),`${location.origin}/m/?id=${a}`)}})}export async function blocked(){if(w())return;h(t("Utenti bloccati"));const o=v();o.innerHTML=p(t("Utenti bloccati"))+q();const l=await k("my_blocks").catch(a=>(_(T(a)),[]));o.innerHTML=p(t("Utenti bloccati"))+(l.length?`<div class="list">${l.map(a=>`<div class="maker"><div class="avatar" translate="no">${r((a.name||"?")[0])}</div>
+    <div class="grow"><strong>${g(a.name||"?")}</strong><br><span class="small muted">${P(a.created_at)}</span></div>
+    <button class="btn ghost small" data-act="unblock" data-id="${r(a.user_id)}">${e("Sblocca")}</button></div>`).join("")}</div>`:y("🚫",t("Nessun utente bloccato"),t("Puoi bloccare qualcuno dal menu ⋮ della chat: non potrete più scrivervi né mandarvi richieste."))),M(o,{unblock:async(a,i)=>{await f(i,()=>k("unblock_user",{p_user:a}),t("Sbloccato")),blocked()}})}export async function invite(){if(w())return;h(t("Invita amici"));const o=v();o.innerHTML=p(t("Invita amici"))+q();let l;try{l=await k("my_referral")}catch(s){o.innerHTML=p(t("Invita amici"))+y("⚠️",t("Non riesco a caricare"),T(s));return}const a=await L("ab_assign",{p_key:"invite_title"},null),i=l.invited??0;o.innerHTML=`${p(t("Invita amici"))}<div class="card"><h2>${r(t(a?.value||"Porta un amico su PrintPrompt"))}</h2>
+    <p>${e("Tu e il tuo amico ricevete 5 € di credito quando la sua prima stampa pagata nell'app (almeno 15 €) viene consegnata.")}</p>
+    <p class="small muted">${e("Il tuo codice")}</p><p class="code" translate="no">${r(l.code||"")}</p>
+    <p class="small">${i===1?e("1 amico l'ha già usato"):e("{0} amici l'hanno già usato",i)}</p>
+    <div class="row"><button class="btn" data-act="share">${e("Condividi")}</button><button class="btn ghost" data-act="copy">${e("Copia")}</button></div></div>
+    <div class="card"><h2>${e("Hai il codice di un amico?")}</h2>
+    ${l.used_code?`<p>${e("Hai già usato un codice invito. Grazie!")}</p>`:`<div class="row"><input id="rc" class="grow" maxlength="6" placeholder="${e("Codice di 6 caratteri")}" style="text-transform:uppercase"><button class="btn" data-act="redeem">${e("Usa il codice")}</button></div>
+      <p class="small muted">${e("Si può usare un solo codice, nei primi 30 giorni dall'iscrizione.")}</p>`}</div>`,M(o,{share:()=>{L("ab_convert",{p_key:"invite_title"},null),A("PrintPrompt",`${location.origin}${location.pathname}#/accedi?mode=register&invito=${encodeURIComponent(l.code)}`)},copy:async()=>{await navigator.clipboard?.writeText(l.code),_(t("Codice copiato"))},redeem:async(s,n)=>{await f(n,()=>k("redeem_referral",{p_code:c("rc").value.trim().toUpperCase()}),t("Codice usato!")),invite()}})}export async function wishlist(){if(w())return;h(t("Lista dei desideri"));const o=v(),l=await $(u.from("wishes").select("*").eq("user_id",z()).order("done").order("created_at",{ascending:!1})).catch(()=>[]);o.innerHTML=`${p(t("Lista dei desideri"))}<p class="muted">${e("Le cose che vuoi stampare prima o poi. Se metti un promemoria, ti avvisiamo noi.")}</p>
+    <form id="f" class="card"><input id="wt" maxlength="120" required placeholder="${e("Cosa vorresti stampare?")}">
+    <div class="row">${[[0,"Nessun promemoria"],[7,"Tra 1 settimana"],[30,"Tra 1 mese"],[90,"Tra 3 mesi"]].map(([a,i])=>`<label class="chip"><input type="radio" name="wr" value="${a}" ${a===0?"checked":""}> ${e(i)}</label>`).join("")}</div>
+    <button class="btn">${e("Aggiungi alla lista")}</button></form>
+    <div class="list">${l.map(a=>`<div class="maker"><input type="checkbox" data-done="${r(a.id)}" ${a.done?"checked":""} aria-label="✓">
+      <div class="grow"><strong class="${a.done?"muted":""}">${g(a.title)}</strong>${a.remind_at?`<br><span class="small muted">${e("promemoria il {0}",P(a.remind_at))}</span>`:""}</div>
+      <a class="btn ghost small" href="#/cerca?q=${encodeURIComponent(a.title)}">${e("Cerca")}</a>
+      <button class="btn ghost small" data-act="del" data-id="${r(a.id)}">✕</button></div>`).join("")}</div>`,c("f").onsubmit=async a=>{a.preventDefault();const i=+(o.querySelector("input[name=wr]:checked")?.value||0);await f(c("f").querySelector("button"),()=>$(u.from("wishes").insert({user_id:z(),title:c("wt").value.trim(),remind_at:i?new Date(Date.now()+i*864e5).toISOString().slice(0,10):null}))),wishlist()},o.querySelectorAll("[data-done]").forEach(a=>a.onchange=async()=>{try{await $(u.from("wishes").update({done:a.checked}).eq("id",a.dataset.done))}catch(i){_(T(i))}}),M(o,{del:async(a,i)=>{await f(i,()=>$(u.from("wishes").delete().eq("id",a))),wishlist()}})}export async function collections(){if(w())return;h(t("Collezioni"));const o=v(),l=await $(u.from("collections").select("*").eq("user_id",z()).order("created_at")).catch(()=>[]),a=await Promise.all(l.map(i=>L("collection_content",{p_collection:i.id},[])));o.innerHTML=`${p(t("Collezioni"))}<p class="muted">${e('Raggruppa maker e oggetti per tema (Casa, Regali, Ricambi…): tocca "📁 Collezione" nel profilo di un maker o su un oggetto della vetrina.')}</p>
+    ${l.map((i,s)=>`<div class="card"><div class="row"><h2 class="grow">${g(i.name)}</h2><button class="btn ghost small" data-act="delCol" data-id="${r(i.id)}">🗑️</button></div>
+      ${a[s].length?`<div class="list">${a[s].map(n=>`<div class="maker">
+        ${n.photo_path?`<img class="avatar" style="border-radius:10px" src="${r(R(n.photo_path))}" alt="">`:`<div class="avatar">${n.kind==="maker"?"🧑‍🔧":"📦"}</div>`}
+        <a class="grow" href="${n.kind==="maker"?"#/m/":"#/o/"}${r(n.ref_id)}"><strong>${g(n.title)}</strong><br><span class="small muted">${n.kind==="maker"?e("Maker"):e("Oggetto")}${n.subtitle?" · "+g(n.subtitle):""}${n.price!=null?" · "+b(n.price):""}</span></a>
+        <button class="btn ghost small" data-act="rm" data-id="${r(i.id)}|${r(n.kind)}|${r(n.ref_id)}">✕</button></div>`).join("")}</div>`:`<p class="muted">${e("Collezione vuota.")}</p>`}</div>`).join("")}`,M(o,{delCol:async i=>{if(await G({title:t("Eliminare la collezione?"),ok:t("Elimina"),danger:!0}))try{await $(u.from("collections").delete().eq("id",i)),collections()}catch(s){_(T(s))}},rm:async(i,s)=>{const[n,m,d]=i.split("|");await f(s,()=>$(u.from("collection_items").delete().eq("collection_id",n).eq("kind",m).eq("ref_id",d))),collections()}})}export async function addToCollection(o,l){if(j()){_(t("Serve un account gratuito."));return}const a=await $(u.from("collections").select("*").eq("user_id",z())).catch(()=>[]),i=await O({title:t("Aggiungi a una collezione"),fields:[{id:"c",label:t("Collezione"),type:"select",value:a[0]?.id||"",options:[...a.map(s=>[s.id,s.name]),["",t("Nuova collezione…")]]},{id:"n",label:t("Nome della nuova collezione"),max:40,placeholder:t("Es. Regali")}],ok:t("Aggiungi")});if(i)try{let s=i.c;if(!s){if(!i.n)return _(t("Scrivi il nome della collezione."));s=(await $(u.from("collections").insert({user_id:z(),name:i.n}).select("id").single())).id}await $(u.from("collection_items").upsert({collection_id:s,kind:o,ref_id:l},{onConflict:"collection_id,kind,ref_id"})),_(t("Aggiunto alla collezione"))}catch(s){_(T(s))}}export async function savedSearches(){if(w())return;h(t("Ricerche salvate"));const o=v(),l=await $(u.from("saved_searches").select("*").eq("user_id",z()).order("created_at",{ascending:!1})).catch(()=>[]);o.innerHTML=p(t("Ricerche salvate"))+(l.length?`<div class="list">${l.map(a=>`<div class="maker"><div class="grow"><strong>${g(a.label||t("Ricerca"))}</strong>
+    <br><span class="small muted">${[e("entro {0} km",C(a.radius_km,0)),a.technology,a.material,a.pickup?e("ritiro"):null,a.shipping?e("spedizione"):null].filter(Boolean).join(" · ")}</span></div>
+    <a class="btn ghost small" href="#/?lat=${a.lat}&lng=${a.lng}&r=${a.radius_km}${a.material?"&mat="+encodeURIComponent(a.material):""}">${e("Cerca")}</a>
+    <button class="btn ghost small" data-act="del" data-id="${r(a.id)}">✕</button></div>`).join("")}</div>`:y("🔎",t("Nessuna ricerca salvata"),t('In Esplora tocca "Altri filtri" → "Salva questa ricerca": ti avvisiamo quando arriva un nuovo maker che fa al caso tuo.'))),M(o,{del:async(a,i)=>{await f(i,()=>$(u.from("saved_searches").delete().eq("id",a))),savedSearches()}})}export async function printHistory(){if(w())return;h(t("Le mie stampe"));const o=v();o.innerHTML=p(t("Le mie stampe"))+q();const l=await L("my_print_history",{},[]);o.innerHTML=p(t("Le mie stampe"))+(l.length?`<div class="list">${l.map(a=>`<div class="maker">
+    ${a.final_photo_path?`<img class="avatar" style="border-radius:10px" src="${r(R(a.final_photo_path))}" alt="">`:'<div class="avatar">🧊</div>'}
+    <a class="grow" href="#/chat/${r(a.id)}"><strong>${g(a.file_name)}</strong><br><span class="small muted">${g(a.maker_name)} · ${r(a.material)} · ×${a.quantity}${a.price!=null?" · "+b(a.price):""} · ${P(a.completed_at)}</span></a>
+    ${a.files_purged?"":`<button class="btn ghost small" data-act="reorder" data-id="${r(a.id)}">${e("Ristampa")}</button>`}</div>`).join("")}</div>`:y("🧊",t("Ancora nessuna stampa consegnata"),t("Qui trovi tutto quello che hai fatto stampare, con foto e file, per rifarlo con un tocco."))),M(o,{reorder:async(a,i)=>{const s=await f(i,()=>k("request_reorder",{p_id:a}),t("Ristampa inviata al maker"));s&&(location.hash="#/chat/"+s)}})}export async function shopSaved(){if(w())return;h(t("Oggetti salvati"));const o=v();o.innerHTML=p(t("Oggetti salvati"))+q();const[l,a]=await Promise.all([L("my_shop_favorites",{},[]),L("my_shop_orders",{},[])]),i=(s,n="")=>`<a class="maker" href="#/o/${r(s.id)}">${s.photo_path?`<img class="avatar" style="border-radius:10px" src="${r(R(s.photo_path))}" alt="">`:'<div class="avatar">📦</div>'}
+    <span class="grow"><strong>${g(s.title)}</strong><br><span class="small muted">${g(s.maker_name||"")} · ${b(s.price)}${n}</span></span></a>`;o.innerHTML=p(t("Oggetti salvati"))+(!l.length&&!a.length?y("🛍️",t("Ancora niente qui"),t("Nelle vetrine dei maker tocca ♡ per salvare un oggetto: ti avvisiamo se il prezzo scende.")):`${a.length?`<h2>${e("Ordina di nuovo")}</h2><div class="list">${a.map(s=>i(s,` · ×${s.last_quantity}`)).join("")}</div>`:""}
+       ${l.length?`<h2>${e("Salvati")}</h2><div class="list">${l.map(s=>i(s,s.saved_price!=null&&Number(s.price)<Number(s.saved_price)?" · ↓ "+b(s.saved_price):"")).join("")}</div>`:""}`)}let W;const x=async()=>W??=await fetch("./guides.json").then(o=>o.json()),U=o=>{let l="",a=null;const i=()=>{a&&(l+=`</${a}>`,a=null)};for(const s of o)s.n?(a!=="ol"&&(i(),l+="<ol>",a="ol"),l+=`<li>${e(s.t)}</li>`):s.d?(a!=="ul"&&(i(),l+="<ul>",a="ul"),l+=`<li>${e(s.d)}</li>`):(i(),l+=`<p>${s.args?r(t(s.p,C(H.SETUP_FEE,0),Math.round(H.COMMISSION*100),C(H.SHIPPING_ITALY,0))):e(s.p)}</p>`);return i(),l};export async function help(){h(t("Guida rapida"));const o=await x(),l=new URLSearchParams(location.hash.split("?")[1]||"").get("t");v().innerHTML=`${p(t("Guida rapida"))}${j()?"":`<div class="card"><h3>💬 ${e("Chiedi all'assistenza")}</h3>
+      <p class="small muted">${e("Risponde subito l'AI. Se serve una persona, passiamo la domanda all'amministratore.")}</p>
+      <textarea id="sup-q" maxlength="600" placeholder="${e("Es. Quando arrivano i soldi al maker?")}"></textarea>
+      <button class="btn small" id="sup-go">${e("Chiedi")}</button><div id="sup-a"></div></div>`}
+    <a class="mrow" href="#/ricambi"><span class="mrow-ico">🔩</span><span class="grow"><strong>${e("Cerca un ricambio")}</strong><br><span class="small muted">${e("Il pezzo rotto di un elettrodomestico: cercalo per marca e codice.")}</span></span><span class="muted">›</span></a>
+    <p class="muted">${e("Le risposte alle domande più comuni, in parole semplici.")}</p>
+    ${o.help.map((a,i)=>`<details class="card"${l==i?" open":""}><summary><strong>${e(a.title)}</strong></summary>${U(a.items)}
+      ${a.icon==="ic_description"?`${N("#/crea")?`<a class="btn small" href="#/crea">${e("Crea con l'AI")}</a>`:""}`:""}
+      ${a.icon==="ic_inventory_2"?`<a class="btn ghost small" href="#/materiali">${e("Guida ai materiali")}</a>`:""}
+      ${a.icon==="ic_storefront"?`${N("#/maker/profilo")?`<a class="btn small" href="#/maker/profilo">${e("Diventa maker")}</a>`:""}`:""}</details>`).join("")}`,c("sup-go")?.addEventListener("click",async a=>{const i=c("sup-q").value.trim(),s=c("sup-a");if(!(i.length<3)){a.currentTarget.disabled=!0,s.innerHTML=q();try{const n=await V("ai-assist",{task:"support",question:i,page:"aiuto",language:I});s.innerHTML=`<p>${r(n.answer)}</p><p class="small muted">🤖 ${e("Risposta generata dall'AI: può sbagliare. Per decisioni su soldi e rimborsi decide una persona.")}</p>${n.needs_human?`<button class="btn ghost small" id="sup-h">${e("Passa la domanda all'amministratore")}</button>`:`<button class="btn ghost small" id="sup-h">${e("Non mi basta: scrivi all'amministratore")}</button>`}`,c("sup-h").onclick=async m=>{await f(m.currentTarget,()=>k("support_ticket_send",{p_question:i,p_ai_answer:n.answer,p_page:"aiuto"}))!==void 0&&(s.innerHTML=`<p class="good">✓ ${e("Domanda inviata: ti rispondiamo negli avvisi o in chat.")}</p>`)}}catch(n){s.innerHTML=`<p class="bad small">${r(T(n))}</p>`}finally{a.currentTarget.disabled=!1}}})}export function spareParts(){h(t("Cerca un ricambio")),v().innerHTML=`${p(t("Cerca un ricambio"),"#/aiuto")}<div class="narrow"><p class="muted">${e("Scrivi marca, modello e il nome o il codice del pezzo: spesso qualcuno l'ha già disegnato. Se non c'è, un maker può ridisegnarlo da una foto con le misure.")}</p>
+    <label for="rp-b">${e("Marca e modello")}</label><input id="rp-b" maxlength="80" placeholder="${e("Es. Bosch serie 4 lavastoviglie")}">
+    <label for="rp-p">${e("Pezzo o codice")}</label><input id="rp-p" maxlength="80" placeholder="${e("Es. ruota cestello, 00165314")}">
     <div class="list" id="rp-l" style="margin-top:12px"></div>
-    <a class="btn ghost small" href="#/aperte">${T("Non lo trovi? Pubblica una richiesta aperta con una foto")}</a></div>`;
-  const draw = () => {
-    const qx = [$("rp-b").value, $("rp-p").value].map((x) => x.trim()).filter(Boolean).join(" ");
-    const e = encodeURIComponent(qx);
-    $("rp-l").innerHTML = qx.length < 3 ? "" : [["Printables", `https://www.printables.com/search/models?q=${e}`], ["Thingiverse", `https://www.thingiverse.com/search?q=${e}`], ["MakerWorld", `https://makerworld.com/en/search/models?keyword=${e}`], ["Google", `https://www.google.com/search?q=${encodeURIComponent(qx + " stl")}`]]
-      .map(([n, h]) => `<a class="mrow" target="_blank" rel="noopener" href="${h}"><span class="mrow-ico">🔎</span><span class="grow"><strong>${T("Cerca su {0}", n)}</strong></span><span class="muted">↗</span></a>`).join("");
-  };
-  $("rp-b").oninput = draw; $("rp-p").oninput = draw;
-}
-export async function info() {
-  setTitle(t("Info, privacy e condizioni"));
-  const g = await loadGuides();
-  view().innerHTML = `${backBar(t("Info, privacy e condizioni"))}
-    ${g.info.map((s) => `<div class="card"><h2>${T(s.title)}</h2>${renderItems(s.items)}</div>`).join("")}
-    <div class="row"><a class="btn ghost" href="../${lang}/privacy.html">${T("privacy")}</a><a class="btn ghost" href="../${lang}/termini.html">${T("condizioni")}</a>
-    <a class="btn ghost" href="../${lang}/elimina-account.html">${T("Elimina account")}</a></div>`;
-}
-export async function materials() {
-  setTitle(t("Guida ai materiali"));
-  const g = await loadGuides();
-  const labels = ["Resistenza", "Calore e sole", "Flessibilità", "Facilità/costo"];
-  view().innerHTML = `${backBar(t("Guida ai materiali"))}<p class="muted">${T("Non sai cosa scegliere? Scrivi al maker: ti consiglia lui in base a dove userai il pezzo.")}</p>
-    ${g.materials.map((m) => `<div class="card"><h2>${m.tr ? T(m.name) : esc(m.name)}</h2>
-      <div class="scores">${m.scores.map((s, i) => `<span class="small">${T(labels[i])}</span><span class="meter">${"●".repeat(s)}${"○".repeat(5 - s)}</span>`).join("")}</div>
-      <p>✓ ${T(m.good)}</p><p class="muted">✕ ${T(m.avoid)}</p></div>`).join("")}`;
-}
-export async function tutorial() {
-  setTitle(t("Tutorial"));
-  const g = await loadGuides();
-  let i = 0;
-  const render = () => {
-    const p = g.tutorial[i], last = i === g.tutorial.length - 1;
-    view().innerHTML = `<div class="card narrow center"><div class="row"><span class="muted grow">${i + 1}/${g.tutorial.length}</span><a class="btn ghost small" href="#/profilo">${T("Salta")}</a></div>
-      <div style="font-size:56px">${p.emoji}</div><h1>${T(p.title)}</h1><p>${T(p.body)}</p>
-      <ul style="text-align:left">${p.bullets.map((b) => `<li>${T(b)}</li>`).join("")}</ul>
-      <div class="row end">${i ? `<button class="btn ghost" id="prev">←</button>` : ""}<button class="btn" id="next">${last ? T("Inizia") : T("Avanti")}</button></div></div>`;
-    $("next").onclick = () => { if (last) { try { localStorage.setItem("pp_tutorial", "1"); } catch (_) {} location.hash = "#/"; } else { i++; render(); } };
-    $("prev")?.addEventListener("click", () => { i--; render(); });
-  };
-  render();
-}
-
-// ---------------------------------------------------------------- Calcola prezzo (CalculatorScreen)
-export async function calculator() {
-  setTitle(t("Calcola prezzo"));
-  const v = view();
-  v.innerHTML = backBar(t("Calcola prezzo")) + loading();
-  const models = await q(sb.from("printer_models").select("*").eq("status", "approved").order("brand")).catch(() => []);
-  const usable = models.filter((m) => m.est_flow_mm3s || m.est_z_speed_mm_h);
-  if (!usable.length) { v.innerHTML = backBar(t("Calcola prezzo")) + empty("🧮", t("Nessuna stampante con i dati per la stima.")); return; }
-  v.innerHTML = `${backBar(t("Calcola prezzo"))}
-    <div class="card"><h2>${T("Stampante")}</h2>
-      <div class="row"><label class="chip"><input type="radio" name="tech" value="FDM" checked> ${T("Filamento")}</label><label class="chip"><input type="radio" name="tech" value="Resina"> ${T("Resina")}</label></div>
-      <label for="pm">${T("Scegli la stampante")}</label><select id="pm"></select>
-      <label for="mat">${T("Materiale")}</label><select id="mat"></select></div>
-    <div class="card"><h2>${T("Il pezzo")}</h2>
-      <label for="vol">${T("Volume del modello (cm³)")}</label><input id="vol" inputmode="decimal" value="20"><p class="small muted">${T("Lo trovi nello slicer o nella pagina dell'STL.")}</p>
-      <label for="h">${T("Altezza (mm)")}</label><input id="h" inputmode="decimal" value="40"><p class="small muted">${T("Con la resina il tempo dipende dall'altezza.")}</p>
-      <label for="qty">${T("Quantità")}</label><input id="qty" type="number" min="1" max="100" value="1"></div>
-    <div class="card"><h2>${T("Tariffe del maker")}</h2><div class="row"><label>${T("€ all'ora")}<input id="hr" inputmode="decimal" value="1,50" style="width:110px"></label>
-      <label>${T("€ al grammo")}<input id="gr" inputmode="decimal" value="0,05" style="width:110px"></label></div>
-      <p class="small muted">${T("Valori tipici: cambiali con quelli del maker che ti interessa.")}</p>
-      <label class="row"><input type="checkbox" id="ship"> ${T("Spedizione in Italia")}</label><p class="small muted">${T("Altrimenti ritiro di persona")}</p></div>
-    <div class="card result" id="res"></div>`;
-  const tech = () => v.querySelector("input[name=tech]:checked").value;
-  const fill = () => {
-    const list = usable.filter((m) => (tech() === "Resina") === (m.technology === "Resina"));
-    $("pm").innerHTML = list.map((m) => `<option value="${esc(m.id)}">${esc(m.brand + " " + m.model)}</option>`).join("");
-    $("mat").innerHTML = (tech() === "Resina" ? MATERIALS.RESIN : MATERIALS.FDM).map((x) => `<option>${esc(x)}</option>`).join("");
-    calc();
-  };
-  const calc = () => {
-    const model = usable.find((m) => m.id === $("pm").value);
-    const r = model && quote({ model, hourlyRate: parseDecimal($("hr").value) ?? 0, gramRate: parseDecimal($("gr").value) ?? 0, material: $("mat").value,
-      volumeCm3: parseDecimal($("vol").value) ?? 0, heightMm: parseDecimal($("h").value) ?? 0, quantity: +$("qty").value || 1, shipping: $("ship").checked });
-    $("res").innerHTML = !r || !(parseDecimal($("vol").value) > 0) ? `<p>${T("Controlla i numeri qui sotto.")}</p>` : `
-      <p class="small muted">${T("Prezzo stimato")}</p><p class="big">${euro(r.total)}</p>
-      <p>${T("{0} di stampa · {1} g · pronta in {2} giorni", fmtMinutes(r.minutes), num(r.grams, 0), r.readyInDays)}</p>
-      ${$("ship").checked ? `<p class="small">${T("A casa in circa {0} giorni", r.deliveryInDays)}</p>` : ""}
-      <details><summary>${T("Come si arriva al prezzo")}</summary><table class="calc">
-        <tr><td>${T("Materiale")}</td><td>${euro(r.materialCost)}</td></tr><tr><td>${T("Stampa")}</td><td>${euro(r.machineCost)}</td></tr>
-        <tr><td>${T("Preparazione")}</td><td>${euro(r.setupFee)}</td></tr><tr><td>${T("Servizio PrintPrompt")} (${Math.round(PRICING.COMMISSION * 100)}%)</td><td>${euro(r.commission)}</td></tr>
-        ${r.shipping ? `<tr><td>${T("Spedizione")}</td><td>${euro(r.shipping)}</td></tr>` : ""}<tr><th>${T("Totale")}</th><th>${euro(r.total)}</th></tr></table></details>`;
-  };
-  v.querySelectorAll("input[name=tech]").forEach((r) => (r.onchange = fill));
-  ["pm", "mat", "vol", "h", "qty", "hr", "gr", "ship"].forEach((id) => $(id).addEventListener("input", calc));
-  fill();
-}
+    <a class="btn ghost small" href="#/aperte">${e("Non lo trovi? Pubblica una richiesta aperta con una foto")}</a></div>`;const o=()=>{const l=[c("rp-b").value,c("rp-p").value].map(i=>i.trim()).filter(Boolean).join(" "),a=encodeURIComponent(l);c("rp-l").innerHTML=l.length<3?"":[["Printables",`https://www.printables.com/search/models?q=${a}`],["Thingiverse",`https://www.thingiverse.com/search?q=${a}`],["MakerWorld",`https://makerworld.com/en/search/models?keyword=${a}`],["Google",`https://www.google.com/search?q=${encodeURIComponent(l+" stl")}`]].map(([i,s])=>`<a class="mrow" target="_blank" rel="noopener" href="${s}"><span class="mrow-ico">🔎</span><span class="grow"><strong>${e("Cerca su {0}",i)}</strong></span><span class="muted">↗</span></a>`).join("")};c("rp-b").oninput=o,c("rp-p").oninput=o}export async function info(){h(t("Info, privacy e condizioni"));const o=await x();v().innerHTML=`${p(t("Info, privacy e condizioni"))}
+    ${o.info.map(l=>`<div class="card"><h2>${e(l.title)}</h2>${U(l.items)}</div>`).join("")}
+    <div class="row"><a class="btn ghost" href="../${I}/privacy.html">${e("privacy")}</a><a class="btn ghost" href="../${I}/termini.html">${e("condizioni")}</a>
+    <a class="btn ghost" href="../${I}/elimina-account.html">${e("Elimina account")}</a></div>`}export async function materials(){h(t("Guida ai materiali"));const o=await x(),l=["Resistenza","Calore e sole","Flessibilità","Facilità/costo"];v().innerHTML=`${p(t("Guida ai materiali"))}<p class="muted">${e("Non sai cosa scegliere? Scrivi al maker: ti consiglia lui in base a dove userai il pezzo.")}</p>
+    ${o.materials.map(a=>`<div class="card"><h2>${a.tr?e(a.name):r(a.name)}</h2>
+      <div class="scores">${a.scores.map((i,s)=>`<span class="small">${e(l[s])}</span><span class="meter">${"●".repeat(i)}${"○".repeat(5-i)}</span>`).join("")}</div>
+      <p>✓ ${e(a.good)}</p><p class="muted">✕ ${e(a.avoid)}</p></div>`).join("")}`}export async function tutorial(){h(t("Tutorial"));const o=await x();let l=0;const a=()=>{const i=o.tutorial[l],s=l===o.tutorial.length-1;v().innerHTML=`<div class="card narrow center"><div class="row"><span class="muted grow">${l+1}/${o.tutorial.length}</span><a class="btn ghost small" href="#/profilo">${e("Salta")}</a></div>
+      <div style="font-size:56px">${i.emoji}</div><h1>${e(i.title)}</h1><p>${e(i.body)}</p>
+      <ul style="text-align:left">${i.bullets.map(n=>`<li>${e(n)}</li>`).join("")}</ul>
+      <div class="row end">${l?'<button class="btn ghost" id="prev">←</button>':""}<button class="btn" id="next">${s?e("Inizia"):e("Avanti")}</button></div></div>`,c("next").onclick=()=>{if(s){try{localStorage.setItem("pp_tutorial","1")}catch{}location.hash="#/"}else l++,a()},c("prev")?.addEventListener("click",()=>{l--,a()})};a()}export async function calculator(){h(t("Calcola prezzo"));const o=v();o.innerHTML=p(t("Calcola prezzo"))+q();const a=(await $(u.from("printer_models").select("*").eq("status","approved").order("brand")).catch(()=>[])).filter(m=>m.est_flow_mm3s||m.est_z_speed_mm_h);if(!a.length){o.innerHTML=p(t("Calcola prezzo"))+y("🧮",t("Nessuna stampante con i dati per la stima."));return}o.innerHTML=`${p(t("Calcola prezzo"))}
+    <div class="card"><h2>${e("Stampante")}</h2>
+      <div class="row"><label class="chip"><input type="radio" name="tech" value="FDM" checked> ${e("Filamento")}</label><label class="chip"><input type="radio" name="tech" value="Resina"> ${e("Resina")}</label></div>
+      <label for="pm">${e("Scegli la stampante")}</label><select id="pm"></select>
+      <label for="mat">${e("Materiale")}</label><select id="mat"></select></div>
+    <div class="card"><h2>${e("Il pezzo")}</h2>
+      <label for="vol">${e("Volume del modello (cm³)")}</label><input id="vol" inputmode="decimal" value="20"><p class="small muted">${e("Lo trovi nello slicer o nella pagina dell'STL.")}</p>
+      <label for="h">${e("Altezza (mm)")}</label><input id="h" inputmode="decimal" value="40"><p class="small muted">${e("Con la resina il tempo dipende dall'altezza.")}</p>
+      <label for="qty">${e("Quantità")}</label><input id="qty" type="number" min="1" max="100" value="1"></div>
+    <div class="card"><h2>${e("Tariffe del maker")}</h2><div class="row"><label>${e("€ all'ora")}<input id="hr" inputmode="decimal" value="1,50" style="width:110px"></label>
+      <label>${e("€ al grammo")}<input id="gr" inputmode="decimal" value="0,05" style="width:110px"></label></div>
+      <p class="small muted">${e("Valori tipici: cambiali con quelli del maker che ti interessa.")}</p>
+      <label class="row"><input type="checkbox" id="ship"> ${e("Spedizione in Italia")}</label><p class="small muted">${e("Altrimenti ritiro di persona")}</p></div>
+    <div class="card result" id="res"></div>`;const i=()=>o.querySelector("input[name=tech]:checked").value,s=()=>{const m=a.filter(d=>i()==="Resina"==(d.technology==="Resina"));c("pm").innerHTML=m.map(d=>`<option value="${r(d.id)}">${r(d.brand+" "+d.model)}</option>`).join(""),c("mat").innerHTML=(i()==="Resina"?E.RESIN:E.FDM).map(d=>`<option>${r(d)}</option>`).join(""),n()},n=()=>{const m=a.find(D=>D.id===c("pm").value),d=m&&Y({model:m,hourlyRate:S(c("hr").value)??0,gramRate:S(c("gr").value)??0,material:c("mat").value,volumeCm3:S(c("vol").value)??0,heightMm:S(c("h").value)??0,quantity:+c("qty").value||1,shipping:c("ship").checked});c("res").innerHTML=!d||!(S(c("vol").value)>0)?`<p>${e("Controlla i numeri qui sotto.")}</p>`:`
+      <p class="small muted">${e("Prezzo stimato")}</p><p class="big">${b(d.total)}</p>
+      <p>${e("{0} di stampa · {1} g · pronta in {2} giorni",B(d.minutes),C(d.grams,0),d.readyInDays)}</p>
+      ${c("ship").checked?`<p class="small">${e("A casa in circa {0} giorni",d.deliveryInDays)}</p>`:""}
+      <details><summary>${e("Come si arriva al prezzo")}</summary><table class="calc">
+        <tr><td>${e("Materiale")}</td><td>${b(d.materialCost)}</td></tr><tr><td>${e("Stampa")}</td><td>${b(d.machineCost)}</td></tr>
+        <tr><td>${e("Preparazione")}</td><td>${b(d.setupFee)}</td></tr><tr><td>${e("Servizio PrintPrompt")} (${Math.round(H.COMMISSION*100)}%)</td><td>${b(d.commission)}</td></tr>
+        ${d.shipping?`<tr><td>${e("Spedizione")}</td><td>${b(d.shipping)}</td></tr>`:""}<tr><th>${e("Totale")}</th><th>${b(d.total)}</th></tr></table></details>`};o.querySelectorAll("input[name=tech]").forEach(m=>m.onchange=s),["pm","mat","vol","h","qty","hr","gr","ship"].forEach(m=>c(m).addEventListener("input",n)),s()}

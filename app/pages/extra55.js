@@ -1,561 +1,98 @@
-// PrintPrompt web — migliorie 55 (SQL 55): clienti e maker, doc "quarte 100 migliorie" (gruppi 2 e 3).
-// Email sugli ordini, indennizzo per i ritardi, data entro cui serve, primo pezzo da approvare, Plus, recensioni utili,
-// pagamento a 30 giorni, numero d'ordine, promemoria dei ricambi, riparo o ricompro, misure a confronto, link di pagamento,
-// videochiamata, suggerimenti nella ricerca, modifica dei messaggi, bozze sincronizzate, IVA OSS, spese e utile, timer
-// della post-produzione, chiosco, listini riservati, voto al cliente, mercatino dell'usato, acquisto di gruppo,
-// prelievi, commissioni, rimborso in credito, stampe di notte, "Condividi" verso il sito.
-import {
-  sb, state, t, T, esc, rpc, rpcOr, toast, errText, formBox, confirmBox, view, $, backBar, loading, empty,
-  setTitle, requireAccount, myId, fmtDay, fmtDateTime, euro, num, item, chip, parseDecimal, isGuest, edge,
-} from "../core.js";
-import { openExternal } from "../native.js";
-
-const page = (title, back, body) => { setTitle(title); view().innerHTML = `${backBar(title, back)}<div class="narrow">${body}</div>`; };
-const pay = (body) => import("./extra51.js").then((x) => x.payEdge({ ...body, from: "web", language: document.documentElement.lang || "it" }));
-const list = (rows) => `<div class="list menu">${rows.map(([h, i, a, b]) => item(h, i, t(a), b ? t(b) : "")).join("")}</div>`;
-const today = () => new Date().toISOString().slice(0, 10);
-
-// ================================================================ hub (#/altro)
-export async function hub55() {
-  setTitle(t("Altre funzioni"));
-  const maker = !!state.maker;
-  view().innerHTML = `${backBar(t("Altre funzioni"), "#/profilo")}<div class="narrow">
-    <h2 class="sub">${T("Per i clienti")}</h2>${list([
-      ["#/email-ordini", "✉️", "Email sugli ordini e rimborsi", "Email a ogni cambio di stato, rimborso in credito con bonus"],
-      ["#/plus", "⭐", "PrintPrompt Plus", "Spedizione gratis dai maker che aderiscono, assistenza prima"],
-      ["#/promemoria", "⏰", "Promemoria dei ricambi", "Ti ricordiamo quando un pezzo va cambiato"],
-      ["#/riparo", "🔧", "Riparo o ricompro?", "Confronta il ricambio stampato con un oggetto nuovo"],
-      ["#/quanto-grande", "📏", "Quanto è grande?", "Il pezzo accanto a una moneta, una carta e una mano"],
-      ["#/pagamenti-30", "🏢", "Pagamento a 30 giorni (aziende)", "Fatture aperte e fido"],
-      ["#/strumenti", "🧰", "Strumenti 3D", "Viti, ingranaggi, formine, Braille, QR in rilievo e altro"],
-      ["#/traduzione", "🌍", "Correggi una traduzione", "Segnala una frase tradotta male"],
-      ["#/pulsante", "🖨️", "Pulsante \"Stampalo con PrintPrompt\"", "Per designer e blog"],
-    ])}
-    ${maker ? `<h2 class="sub">${T("Per i maker")}</h2>${list([
-      ["#/maker/prelievi", "🏦", "Prelievi e commissioni", "Ritira i guadagni quando vuoi, anche in pochi minuti"],
-      ["#/maker/link-pagamento", "🔗", "Link di pagamento", "Per i tuoi clienti che non usano PrintPrompt"],
-      ["#/maker/spese", "🧾", "Spese e utile del mese", "Entrate meno spese, tempo di lavoro a mano"],
-      ["#/maker/opzioni55", "⚙️", "Consulenza, lavoro a mano, spedizione Plus", ""],
-      ["#/maker/listini", "🏷️", "Listini riservati alle aziende", "Sconto applicato da solo ai loro ordini"],
-      ["#/maker/oss", "🇪🇺", "IVA OSS (vendite nell'UE)", "Per i professionisti che spediscono all'estero"],
-      ["#/chiosco", "🖥️", "Modalità chiosco", "Un tablet al bancone per chi passa"],
-      ["#/notte", "🌙", "Stampe lunghe di notte", "Quando la corrente costa meno"],
-      ["#/mercatino", "♻️", "Mercatino dell'usato tra maker", ""],
-      ["#/acquisti-gruppo", "📦", "Acquisto di gruppo del filamento", ""],
-      ["#/maker/google", "⭐", "Recensioni su Google", "Link alla tua scheda dopo le consegne andate bene"],
-    ])}` : ""}
-    ${state.me?.is_admin ? `<h2 class="sub">Admin</h2>${list([["#/admin/aziende", "🏢", "Admin: aziende a 30 giorni e aliquote IVA", ""], ["#/admin/crescita", "📈", "Admin: crescita e qualità", "Iscritti, clienti che tornano, zone senza maker, AI, traduzioni"]])}` : ""}</div>`;
-}
-
-// ================================================================ 23, 65 · email e rimborsi (#/email-ordini)
-export async function prefsPage() {
-  if (requireAccount()) return;
-  const p = await rpcOr("email_prefs55", {}, {});
-  page(t("Email sugli ordini e rimborsi"), "#/altro", `<div class="card">
-      <label class="check"><input type="checkbox" id="em"${p.email_status !== false ? " checked" : ""}> ✉️ ${T("Mandami un'email a ogni cambio di stato")}</label>
-      <p class="small muted">${T("Offerta ricevuta, ordine confermato, in stampa, pronto o spedito, consegnato: utile se non apri spesso l'app.")}</p></div>
-    <div class="card"><label class="check"><input type="checkbox" id="rc"${p.refund_credit ? " checked" : ""}> 🎁 ${T("Rimborsi in credito PrintPrompt con il {0}% in più", p.refund_bonus || 0)}</label>
-      <p class="small muted">${T("Se un ordine viene rimborsato, invece dei soldi sulla carta ricevi credito da usare per le prossime stampe, con un bonus. Il credito non si può cambiare in soldi.")}</p></div>`);
-  const save = (k, el) => rpc("email_prefs_set55", { p_email: k === "em" ? el.checked : null, p_refund_credit: k === "rc" ? el.checked : null })
-    .then(() => toast(t("Salvato"))).catch((e) => { el.checked = !el.checked; toast(errText(e)); });
-  $("em").onchange = (e) => save("em", e.target);
-  $("rc").onchange = (e) => save("rc", e.target);
-}
-
-// ================================================================ 27 · Plus (#/plus)
-export async function plusPage() {
-  if (requireAccount()) return;
-  const sid = new URLSearchParams(location.hash.split("?")[1] || "").get("session");
-  if (sid) { await pay({ action: "plus_confirm", session_id: sid }).catch(() => {}); history.replaceState(null, "", "#/plus"); }
-  const x = await rpcOr("plus_info55", {}, {});
-  page("PrintPrompt Plus", "#/altro", `<div class="card"><h3>⭐ PrintPrompt Plus</h3>
-      <ul><li>${T("Spedizione gratis dai maker che aderiscono (segno 🚚 Plus sul profilo)")}</li><li>${T("Assistenza prima degli altri")}</li><li>${T("Segno Plus nelle tue richieste")}</li></ul>
-      ${x.active ? `<p>✅ ${T("Attivo fino al {0}", fmtDay(x.until))}</p><button class="btn ghost" id="pc">${x.cancel ? T("Riattiva il rinnovo") : T("Disdici (resta attivo fino alla scadenza)")}</button>`
-        : x.enabled && x.price ? `<p><strong>${euro(x.price)}</strong> ${T("al mese, disdici quando vuoi")}</p><button class="btn" id="ps">${T("Attiva Plus")}</button>`
-        : `<p class="muted">${T("Plus arriva presto.")}</p>`}</div>`);
-  $("ps")?.addEventListener("click", async (e) => { e.target.disabled = true; try { openExternal((await pay({ action: "plus_subscribe" })).url); } catch (err) { toast(errText(err)); e.target.disabled = false; } });
-  $("pc")?.addEventListener("click", async () => { try { await pay({ action: x.cancel ? "plus_resume" : "plus_cancel" }); toast(t("Fatto")); plusPage(); } catch (e) { toast(errText(e)); } });
-}
-
-// ================================================================ 34 · promemoria dei ricambi (#/promemoria)
-export async function remindersPage() {
-  if (requireAccount()) return;
-  const { data } = await sb.from("part_reminders").select("*").eq("user_id", myId()).order("next_on");
-  page(t("Promemoria dei ricambi"), "#/altro", `<p class="muted">${T("Guarnizioni, filtri, ganci: ti avvisiamo quando è ora di ristamparli.")}</p>
-    <div class="list">${(data || []).map((r) => `<div class="mrow"><span class="mrow-ico">⏰</span><span class="grow"><strong translate="no">${esc(r.title)}</strong><br>
-      <span class="small muted">${T("Prossimo: {0} · ogni {1} mesi", fmtDay(r.next_on), r.every_months)}</span></span>
-      ${r.request_id ? `<a class="btn ghost small" href="#/chat/${esc(r.request_id)}">${T("Ristampa")}</a>` : ""}<button class="btn ghost small" data-del="${esc(r.id)}">✕</button></div>`).join("")
-      || empty("⏰", t("Nessun promemoria"), t("Lo aggiungi da una richiesta consegnata o qui sotto."))}</div>
-    <button class="btn" id="add">${T("Aggiungi un promemoria")}</button>`);
-  $("add").onclick = () => addReminder(null, "").then((ok) => ok && remindersPage());
-  view().querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => { await sb.from("part_reminders").delete().eq("id", b.dataset.del); remindersPage(); }));
-}
-async function addReminder(requestId, title) {
-  const r = await formBox({ title: t("Promemoria del ricambio"), fields: [
-    { id: "t", label: t("Cosa va cambiato"), value: title, max: 80, required: true },
-    { id: "m", label: t("Ogni quanti mesi"), type: "number", value: 6, min: 1, maxv: 60 },
-  ] });
-  if (!r) return false;
-  const months = Math.max(1, Math.min(60, Math.round(r.m || 6)));
-  const next = new Date(); next.setMonth(next.getMonth() + months);
-  const { error } = await sb.from("part_reminders").insert({ title: r.t, every_months: months, next_on: next.toISOString().slice(0, 10), request_id: requestId });
-  if (error) { toast(errText(error)); return false; }
-  toast(t("Ti avviseremo il {0}", fmtDay(next.toISOString().slice(0, 10)))); return true;
-}
-
-// ================================================================ 35 · riparo o ricompro (#/riparo)
-export async function repairPage() {
-  page(t("Riparo o ricompro?"), "#/altro", `<p class="muted">${T("Confronta il ricambio stampato con un oggetto nuovo: soldi e rifiuti risparmiati.")}</p>
-    <div class="card"><label>${T("Prezzo del ricambio stampato (€)")}<input id="a" inputmode="decimal" value="8"></label>
-      <label>${T("Prezzo dell'oggetto nuovo (€)")}<input id="b" inputmode="decimal" value="120"></label>
-      <label>${T("Peso dell'oggetto nuovo (kg, circa)")}<input id="w" inputmode="decimal" value="5"></label>
-      <label>${T("Anni che ha già")}<input id="y" inputmode="decimal" value="4"></label></div><div id="out"></div>`);
-  const calc = () => {
-    const a = parseDecimal($("a").value) || 0, b = parseDecimal($("b").value) || 0, w = parseDecimal($("w").value) || 0, y = parseDecimal($("y").value) || 0;
-    const save = b - a, ok = a > 0 && b > 0 && a < b * 0.5 && y < 12;
-    $("out").innerHTML = a > 0 && b > 0 ? `<div class="card ${ok ? "" : "warn"}"><h3>${ok ? "🔧 " + T("Conviene riparare") : "🛒 " + T("Valuta l'oggetto nuovo")}</h3>
-      <p>${T("Risparmi {0}", euro(Math.max(0, save)))} · ${T("Eviti circa {0} kg di rifiuti e {1} kg di CO₂", num(w, 1), num(w * 6, 0))}</p>
-      <p class="small muted">${ok ? T("Il ricambio costa meno della metà del nuovo.") : y >= 12 ? T("L'oggetto è vecchio: altri pezzi potrebbero rompersi presto.") : T("Il ricambio costa quasi quanto il nuovo.")}</p>
-      ${ok ? `<a class="btn" href="#/">${T("Trova un maker")}</a>` : ""}</div>` : "";
-  };
-  view().querySelectorAll("input").forEach((i) => (i.oninput = calc));
-  calc();
-}
-
-// ================================================================ 36 · misure a confronto (#/quanto-grande)
-const REFS = [["🪙", "Moneta da 2 €", 25.75, 25.75], ["💳", "Carta di credito", 85.6, 54], ["✋", "Mano", 185, 85]];
-export function sizeSvg(x, y, z) {
-  const w = Math.max(x || 0, 1), h = Math.max(z || y || 0, 1), maxH = Math.max(h, 185);
-  const k = 160 / maxH, gap = 14;
-  let cx = 10;
-  const parts = [[null, t("Il pezzo"), w, h], ...REFS.map(([i, n, a, b]) => [i, t(n), a, b])].map(([icon, name, a, b], idx) => {
-    const W = a * k, H = b * k, s = `<g><rect x="${cx}" y="${170 - H}" width="${W}" height="${H}" rx="${idx === 1 ? W / 2 : 4}" fill="${idx ? "#cfd8e3" : "#2f6fdb"}" opacity="${idx ? 0.8 : 1}"/>
-      <text x="${cx + W / 2}" y="188" font-size="10" text-anchor="middle">${esc(name)}</text></g>`;
-    cx += W + gap; return s;
-  }).join("");
-  return `<svg viewBox="0 0 ${cx} 196" style="width:100%;max-width:${Math.min(560, cx * 1.6)}px" role="img" aria-label="${T("Il pezzo accanto a oggetti noti")}">${parts}</svg>
-    <p class="small muted">${T("Pezzo: {0} × {1} × {2} mm", num(x, 0), num(y, 0), num(z, 0))}</p>`;
-}
-export async function sizePage() {
-  page(t("Quanto è grande?"), "#/altro", `<div class="card row wrap"><label class="grow">X (mm)<input id="sx" inputmode="decimal" value="60"></label>
-    <label class="grow">Y (mm)<input id="sy" inputmode="decimal" value="40"></label><label class="grow">Z (mm)<input id="sz" inputmode="decimal" value="30"></label></div><div class="card" id="svg"></div>`);
-  const draw = () => { $("svg").innerHTML = sizeSvg(parseDecimal($("sx").value), parseDecimal($("sy").value), parseDecimal($("sz").value)); };
-  view().querySelectorAll("input").forEach((i) => (i.oninput = draw));
-  draw();
-}
-
-// ================================================================ 37 · link di pagamento (#/maker/link-pagamento e #/paga/<codice>)
-export async function payLinksPage() {
-  if (requireAccount()) return;
-  const { data } = await sb.from("pay_links").select("*").eq("maker_id", myId()).order("created_at", { ascending: false }).limit(50);
-  const st = { open: t("Da pagare"), paid: t("Pagato, in attesa di conferma"), received: t("Ricevuto"), cancelled: t("Annullato") };
-  page(t("Link di pagamento"), "#/altro", `<p class="muted">${T("Per un tuo cliente che non usa PrintPrompt: paga con carta e i soldi ti arrivano quando conferma di aver ricevuto il pezzo (o dopo 14 giorni), meno la commissione.")}</p>
-    <button class="btn" id="new">${T("Nuovo link")}</button>
-    <div class="list">${(data || []).map((l) => `<div class="mrow"><span class="grow"><strong>${euro(l.amount)}</strong> · <span translate="no">${esc(l.description)}</span><br>
-      <span class="small muted">${esc(st[l.status] || l.status)} · ${esc(fmtDay(l.created_at))}${l.buyer_name ? ` · <span translate="no">${esc(l.buyer_name)}</span>` : ""}</span></span>
-      ${l.status === "open" ? `<button class="btn ghost small" data-copy="${esc(l.token)}">${T("Copia")}</button><button class="btn ghost small" data-x="${esc(l.id)}">✕</button>` : ""}</div>`).join("")}</div>`);
-  const url = (tk) => location.origin + location.pathname + "#/paga/" + tk;
-  $("new").onclick = async () => {
-    const r = await formBox({ title: t("Nuovo link"), fields: [
-      { id: "a", label: t("Importo (€)"), required: true }, { id: "d", label: t("Per cosa"), max: 200, required: true },
-      { id: "b", label: t("Nome del cliente (facoltativo)"), max: 80 }] });
-    if (!r) return;
-    try { const tk = await rpc("pay_link_create55", { p_amount: parseDecimal(r.a), p_description: r.d, p_buyer: r.b || "" }); await navigator.clipboard?.writeText(url(tk)).catch(() => {}); toast(t("Link copiato: mandalo al cliente")); payLinksPage(); }
-    catch (e) { toast(errText(e)); }
-  };
-  view().querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => navigator.clipboard?.writeText(url(b.dataset.copy)).then(() => toast(t("Copiato")))));
-  view().querySelectorAll("[data-x]").forEach((b) => (b.onclick = () => rpc("pay_link_cancel55", { p_id: b.dataset.x }).then(payLinksPage).catch((e) => toast(errText(e)))));
-}
-export async function payPublic(token) {
-  setTitle(t("Pagamento"));
-  view().innerHTML = `<div class="narrow" id="pl">${loading()}</div>`;
-  let l;
-  try { l = await edge("payments", { action: "link_info", token }); } catch (e) { $("pl").innerHTML = empty("⚠️", t("Link non valido"), errText(e)); return; }
-  const back = new URLSearchParams(location.hash.split("?")[1] || "").get("session");
-  $("pl").innerHTML = `<div class="card"><h2>${euro(l.amount)}</h2><p translate="no">${esc(l.description)}</p>
-    <p class="small muted">${T("Da pagare a:")} <strong translate="no">${esc(l.maker)}</strong>${l.city ? ` · <span translate="no">${esc(l.city)}</span>` : ""}</p>
-    ${l.status === "open" ? `<button class="btn" id="go">${T("Paga con carta")}</button><p class="small muted">${T("Pagamento sicuro con Stripe. PrintPrompt tiene i soldi finché confermi di aver ricevuto il pezzo (al massimo 14 giorni).")}</p>`
-      : l.status === "paid" ? `<p>✅ ${T("Pagato. Quando ricevi il pezzo, confermalo qui: il maker riceverà i soldi.")}</p><button class="btn" id="ok">${T("Ho ricevuto il pezzo")}</button>`
-      : `<p>${l.status === "received" ? "✅ " + T("Tutto concluso, grazie!") : T("Questo link non è più attivo.")}</p>`}
-    ${back && l.status === "open" ? `<p class="small">${T("Il pagamento è in verifica: ricarica la pagina tra poco.")}</p>` : ""}</div>`;
-  $("go")?.addEventListener("click", async (e) => { e.target.disabled = true; try { location.href = (await edge("payments", { action: "link_pay", token, language: document.documentElement.lang || "it" })).url; } catch (err) { toast(errText(err)); e.target.disabled = false; } });
-  $("ok")?.addEventListener("click", async () => { try { await edge("payments", { action: "link_confirm", token }); payPublic(token); } catch (e) { toast(errText(e)); } });
-}
-
-// ================================================================ 31 · pagamento a 30 giorni (#/pagamenti-30)
-export async function net30Page() {
-  if (requireAccount()) return;
-  if (new URLSearchParams(location.hash.split("?")[1] || "").get("session")) { toast(t("Pagamento ricevuto, grazie")); history.replaceState(null, "", "#/pagamenti-30"); }
-  const x = await rpcOr("my_net30_55", {}, null);
-  page(t("Pagamento a 30 giorni"), "#/altro", !x || !(+x.limit > 0) ? `<p>${T("Le aziende verificate possono confermare gli ordini senza carta e pagare la fattura entro 30 giorni. Chiedilo all'assistenza indicando ragione sociale e P.IVA.")}</p><a class="btn" href="#/aiuto">${T("Scrivi all'assistenza")}</a>`
-    : `<div class="card"><p>${T("Fido: {0} · da pagare: {1}", euro(x.limit), euro(x.open))}</p></div>
-      <div class="list">${(x.invoices || []).map((i) => `<div class="mrow"><span class="grow"><strong>${euro(i.amount)}</strong>${i.po ? ` · ${T("Ordine")} <span translate="no">${esc(i.po)}</span>` : ""}<br>
-        <span class="small ${!i.paid_at && i.due < today() ? "bad" : "muted"}">${i.paid_at ? T("Pagata il {0}", fmtDay(i.paid_at)) : T("Scade il {0}", fmtDay(i.due))}</span></span>
-        ${i.paid_at ? "" : `<button class="btn small" data-pay="${esc(i.id)}">${T("Paga")}</button>`}</div>`).join("") || empty("🧾", t("Nessuna fattura"))}</div>`);
-  view().querySelectorAll("[data-pay]").forEach((b) => (b.onclick = async () => { b.disabled = true; try { const r = await pay({ action: "net30_pay", payment_id: b.dataset.pay }); if (r.url) openExternal(r.url); else net30Page(); } catch (e) { toast(errText(e)); b.disabled = false; } }));
-}
-export async function adminNet30() {
-  if (!state.me?.is_admin) return page("Admin", "#/altro", empty("🔒", t("Solo per amministratori")));
-  const [rows, { data: vat }] = await Promise.all([rpcOr("admin_net30_list55", {}, []), sb.from("vat_rates").select("*").order("country")]);
-  page("Admin: aziende e IVA", "#/altro", `<h2 class="sub">${T("Aziende a 30 giorni")}</h2>
-    <p class="small muted">${T("Per dare un fido apri il profilo dell'azienda nell'admin e copia il suo id qui.")}</p><button class="btn" id="add">${T("Imposta un fido")}</button>
-    <div class="list">${rows.map((r) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(r.name)}</strong><br><span class="small">${T("Fido {0} · aperto {1}", euro(r.net30_limit), euro(r.open))}${+r.overdue > 0 ? ` · <span class="bad">${T("scaduto {0}", euro(r.overdue))}</span>` : ""}</span></span></div>`).join("")}</div>
-    <h2 class="sub">${T("Aliquote IVA ordinarie (OSS)")}</h2><div class="list">${(vat || []).map((v) => `<div class="mrow"><span class="grow">${esc(v.country)} · ${esc(v.name)}</span><button class="btn ghost small" data-c="${esc(v.country)}" data-r="${esc(v.rate)}">${num(v.rate, 1)}%</button></div>`).join("")}</div>`);
-  $("add").onclick = async () => {
-    const r = await formBox({ title: t("Imposta un fido"), fields: [{ id: "u", label: "ID utente", required: true }, { id: "l", label: t("Fido (€), 0 per togliere"), required: true }] });
-    if (r) rpc("admin_net30_set55", { p_user: r.u, p_limit: parseDecimal(r.l) || 0 }).then(adminNet30).catch((e) => toast(errText(e)));
-  };
-  view().querySelectorAll("[data-c]").forEach((b) => (b.onclick = async () => {
-    const r = await formBox({ title: b.dataset.c, fields: [{ id: "r", label: t("Aliquota %"), value: b.dataset.r }] });
-    if (r) rpc("admin_vat_rate_set55", { p_country: b.dataset.c, p_rate: parseDecimal(r.r) }).then(adminNet30).catch((e) => toast(errText(e)));
-  }));
-}
-
-// ================================================================ 61, 62, 63, 64 · prelievi e commissioni (#/maker/prelievi)
-export async function payoutsPage() {
-  if (requireAccount()) return;
-  page(t("Prelievi e commissioni"), "#/altro", `<div id="po">${loading()}</div>`);
-  const [info, fee] = await Promise.all([pay({ action: "payout_info" }).catch((e) => ({ error: errText(e) })), rpcOr("my_fee55", {}, null)]);
-  $("po").innerHTML = `${fee ? `<div class="card"><h3>${T("Le tue commissioni")}</h3><p>${T("Stampe: {0}% · file digitali: {1}% · piccole serie: {2}%", num(fee.print * 100, 0), num(fee.digital * 100, 0), num(Math.min(fee.series, fee.print) * 100, 0))}</p></div>` : ""}
-    ${info.error ? `<p class="muted">${esc(info.error)}</p>` : `<div class="card"><h3>🏦 ${T("Saldo su Stripe")}</h3>
-      <p>${T("Disponibile: {0} · in arrivo: {1}", euro(info.available), euro(info.pending))}</p>
-      <label class="check"><input type="checkbox" id="man"${info.mode === "manual" ? " checked" : ""}> ${T("Lascia i soldi nel saldo e li prelevo io quando voglio")}</label>
-      ${info.mode === "manual" ? `<div class="row wrap"><button class="btn" id="std"${info.available >= 1 ? "" : " disabled"}>${T("Preleva {0} (1-2 giorni)", euro(info.available))}</button>
-        <button class="btn ghost" id="ins"${info.instant >= 1 ? "" : " disabled"}>⚡ ${T("Preleva subito {0}", euro(info.instant))}</button></div>
-        <p class="small muted">${T("Il prelievo istantaneo arriva in pochi minuti su una carta di debito collegata a Stripe; Stripe trattiene circa l'1%. Non tutte le banche lo permettono.")}</p>` : ""}</div>`}`;
-  $("man")?.addEventListener("change", async (e) => { try { await pay({ action: "payout_mode", mode: e.target.checked ? "manual" : "auto" }); payoutsPage(); } catch (err) { e.target.checked = !e.target.checked; toast(errText(err)); } });
-  const now = async (method) => { try { const r = await pay({ action: "payout_now", method }); toast(t("Prelievo di {0} partito", euro(r.amount))); payoutsPage(); } catch (e) { toast(errText(e)); } };
-  $("std")?.addEventListener("click", () => now("standard"));
-  $("ins")?.addEventListener("click", () => now("instant"));
-}
-
-// ================================================================ 49, 50 · spese, utile, lavoro a mano (#/maker/spese)
-const CATS = [["filamento", "Filamento"], ["ricambi", "Ricambi"], ["corrente", "Corrente"], ["spedizioni", "Spedizioni"], ["attrezzi", "Attrezzi"], ["altro", "Altro"]];
-export async function expensesPage(month) {
-  if (requireAccount()) return;
-  const m = month || today().slice(0, 7);
-  const m0 = m + "-01", m1 = new Date(new Date(m0).setMonth(new Date(m0).getMonth() + 1)).toISOString().slice(0, 10);
-  const [sum, { data: rows }] = await Promise.all([rpcOr("maker_month55", { p_month: m0 }, {}), sb.from("maker_expenses").select("*").eq("maker_id", myId()).gte("day", m0).lt("day", m1).order("day", { ascending: false })]);
-  const shift = (d) => { const x = new Date(m0); x.setMonth(x.getMonth() + d); return x.toISOString().slice(0, 7); };
-  page(t("Spese e utile del mese"), "#/altro", `<div class="row"><button class="btn ghost small" id="pv">‹</button><h2 class="grow center">${esc(new Date(m0 + "T12:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</h2><button class="btn ghost small" id="nx">›</button></div>
-    <div class="card"><p>${T("Entrate (girate da PrintPrompt): {0}", euro(sum.income || 0))}<br>${T("Spese: {0}", euro(sum.expenses || 0))}</p>
-      <h3>${T("Utile: {0}", euro((sum.income || 0) - (sum.expenses || 0)))}</h3>${sum.labor_min ? `<p class="small muted">${T("Lavoro a mano cronometrato: {0} min", sum.labor_min)}</p>` : ""}
-      <p class="small muted">${T("Le entrate fuori da PrintPrompt non sono contate. Per le tasse vale quello che dice il tuo commercialista.")}</p></div>
-    <button class="btn" id="add">${T("Aggiungi una spesa")}</button><p class="small muted">${T("Nell'app Android puoi fotografare lo scontrino: l'importo si legge da solo.")}</p>
-    <div class="list">${(rows || []).map((r) => `<div class="mrow"><span class="grow"><strong>${euro(r.amount)}</strong> · ${esc(t(CATS.find((c) => c[0] === r.category)?.[1] || r.category))}<br><span class="small muted">${esc(fmtDay(r.day))}${r.note ? ` · <span translate="no">${esc(r.note)}</span>` : ""}</span></span><button class="btn ghost small" data-del="${esc(r.id)}">✕</button></div>`).join("")}</div>`);
-  $("pv").onclick = () => expensesPage(shift(-1));
-  $("nx").onclick = () => expensesPage(shift(1));
-  $("add").onclick = async () => {
-    const r = await formBox({ title: t("Aggiungi una spesa"), fields: [{ id: "a", label: t("Importo (€)"), required: true },
-      { id: "c", label: t("Tipo"), type: "select", options: CATS.map(([v, l]) => [v, t(l)]), value: "filamento" },
-      { id: "d", label: t("Data"), type: "date", value: today() }, { id: "n", label: t("Nota"), max: 120 }] });
-    if (!r) return;
-    const { error } = await sb.from("maker_expenses").insert({ amount: parseDecimal(r.a), category: r.c, day: r.d || today(), note: r.n || "" });
-    if (error) toast(errText(error)); else expensesPage(m);
-  };
-  view().querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => { await sb.from("maker_expenses").delete().eq("id", b.dataset.del); expensesPage(m); }));
-}
-
-// ================================================================ 27, 38, 50 · opzioni del maker (#/maker/opzioni55)
-export async function makerOptions55() {
-  if (requireAccount()) return;
-  const { data: m } = await sb.from("makers").select("plus_free_ship, consult_price, labor_rate").eq("id", myId()).maybeSingle();
-  if (!m) return page(t("Opzioni"), "#/altro", empty("🙂", t("Solo per i maker")));
-  page(t("Opzioni"), "#/altro", `<div class="card"><label class="check"><input type="checkbox" id="ps"${m.plus_free_ship ? " checked" : ""}> 🚚 ${T("Spedizione gratis ai clienti Plus")}</label>
-      <p class="small muted">${T("I clienti Plus ti trovano più facilmente; la spedizione la togli tu dall'offerta.")}</p></div>
-    <div class="card"><label>${T("Prezzo della videochiamata di consulenza (15 min, €)")}<input id="cp" inputmode="decimal" value="${m.consult_price != null ? esc(num(m.consult_price)) : ""}" placeholder="${T("Vuoto = non la offro")}"></label>
-      <label>${T("Quanto chiedi all'ora per il lavoro a mano (€)")}<input id="lr" inputmode="decimal" value="${m.labor_rate != null ? esc(num(m.labor_rate)) : ""}"></label>
-      <button class="btn" id="sv">${T("Salva")}</button></div>`);
-  $("ps").onchange = (e) => rpc("maker_plus_ship_set55", { p_on: e.target.checked }).then(() => toast(t("Salvato"))).catch((err) => toast(errText(err)));
-  $("sv").onclick = async () => {
-    const { error } = await sb.from("makers").update({ consult_price: $("cp").value.trim() ? parseDecimal($("cp").value) : null, labor_rate: $("lr").value.trim() ? parseDecimal($("lr").value) : null }).eq("id", myId());
-    toast(error ? errText(error) : t("Salvato"));
-  };
-}
-
-// ================================================================ 53 · listini riservati (#/maker/listini)
-export async function priceListsPage() {
-  if (requireAccount()) return;
-  const rows = await rpcOr("my_price_lists55", {}, []);
-  page(t("Listini riservati alle aziende"), "#/altro", `<p class="muted">${T("Uno sconto fisso per un cliente: quando gli fai un prezzo, lo sconto si applica da solo e compare in chat. Lo aggiungi dalla pagina di una sua richiesta (menu del maker).")}</p>
-    <div class="list">${rows.map((r) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(r.name)}</strong> · −${r.discount_pct}%${r.note ? `<br><span class="small muted" translate="no">${esc(r.note)}</span>` : ""}</span></div>`).join("") || empty("🏷️", t("Nessun listino"))}</div>`);
-}
-
-// ================================================================ 48 · IVA OSS (#/maker/oss)
-export async function ossPage(y, q) {
-  if (requireAccount()) return;
-  const now = new Date(), year = +y || now.getFullYear(), quarter = +q || Math.floor(now.getMonth() / 3) + 1;
-  const rows = await rpcOr("maker_oss55", { p_year: year, p_quarter: quarter }, []);
-  page(t("IVA OSS (vendite nell'UE)"), "#/altro", `<p class="muted">${T("Se sei un professionista e vendi a privati in altri paesi UE oltre 10.000 € l'anno, l'IVA è quella del paese del cliente e si dichiara ogni trimestre con lo sportello OSS. Qui trovi le vendite spedite all'estero divise per paese, con l'IVA scorporata all'aliquota ordinaria.")}</p>
-    <div class="row"><select id="yq">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const d = new Date(now.getFullYear(), now.getMonth() - i * 3, 1), yy = d.getFullYear(), qq = Math.floor(d.getMonth() / 3) + 1; return `<option value="${yy}-${qq}"${yy === year && qq === quarter ? " selected" : ""}>${qq}° ${T("trimestre")} ${yy}</option>`; }).join("")}</select></div>
-    <table class="table"><tr><th>${T("Paese")}</th><th>${T("Ordini")}</th><th>${T("Incassato")}</th><th>${T("IVA")}</th></tr>
-      ${rows.map((r) => `<tr><td>${esc(r.name)} (${num(r.rate, 1)}%)</td><td>${r.orders}</td><td>${euro(r.gross)}</td><td>${euro(r.vat)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">${T("Nessuna vendita all'estero in questo trimestre.")}</td></tr>`}</table>
-    <p class="small muted">${T("Le aliquote ridotte e il controllo finale li fa il commercialista.")}</p>`);
-  $("yq").onchange = (e) => { const [a, b] = e.target.value.split("-"); ossPage(a, b); };
-}
-
-// ================================================================ 52 · chiosco (#/chiosco)
-export async function kioskPage() {
-  if (requireAccount()) return;
-  if (!state.maker) return page(t("Modalità chiosco"), "#/altro", empty("🙂", t("Solo per i maker")));
-  const { data: rows } = await sb.from("kiosk_requests").select("*").eq("maker_id", myId()).order("created_at", { ascending: false }).limit(30);
-  page(t("Modalità chiosco"), "#/altro", `<p class="muted">${T("Apri questa pagina sul tablet del bancone e tocca \"Avvia\": chi passa lascia nome, contatto e file, e tu lo ritrovi qui.")}</p>
-    <button class="btn" id="go">${T("Avvia il chiosco")}</button>
-    <div class="list">${(rows || []).map((r) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(r.name)}</strong> · <span translate="no">${esc(r.contact)}</span><br>
-      <span class="small muted">${esc(fmtDateTime(r.created_at))}${r.file_name ? ` · <span translate="no">${esc(r.file_name)}</span>` : ""}${r.notes ? ` · <span translate="no">${esc(r.notes.slice(0, 80))}</span>` : ""}</span></span>
-      ${r.file_path ? `<button class="btn ghost small" data-dl="${esc(r.file_path)}" data-n="${esc(r.file_name || "file")}">📥</button>` : ""}
-      ${r.status === "new" ? `<button class="btn ghost small" data-done="${esc(r.id)}">✓</button>` : ""}</div>`).join("") || empty("🖥️", t("Ancora nessuno dal chiosco"))}</div>`);
-  view().querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const { data } = await sb.storage.from("request-files").createSignedUrl(b.dataset.dl, 600); if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener"); }));
-  view().querySelectorAll("[data-done]").forEach((b) => (b.onclick = async () => { await sb.from("kiosk_requests").update({ status: "done" }).eq("id", b.dataset.done); kioskPage(); }));
-  $("go").onclick = () => kioskRun();
-}
-function kioskRun() {
-  document.documentElement.requestFullscreen?.().catch(() => {});
-  const draw = () => {
-    view().innerHTML = `<div class="narrow" style="font-size:1.2em"><h1 class="center">🖨️ ${T("Vuoi stampare qualcosa?")}</h1>
-      <p class="center muted">${T("Lascia il tuo file e un contatto: ti mandiamo il preventivo.")}</p>
-      <form id="kf" class="card"><label>${T("Nome")}<input id="kn" required maxlength="80"></label><label>${T("Telefono o email")}<input id="kc" required maxlength="120"></label>
-        <label>${T("Cosa ti serve")}<textarea id="kt" maxlength="1000" rows="3"></textarea></label><label>${T("File (STL, 3MF, foto)")}<input id="kfile" type="file" accept=".stl,.3mf,.obj,.step,.stp,image/*"></label>
-        <label class="check"><input type="checkbox" required> ${T("Accetto che il laboratorio usi questi dati solo per il preventivo")}</label>
-        <button class="btn">${T("Invia")}</button></form><p class="center small"><button class="btn ghost small" id="kx">${T("Esci dal chiosco")}</button></p></div>`;
-    $("kx").onclick = async () => { if (await confirmBox({ title: t("Esci dal chiosco?") })) { document.exitFullscreen?.().catch(() => {}); kioskPage(); } };
-    $("kf").onsubmit = async (ev) => {
-      ev.preventDefault();
-      const f = $("kfile").files[0];
-      if (f && f.size > 50 * 1048576) return toast(t("File troppo grande (massimo 50 MB)."));
-      try {
-        let path = null;
-        if (f) {
-          const ext = (f.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
-          path = `${myId()}/kiosk/${crypto.randomUUID()}${ext ? "." + ext : ""}`;
-          const { error } = await sb.storage.from("request-files").upload(path, f, { contentType: f.type || "application/octet-stream" });
-          if (error) throw error;
-        }
-        const { error } = await sb.from("kiosk_requests").insert({ name: $("kn").value.trim(), contact: $("kc").value.trim(), notes: $("kt").value.trim(), file_path: path, file_name: f?.name?.slice(0, 120) || null });
-        if (error) throw error;
-        view().innerHTML = `<div class="narrow center"><h1>✅ ${T("Grazie!")}</h1><p>${T("Ti contattiamo presto con il preventivo.")}</p></div>`;
-        setTimeout(draw, 5000);
-      } catch (e) { toast(errText(e)); }
-    };
-  };
-  draw();
-}
-
-// ================================================================ 55 · stampe di notte (#/notte)
-// Fasce ARERA: F1 lun-ven 8-19; F2 lun-ven 7-8 e 19-23, sabato 7-23; F3 notte 23-7, domenica e festivi.
-export function nightTip(hours, now = new Date()) {
-  if (!(hours >= 3)) return "";
-  const d = now.getDay(), h = now.getHours();
-  const f1 = d >= 1 && d <= 5 && h >= 8 && h < 19;
-  if (!f1) return "";
-  const start = new Date(now); start.setHours(h < 19 ? 19 : 23, 0, 0, 0);
-  const evening = new Date(now); evening.setHours(23, 0, 0, 0);
-  return t("🌙 Stampa lunga: se la fai partire alle {0} paghi la corrente in fascia F2/F3 (fino al 20-30% in meno con una tariffa a fasce).", (hours <= 8 ? evening : start).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }));
-}
-export async function nightPage() {
-  page(t("Stampe lunghe di notte"), "#/altro", `<p class="muted">${T("Con una tariffa della luce a fasce, la notte (23-7), le domeniche e i festivi (fascia F3) costano meno. Le stampe lunghe conviene farle partire la sera.")}</p>
-    <div class="card"><label>${T("Durata della stampa (ore)")}<input id="h" inputmode="decimal" value="10"></label><p id="tip"></p></div>`);
-  const draw = () => { const h = parseDecimal($("h").value) || 0; $("tip").textContent = nightTip(h) || (h >= 3 ? t("Adesso sei già in una fascia economica: puoi farla partire.") : t("Per le stampe brevi non fa differenza.")); };
-  $("h").oninput = draw; draw();
-}
-
-// ================================================================ 59 · mercatino dell'usato (#/mercatino)
-export async function usedPage() {
-  if (requireAccount()) return;
-  if (!state.maker) return page(t("Mercatino dell'usato tra maker"), "#/altro", empty("🙂", t("Solo per i maker")));
-  const { data } = await sb.from("used_listings").select("*, makers(display_name)").eq("status", "open").order("created_at", { ascending: false }).limit(60);
-  page(t("Mercatino dell'usato tra maker"), "#/altro", `<p class="muted">${T("Stampanti, piatti e ricambi usati tra maker. Vi accordate voi su pagamento e consegna: incontratevi in un luogo pubblico e controllate prima di pagare.")}</p>
-    <button class="btn" id="add">${T("Vendi qualcosa")}</button>
-    <div class="list">${(data || []).map((l) => `<div class="card"><h3 translate="no">${esc(l.title)} · ${euro(l.price)}</h3><p class="small">${esc(t(l.condition))}${l.city ? ` · <span translate="no">${esc(l.city)}</span>` : ""}${l.ships ? " · " + T("spedisce") : ""} · <a href="#/m/${esc(l.seller_id)}" translate="no">${esc(l.makers?.display_name || "")}</a></p>
-      ${l.details ? `<p translate="no">${esc(l.details)}</p>` : ""}${l.seller_id === myId() ? `<button class="btn ghost small" data-sold="${esc(l.id)}">${T("Venduto")}</button>` : `<button class="btn small" data-int="${esc(l.id)}">${T("Mi interessa")}</button>`}</div>`).join("") || empty("♻️", t("Nessun annuncio"))}</div>`);
-  $("add").onclick = async () => {
-    const r = await formBox({ title: t("Vendi qualcosa"), fields: [{ id: "t", label: t("Cosa vendi"), max: 80, required: true }, { id: "p", label: t("Prezzo (€)"), required: true },
-      { id: "c", label: t("Condizioni"), type: "select", options: ["nuovo", "ottimo", "buono", "da sistemare"].map((x) => [x, t(x)]), value: "buono" },
-      { id: "city", label: t("Città"), max: 60, value: state.maker?.city || "" }, { id: "s", label: t("Posso spedire"), type: "checkbox" }, { id: "d", label: t("Dettagli"), type: "textarea", max: 600 }] });
-    if (!r) return;
-    const { error } = await sb.from("used_listings").insert({ title: r.t, price: parseDecimal(r.p) || 0, condition: r.c, city: r.city, ships: r.s, details: r.d || "" });
-    if (error) toast(errText(error)); else usedPage();
-  };
-  view().querySelectorAll("[data-int]").forEach((b) => (b.onclick = () => rpc("used_interest55", { p_id: b.dataset.int }).then(() => toast(t("Avvisato: ti scriverà dal tuo profilo"))).catch((e) => toast(errText(e)))));
-  view().querySelectorAll("[data-sold]").forEach((b) => (b.onclick = async () => { await sb.from("used_listings").update({ status: "sold" }).eq("id", b.dataset.sold); usedPage(); }));
-}
-
-// ================================================================ 60 · acquisto di gruppo del filamento (#/acquisti-gruppo)
-export async function groupBuysPage() {
-  if (requireAccount()) return;
-  const rows = await rpcOr("group_buys55", {}, []);
-  page(t("Acquisto di gruppo del filamento"), "#/altro", `<p class="muted">${T("Più maker della stessa zona ordinano insieme per avere lo sconto quantità. Chi apre il gruppo raccoglie le adesioni e poi si accorda con gli altri.")}</p>
-    <button class="btn" id="add">${T("Apri un gruppo")}</button>
-    <div class="list">${rows.map((g) => `<div class="card"><h3 translate="no">${esc(g.title)}</h3><p class="small">${g.city ? `<span translate="no">${esc(g.city)}</span> · ` : ""}${T("chiude il {0}", fmtDay(g.closes_on))} · ${T("aperto da")} <span translate="no">${esc(g.creator)}</span></p>
-      <progress max="${g.target_kg}" value="${Math.min(g.joined_kg, g.target_kg)}" style="width:100%"></progress><p class="small">${T("{0} kg su {1} · {2} maker", g.joined_kg, g.target_kg, g.people)}</p>
-      ${g.details ? `<p translate="no">${esc(g.details)}</p>` : ""}${g.status === "open" ? `<button class="btn small" data-join="${esc(g.id)}">${g.my_kg ? T("Cambia ({0} kg)", g.my_kg) : T("Partecipo")}</button>` : chip(T("Chiuso"))}</div>`).join("") || empty("📦", t("Nessun gruppo aperto"))}</div>`);
-  $("add").onclick = async () => {
-    const r = await formBox({ title: t("Apri un gruppo"), fields: [{ id: "t", label: t("Cosa (marca, materiale)"), max: 80, required: true }, { id: "k", label: t("Obiettivo (kg)"), type: "number", value: 50, min: 5 },
-      { id: "c", label: t("Città o zona"), max: 60, value: state.maker?.city || "" }, { id: "d", label: t("Chiude il"), type: "date", value: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }, { id: "x", label: t("Dettagli (sconto, ritiro)"), type: "textarea", max: 600 }] });
-    if (!r) return;
-    const { error } = await sb.from("filament_group_buys").insert({ title: r.t, target_kg: Math.round(r.k || 50), city: r.c, closes_on: r.d, details: r.x || "" });
-    if (error) toast(errText(error)); else groupBuysPage();
-  };
-  view().querySelectorAll("[data-join]").forEach((b) => (b.onclick = async () => {
-    const r = await formBox({ title: t("Quanti kg ti servono?"), text: t("0 per uscire dal gruppo."), fields: [{ id: "k", label: "kg", type: "number", value: 5, min: 0 }] });
-    if (!r) return;
-    const kg = Math.round(r.k || 0);
-    const { error } = kg > 0 ? await sb.from("filament_group_joins").upsert({ buy_id: b.dataset.join, maker_id: myId(), kg })
-      : await sb.from("filament_group_joins").delete().eq("buy_id", b.dataset.join).eq("maker_id", myId());
-    if (error) toast(errText(error)); else groupBuysPage();
-  }));
-}
-
-// ================================================================ 40 · "Condividi" verso il sito installato (#/condividi)
-export async function sharePage55() {
-  let file = null;
-  try {
-    const c = await caches.open("printprompt-share");
-    const r = await c.match("shared-file");
-    if (r) { const blob = await r.blob(); file = new File([blob], decodeURIComponent(r.headers.get("x-name") || "modello.stl"), { type: blob.type }); await c.delete("shared-file"); }
-  } catch (_) { /* niente file */ }
-  const p = new URLSearchParams(location.hash.split("?")[1] || "");
-  const text = [p.get("title"), p.get("text"), p.get("url")].filter(Boolean).join(" ");
-  if (file) state.sharedFile = file;
-  page(t("Condividi su PrintPrompt"), "#/", `${file ? `<div class="card"><p>📎 <strong translate="no">${esc(file.name)}</strong> (${num(file.size / 1048576, 1)} MB)</p></div>` : text ? `<div class="card"><p translate="no">${esc(text)}</p></div>` : empty("📤", t("Niente da condividere"))}
-    ${file || text ? list([["#/aperte/nuova", "📣", "Chiedi a tutti i maker vicini", "Richiesta aperta: rispondono con un prezzo"], ["#/", "🗺️", "Scegli un maker sulla mappa", "Il file ti aspetta nella richiesta"]]) : ""}`);
-  if (text) sessionStorage.setItem("pp_shared_text", text);
-}
-
-// ================================================================ dentro la pagina della richiesta
-export async function requestExtras55(ctx) {
-  const { id, me } = ctx;
-  const host = $("cards");
-  if (!host) return;
-  const { data: r } = await sb.from("print_requests").select("id, status, customer_id, maker_id, file_name, quantity, need_by, po_number, offer_ready_date, offer_price, size_x, size_y, size_z")
-    .eq("id", id).maybeSingle();
-  if (!r) return;
-  const isC = r.customer_id === me, isM = r.maker_id === me;
-  const live = ["sent", "offered", "accepted", "printing"].includes(r.status), payable = ["accepted", "printing", "ready", "completed"].includes(r.status);
-  const [fa, calls, late, net, cust, mk, labor] = await Promise.all([
-    sb.from("first_articles").select("*").eq("request_id", id).maybeSingle().then((x) => x.data),
-    sb.from("video_calls").select("*").eq("request_id", id).neq("status", "cancelled").order("starts_at", { ascending: false }).limit(1).then((x) => x.data?.[0] || null),
-    sb.from("late_credits").select("*").eq("request_id", id).maybeSingle().then((x) => x.data),
-    isC && payable ? rpcOr("my_net30_55", {}, null) : null,
-    isM ? rpcOr("customer_summary55", { p_request: id }, null) : null,
-    sb.from("makers").select("consult_price, labor_rate").eq("id", r.maker_id).maybeSingle().then((x) => x.data),
-    isM ? sb.from("labor_logs").select("kind, seconds").eq("request_id", id).then((x) => x.data || []) : [],
-  ]);
-  host.querySelector("#x55r")?.remove();
-  const el = document.createElement("div");
-  el.id = "x55r";
-  const laborMin = Math.round(labor.reduce((a, x) => a + x.seconds, 0) / 60);
-  const lateOffer = r.need_by && r.offer_ready_date && r.offer_ready_date > r.need_by;
-  el.innerHTML = `
-    ${r.need_by ? `<p class="small ${lateOffer ? "bad" : ""}">📅 ${T("Serve entro il {0}", fmtDay(r.need_by))}${lateOffer ? " · " + T("la data promessa è dopo") : ""}</p>` : ""}
-    ${r.po_number ? `<p class="small">🏢 ${T("Numero d'ordine del cliente")}: <strong translate="no">${esc(r.po_number)}</strong></p>` : ""}
-    ${late ? `<p class="small">⏱️ ${T("Consegna in ritardo di {0} giorni: {1} di credito al cliente", late.days_late, euro(late.amount))}</p>` : ""}
-    ${fa ? `<div class="card"><h3>🔍 ${T("Primo pezzo")}</h3><p>${fa.status === "waiting" ? (isC ? T("Il maker ha stampato il primo pezzo: guarda la foto in chat e approvalo prima che stampi gli altri.") : T("In attesa dell'approvazione del cliente."))
-      : fa.status === "approved" ? "✅ " + T("Approvato") : "↩️ " + T("Da rifare") + (fa.note ? `: <span translate="no">${esc(fa.note)}</span>` : "")}</p>
-      ${isC && fa.status === "waiting" ? `<div class="row"><button class="btn small" id="faok">${T("Approva")}</button><button class="btn ghost small" id="fano">${T("Da rifare")}</button></div>` : ""}</div>` : ""}
-    ${calls ? `<div class="card"><h3>🎥 ${T("Videochiamata")}</h3><p>${esc(fmtDateTime(calls.starts_at))} · ${calls.status === "confirmed" ? T("confermata") : T("da confermare")}</p>
-      <div class="row">${calls.status === "confirmed" ? `<a class="btn small" href="https://meet.jit.si/${esc(calls.room)}" target="_blank" rel="noopener">${T("Entra")}</a>` : calls.proposed_by !== me ? `<button class="btn small" data-vc="1">${T("Conferma")}</button>` : ""}
-        <button class="btn ghost small" data-vc="0">${T("Annulla")}</button></div></div>` : ""}
-    ${cust && cust.votes >= 3 ? `<p class="small">👤 ${T("Cliente: puntuale nel {0}% dei casi, facile nel {1}% ({2} voti di altri maker)", cust.punctual_pct, cust.easy_pct, cust.votes)}</p>` : ""}
-    ${isM && laborMin ? `<p class="small">⏲️ ${T("Lavoro a mano: {0} min", laborMin)}${mk?.labor_rate ? " · " + T("circa {0}", euro(laborMin / 60 * mk.labor_rate)) : ""}</p>` : ""}
-    ${r.size_x && r.size_y && r.size_z ? `<details class="small"><summary>📏 ${T("Quanto è grande?")}</summary>${sizeSvg(+r.size_x, +r.size_y, +r.size_z)}</details>` : ""}
+import{sb as v,state as C,t,T as e,esc as l,rpc as k,rpcOr as x,toast as u,errText as f,formBox as w,confirmBox as Y,view as y,$ as r,backBar as K,loading as W,empty as A,setTitle as U,requireAccount as S,myId as z,fmtDay as I,fmtDateTime as X,euro as b,num as P,item as ia,chip as na,parseDecimal as q,isGuest as Q,edge as B}from"../core.js";import{openExternal as Z}from"../native.js";const $=(n,a,i)=>{U(n),y().innerHTML=`${K(n,a)}<div class="narrow">${i}</div>`},T=n=>import("./extra51.js").then(a=>a.payEdge({...n,from:"web",language:document.documentElement.lang||"it"})),R=n=>`<div class="list menu">${n.map(([a,i,s,o])=>ia(a,i,t(s),o?t(o):"")).join("")}</div>`,H=()=>new Date().toISOString().slice(0,10);export async function hub55(){U(t("Altre funzioni"));const n=!!C.maker;y().innerHTML=`${K(t("Altre funzioni"),"#/profilo")}<div class="narrow">
+    <h2 class="sub">${e("Per i clienti")}</h2>${R([["#/email-ordini","✉️","Email sugli ordini e rimborsi","Email a ogni cambio di stato, rimborso in credito con bonus"],["#/plus","⭐","PrintPrompt Plus","Spedizione gratis dai maker che aderiscono, assistenza prima"],["#/promemoria","⏰","Promemoria dei ricambi","Ti ricordiamo quando un pezzo va cambiato"],["#/riparo","🔧","Riparo o ricompro?","Confronta il ricambio stampato con un oggetto nuovo"],["#/quanto-grande","📏","Quanto è grande?","Il pezzo accanto a una moneta, una carta e una mano"],["#/pagamenti-30","🏢","Pagamento a 30 giorni (aziende)","Fatture aperte e fido"],["#/strumenti","🧰","Strumenti 3D","Viti, ingranaggi, formine, Braille, QR in rilievo e altro"],["#/traduzione","🌍","Correggi una traduzione","Segnala una frase tradotta male"],["#/pulsante","🖨️",'Pulsante "Stampalo con PrintPrompt"',"Per designer e blog"]])}
+    ${n?`<h2 class="sub">${e("Per i maker")}</h2>${R([["#/maker/prelievi","🏦","Prelievi e commissioni","Ritira i guadagni quando vuoi, anche in pochi minuti"],["#/maker/link-pagamento","🔗","Link di pagamento","Per i tuoi clienti che non usano PrintPrompt"],["#/maker/spese","🧾","Spese e utile del mese","Entrate meno spese, tempo di lavoro a mano"],["#/maker/opzioni55","⚙️","Consulenza, lavoro a mano, spedizione Plus",""],["#/maker/listini","🏷️","Listini riservati alle aziende","Sconto applicato da solo ai loro ordini"],["#/maker/oss","🇪🇺","IVA OSS (vendite nell'UE)","Per i professionisti che spediscono all'estero"],["#/chiosco","🖥️","Modalità chiosco","Un tablet al bancone per chi passa"],["#/notte","🌙","Stampe lunghe di notte","Quando la corrente costa meno"],["#/mercatino","♻️","Mercatino dell'usato tra maker",""],["#/acquisti-gruppo","📦","Acquisto di gruppo del filamento",""],["#/maker/google","⭐","Recensioni su Google","Link alla tua scheda dopo le consegne andate bene"]])}`:""}
+    ${C.me?.is_admin?`<h2 class="sub">Admin</h2>${R([["#/admin/aziende","🏢","Admin: aziende a 30 giorni e aliquote IVA",""],["#/admin/crescita","📈","Admin: crescita e qualità","Iscritti, clienti che tornano, zone senza maker, AI, traduzioni"]])}`:""}</div>`}export async function prefsPage(){if(S())return;const n=await x("email_prefs55",{},{});$(t("Email sugli ordini e rimborsi"),"#/altro",`<div class="card">
+      <label class="check"><input type="checkbox" id="em"${n.email_status!==!1?" checked":""}> ✉️ ${e("Mandami un'email a ogni cambio di stato")}</label>
+      <p class="small muted">${e("Offerta ricevuta, ordine confermato, in stampa, pronto o spedito, consegnato: utile se non apri spesso l'app.")}</p></div>
+    <div class="card"><label class="check"><input type="checkbox" id="rc"${n.refund_credit?" checked":""}> 🎁 ${e("Rimborsi in credito PrintPrompt con il {0}% in più",n.refund_bonus||0)}</label>
+      <p class="small muted">${e("Se un ordine viene rimborsato, invece dei soldi sulla carta ricevi credito da usare per le prossime stampe, con un bonus. Il credito non si può cambiare in soldi.")}</p></div>`);const a=(i,s)=>k("email_prefs_set55",{p_email:i==="em"?s.checked:null,p_refund_credit:i==="rc"?s.checked:null}).then(()=>u(t("Salvato"))).catch(o=>{s.checked=!s.checked,u(f(o))});r("em").onchange=i=>a("em",i.target),r("rc").onchange=i=>a("rc",i.target)}export async function plusPage(){if(S())return;const n=new URLSearchParams(location.hash.split("?")[1]||"").get("session");n&&(await T({action:"plus_confirm",session_id:n}).catch(()=>{}),history.replaceState(null,"","#/plus"));const a=await x("plus_info55",{},{});$("PrintPrompt Plus","#/altro",`<div class="card"><h3>⭐ PrintPrompt Plus</h3>
+      <ul><li>${e("Spedizione gratis dai maker che aderiscono (segno 🚚 Plus sul profilo)")}</li><li>${e("Assistenza prima degli altri")}</li><li>${e("Segno Plus nelle tue richieste")}</li></ul>
+      ${a.active?`<p>✅ ${e("Attivo fino al {0}",I(a.until))}</p><button class="btn ghost" id="pc">${a.cancel?e("Riattiva il rinnovo"):e("Disdici (resta attivo fino alla scadenza)")}</button>`:a.enabled&&a.price?`<p><strong>${b(a.price)}</strong> ${e("al mese, disdici quando vuoi")}</p><button class="btn" id="ps">${e("Attiva Plus")}</button>`:`<p class="muted">${e("Plus arriva presto.")}</p>`}</div>`),r("ps")?.addEventListener("click",async i=>{i.target.disabled=!0;try{Z((await T({action:"plus_subscribe"})).url)}catch(s){u(f(s)),i.target.disabled=!1}}),r("pc")?.addEventListener("click",async()=>{try{await T({action:a.cancel?"plus_resume":"plus_cancel"}),u(t("Fatto")),plusPage()}catch(i){u(f(i))}})}export async function remindersPage(){if(S())return;const{data:n}=await v.from("part_reminders").select("*").eq("user_id",z()).order("next_on");$(t("Promemoria dei ricambi"),"#/altro",`<p class="muted">${e("Guarnizioni, filtri, ganci: ti avvisiamo quando è ora di ristamparli.")}</p>
+    <div class="list">${(n||[]).map(a=>`<div class="mrow"><span class="mrow-ico">⏰</span><span class="grow"><strong translate="no">${l(a.title)}</strong><br>
+      <span class="small muted">${e("Prossimo: {0} · ogni {1} mesi",I(a.next_on),a.every_months)}</span></span>
+      ${a.request_id?`<a class="btn ghost small" href="#/chat/${l(a.request_id)}">${e("Ristampa")}</a>`:""}<button class="btn ghost small" data-del="${l(a.id)}">✕</button></div>`).join("")||A("⏰",t("Nessun promemoria"),t("Lo aggiungi da una richiesta consegnata o qui sotto."))}</div>
+    <button class="btn" id="add">${e("Aggiungi un promemoria")}</button>`),r("add").onclick=()=>aa(null,"").then(a=>a&&remindersPage()),y().querySelectorAll("[data-del]").forEach(a=>a.onclick=async()=>{await v.from("part_reminders").delete().eq("id",a.dataset.del),remindersPage()})}async function aa(n,a){const i=await w({title:t("Promemoria del ricambio"),fields:[{id:"t",label:t("Cosa va cambiato"),value:a,max:80,required:!0},{id:"m",label:t("Ogni quanti mesi"),type:"number",value:6,min:1,maxv:60}]});if(!i)return!1;const s=Math.max(1,Math.min(60,Math.round(i.m||6))),o=new Date;o.setMonth(o.getMonth()+s);const{error:p}=await v.from("part_reminders").insert({title:i.t,every_months:s,next_on:o.toISOString().slice(0,10),request_id:n});return p?(u(f(p)),!1):(u(t("Ti avviseremo il {0}",I(o.toISOString().slice(0,10)))),!0)}export async function repairPage(){$(t("Riparo o ricompro?"),"#/altro",`<p class="muted">${e("Confronta il ricambio stampato con un oggetto nuovo: soldi e rifiuti risparmiati.")}</p>
+    <div class="card"><label>${e("Prezzo del ricambio stampato (€)")}<input id="a" inputmode="decimal" value="8"></label>
+      <label>${e("Prezzo dell'oggetto nuovo (€)")}<input id="b" inputmode="decimal" value="120"></label>
+      <label>${e("Peso dell'oggetto nuovo (kg, circa)")}<input id="w" inputmode="decimal" value="5"></label>
+      <label>${e("Anni che ha già")}<input id="y" inputmode="decimal" value="4"></label></div><div id="out"></div>`);const n=()=>{const a=q(r("a").value)||0,i=q(r("b").value)||0,s=q(r("w").value)||0,o=q(r("y").value)||0,p=i-a,d=a>0&&i>0&&a<i*.5&&o<12;r("out").innerHTML=a>0&&i>0?`<div class="card ${d?"":"warn"}"><h3>${d?"🔧 "+e("Conviene riparare"):"🛒 "+e("Valuta l'oggetto nuovo")}</h3>
+      <p>${e("Risparmi {0}",b(Math.max(0,p)))} · ${e("Eviti circa {0} kg di rifiuti e {1} kg di CO₂",P(s,1),P(s*6,0))}</p>
+      <p class="small muted">${d?e("Il ricambio costa meno della metà del nuovo."):o>=12?e("L'oggetto è vecchio: altri pezzi potrebbero rompersi presto."):e("Il ricambio costa quasi quanto il nuovo.")}</p>
+      ${d?`<a class="btn" href="#/">${e("Trova un maker")}</a>`:""}</div>`:""};y().querySelectorAll("input").forEach(a=>a.oninput=n),n()}const oa=[["🪙","Moneta da 2 €",25.75,25.75],["💳","Carta di credito",85.6,54],["✋","Mano",185,85]];export function sizeSvg(n,a,i){const s=Math.max(n||0,1),o=Math.max(i||a||0,1),d=160/Math.max(o,185),c=14;let g=10;const h=[[null,t("Il pezzo"),s,o],...oa.map(([_,D,O,L])=>[_,t(D),O,L])].map(([_,D,O,L],E)=>{const N=O*d,j=L*d,F=`<g><rect x="${g}" y="${170-j}" width="${N}" height="${j}" rx="${E===1?N/2:4}" fill="${E?"#cfd8e3":"#2f6fdb"}" opacity="${E?.8:1}"/>
+      <text x="${g+N/2}" y="188" font-size="10" text-anchor="middle">${l(D)}</text></g>`;return g+=N+c,F}).join("");return`<svg viewBox="0 0 ${g} 196" style="width:100%;max-width:${Math.min(560,g*1.6)}px" role="img" aria-label="${e("Il pezzo accanto a oggetti noti")}">${h}</svg>
+    <p class="small muted">${e("Pezzo: {0} × {1} × {2} mm",P(n,0),P(a,0),P(i,0))}</p>`}export async function sizePage(){$(t("Quanto è grande?"),"#/altro",`<div class="card row wrap"><label class="grow">X (mm)<input id="sx" inputmode="decimal" value="60"></label>
+    <label class="grow">Y (mm)<input id="sy" inputmode="decimal" value="40"></label><label class="grow">Z (mm)<input id="sz" inputmode="decimal" value="30"></label></div><div class="card" id="svg"></div>`);const n=()=>{r("svg").innerHTML=sizeSvg(q(r("sx").value),q(r("sy").value),q(r("sz").value))};y().querySelectorAll("input").forEach(a=>a.oninput=n),n()}export async function payLinksPage(){if(S())return;const{data:n}=await v.from("pay_links").select("*").eq("maker_id",z()).order("created_at",{ascending:!1}).limit(50),a={open:t("Da pagare"),paid:t("Pagato, in attesa di conferma"),received:t("Ricevuto"),cancelled:t("Annullato")};$(t("Link di pagamento"),"#/altro",`<p class="muted">${e("Per un tuo cliente che non usa PrintPrompt: paga con carta e i soldi ti arrivano quando conferma di aver ricevuto il pezzo (o dopo 14 giorni), meno la commissione.")}</p>
+    <button class="btn" id="new">${e("Nuovo link")}</button>
+    <div class="list">${(n||[]).map(s=>`<div class="mrow"><span class="grow"><strong>${b(s.amount)}</strong> · <span translate="no">${l(s.description)}</span><br>
+      <span class="small muted">${l(a[s.status]||s.status)} · ${l(I(s.created_at))}${s.buyer_name?` · <span translate="no">${l(s.buyer_name)}</span>`:""}</span></span>
+      ${s.status==="open"?`<button class="btn ghost small" data-copy="${l(s.token)}">${e("Copia")}</button><button class="btn ghost small" data-x="${l(s.id)}">✕</button>`:""}</div>`).join("")}</div>`);const i=s=>location.origin+location.pathname+"#/paga/"+s;r("new").onclick=async()=>{const s=await w({title:t("Nuovo link"),fields:[{id:"a",label:t("Importo (€)"),required:!0},{id:"d",label:t("Per cosa"),max:200,required:!0},{id:"b",label:t("Nome del cliente (facoltativo)"),max:80}]});if(s)try{const o=await k("pay_link_create55",{p_amount:q(s.a),p_description:s.d,p_buyer:s.b||""});await navigator.clipboard?.writeText(i(o)).catch(()=>{}),u(t("Link copiato: mandalo al cliente")),payLinksPage()}catch(o){u(f(o))}},y().querySelectorAll("[data-copy]").forEach(s=>s.onclick=()=>navigator.clipboard?.writeText(i(s.dataset.copy)).then(()=>u(t("Copiato")))),y().querySelectorAll("[data-x]").forEach(s=>s.onclick=()=>k("pay_link_cancel55",{p_id:s.dataset.x}).then(payLinksPage).catch(o=>u(f(o))))}export async function payPublic(n){U(t("Pagamento")),y().innerHTML=`<div class="narrow" id="pl">${W()}</div>`;let a;try{a=await B("payments",{action:"link_info",token:n})}catch(s){r("pl").innerHTML=A("⚠️",t("Link non valido"),f(s));return}const i=new URLSearchParams(location.hash.split("?")[1]||"").get("session");r("pl").innerHTML=`<div class="card"><h2>${b(a.amount)}</h2><p translate="no">${l(a.description)}</p>
+    <p class="small muted">${e("Da pagare a:")} <strong translate="no">${l(a.maker)}</strong>${a.city?` · <span translate="no">${l(a.city)}</span>`:""}</p>
+    ${a.status==="open"?`<button class="btn" id="go">${e("Paga con carta")}</button><p class="small muted">${e("Pagamento sicuro con Stripe. PrintPrompt tiene i soldi finché confermi di aver ricevuto il pezzo (al massimo 14 giorni).")}</p>`:a.status==="paid"?`<p>✅ ${e("Pagato. Quando ricevi il pezzo, confermalo qui: il maker riceverà i soldi.")}</p><button class="btn" id="ok">${e("Ho ricevuto il pezzo")}</button>`:`<p>${a.status==="received"?"✅ "+e("Tutto concluso, grazie!"):e("Questo link non è più attivo.")}</p>`}
+    ${i&&a.status==="open"?`<p class="small">${e("Il pagamento è in verifica: ricarica la pagina tra poco.")}</p>`:""}</div>`,r("go")?.addEventListener("click",async s=>{s.target.disabled=!0;try{location.href=(await B("payments",{action:"link_pay",token:n,language:document.documentElement.lang||"it"})).url}catch(o){u(f(o)),s.target.disabled=!1}}),r("ok")?.addEventListener("click",async()=>{try{await B("payments",{action:"link_confirm",token:n}),payPublic(n)}catch(s){u(f(s))}})}export async function net30Page(){if(S())return;new URLSearchParams(location.hash.split("?")[1]||"").get("session")&&(u(t("Pagamento ricevuto, grazie")),history.replaceState(null,"","#/pagamenti-30"));const n=await x("my_net30_55",{},null);$(t("Pagamento a 30 giorni"),"#/altro",!n||!(+n.limit>0)?`<p>${e("Le aziende verificate possono confermare gli ordini senza carta e pagare la fattura entro 30 giorni. Chiedilo all'assistenza indicando ragione sociale e P.IVA.")}</p><a class="btn" href="#/aiuto">${e("Scrivi all'assistenza")}</a>`:`<div class="card"><p>${e("Fido: {0} · da pagare: {1}",b(n.limit),b(n.open))}</p></div>
+      <div class="list">${(n.invoices||[]).map(a=>`<div class="mrow"><span class="grow"><strong>${b(a.amount)}</strong>${a.po?` · ${e("Ordine")} <span translate="no">${l(a.po)}</span>`:""}<br>
+        <span class="small ${!a.paid_at&&a.due<H()?"bad":"muted"}">${a.paid_at?e("Pagata il {0}",I(a.paid_at)):e("Scade il {0}",I(a.due))}</span></span>
+        ${a.paid_at?"":`<button class="btn small" data-pay="${l(a.id)}">${e("Paga")}</button>`}</div>`).join("")||A("🧾",t("Nessuna fattura"))}</div>`),y().querySelectorAll("[data-pay]").forEach(a=>a.onclick=async()=>{a.disabled=!0;try{const i=await T({action:"net30_pay",payment_id:a.dataset.pay});i.url?Z(i.url):net30Page()}catch(i){u(f(i)),a.disabled=!1}})}export async function adminNet30(){if(!C.me?.is_admin)return $("Admin","#/altro",A("🔒",t("Solo per amministratori")));const[n,{data:a}]=await Promise.all([x("admin_net30_list55",{},[]),v.from("vat_rates").select("*").order("country")]);$("Admin: aziende e IVA","#/altro",`<h2 class="sub">${e("Aziende a 30 giorni")}</h2>
+    <p class="small muted">${e("Per dare un fido apri il profilo dell'azienda nell'admin e copia il suo id qui.")}</p><button class="btn" id="add">${e("Imposta un fido")}</button>
+    <div class="list">${n.map(i=>`<div class="mrow"><span class="grow"><strong translate="no">${l(i.name)}</strong><br><span class="small">${e("Fido {0} · aperto {1}",b(i.net30_limit),b(i.open))}${+i.overdue>0?` · <span class="bad">${e("scaduto {0}",b(i.overdue))}</span>`:""}</span></span></div>`).join("")}</div>
+    <h2 class="sub">${e("Aliquote IVA ordinarie (OSS)")}</h2><div class="list">${(a||[]).map(i=>`<div class="mrow"><span class="grow">${l(i.country)} · ${l(i.name)}</span><button class="btn ghost small" data-c="${l(i.country)}" data-r="${l(i.rate)}">${P(i.rate,1)}%</button></div>`).join("")}</div>`),r("add").onclick=async()=>{const i=await w({title:t("Imposta un fido"),fields:[{id:"u",label:"ID utente",required:!0},{id:"l",label:t("Fido (€), 0 per togliere"),required:!0}]});i&&k("admin_net30_set55",{p_user:i.u,p_limit:q(i.l)||0}).then(adminNet30).catch(s=>u(f(s)))},y().querySelectorAll("[data-c]").forEach(i=>i.onclick=async()=>{const s=await w({title:i.dataset.c,fields:[{id:"r",label:t("Aliquota %"),value:i.dataset.r}]});s&&k("admin_vat_rate_set55",{p_country:i.dataset.c,p_rate:q(s.r)}).then(adminNet30).catch(o=>u(f(o)))})}export async function payoutsPage(){if(S())return;$(t("Prelievi e commissioni"),"#/altro",`<div id="po">${W()}</div>`);const[n,a]=await Promise.all([T({action:"payout_info"}).catch(s=>({error:f(s)})),x("my_fee55",{},null)]);r("po").innerHTML=`${a?`<div class="card"><h3>${e("Le tue commissioni")}</h3><p>${e("Stampe: {0}% · file digitali: {1}% · piccole serie: {2}%",P(a.print*100,0),P(a.digital*100,0),P(Math.min(a.series,a.print)*100,0))}</p></div>`:""}
+    ${n.error?`<p class="muted">${l(n.error)}</p>`:`<div class="card"><h3>🏦 ${e("Saldo su Stripe")}</h3>
+      <p>${e("Disponibile: {0} · in arrivo: {1}",b(n.available),b(n.pending))}</p>
+      <label class="check"><input type="checkbox" id="man"${n.mode==="manual"?" checked":""}> ${e("Lascia i soldi nel saldo e li prelevo io quando voglio")}</label>
+      ${n.mode==="manual"?`<div class="row wrap"><button class="btn" id="std"${n.available>=1?"":" disabled"}>${e("Preleva {0} (1-2 giorni)",b(n.available))}</button>
+        <button class="btn ghost" id="ins"${n.instant>=1?"":" disabled"}>⚡ ${e("Preleva subito {0}",b(n.instant))}</button></div>
+        <p class="small muted">${e("Il prelievo istantaneo arriva in pochi minuti su una carta di debito collegata a Stripe; Stripe trattiene circa l'1%. Non tutte le banche lo permettono.")}</p>`:""}</div>`}`,r("man")?.addEventListener("change",async s=>{try{await T({action:"payout_mode",mode:s.target.checked?"manual":"auto"}),payoutsPage()}catch(o){s.target.checked=!s.target.checked,u(f(o))}});const i=async s=>{try{const o=await T({action:"payout_now",method:s});u(t("Prelievo di {0} partito",b(o.amount))),payoutsPage()}catch(o){u(f(o))}};r("std")?.addEventListener("click",()=>i("standard")),r("ins")?.addEventListener("click",()=>i("instant"))}const ea=[["filamento","Filamento"],["ricambi","Ricambi"],["corrente","Corrente"],["spedizioni","Spedizioni"],["attrezzi","Attrezzi"],["altro","Altro"]];export async function expensesPage(n){if(S())return;const a=n||H().slice(0,7),i=a+"-01",s=new Date(new Date(i).setMonth(new Date(i).getMonth()+1)).toISOString().slice(0,10),[o,{data:p}]=await Promise.all([x("maker_month55",{p_month:i},{}),v.from("maker_expenses").select("*").eq("maker_id",z()).gte("day",i).lt("day",s).order("day",{ascending:!1})]),d=c=>{const g=new Date(i);return g.setMonth(g.getMonth()+c),g.toISOString().slice(0,7)};$(t("Spese e utile del mese"),"#/altro",`<div class="row"><button class="btn ghost small" id="pv">‹</button><h2 class="grow center">${l(new Date(i+"T12:00").toLocaleDateString(void 0,{month:"long",year:"numeric"}))}</h2><button class="btn ghost small" id="nx">›</button></div>
+    <div class="card"><p>${e("Entrate (girate da PrintPrompt): {0}",b(o.income||0))}<br>${e("Spese: {0}",b(o.expenses||0))}</p>
+      <h3>${e("Utile: {0}",b((o.income||0)-(o.expenses||0)))}</h3>${o.labor_min?`<p class="small muted">${e("Lavoro a mano cronometrato: {0} min",o.labor_min)}</p>`:""}
+      <p class="small muted">${e("Le entrate fuori da PrintPrompt non sono contate. Per le tasse vale quello che dice il tuo commercialista.")}</p></div>
+    <button class="btn" id="add">${e("Aggiungi una spesa")}</button><p class="small muted">${e("Nell'app Android puoi fotografare lo scontrino: l'importo si legge da solo.")}</p>
+    <div class="list">${(p||[]).map(c=>`<div class="mrow"><span class="grow"><strong>${b(c.amount)}</strong> · ${l(t(ea.find(g=>g[0]===c.category)?.[1]||c.category))}<br><span class="small muted">${l(I(c.day))}${c.note?` · <span translate="no">${l(c.note)}</span>`:""}</span></span><button class="btn ghost small" data-del="${l(c.id)}">✕</button></div>`).join("")}</div>`),r("pv").onclick=()=>expensesPage(d(-1)),r("nx").onclick=()=>expensesPage(d(1)),r("add").onclick=async()=>{const c=await w({title:t("Aggiungi una spesa"),fields:[{id:"a",label:t("Importo (€)"),required:!0},{id:"c",label:t("Tipo"),type:"select",options:ea.map(([h,_])=>[h,t(_)]),value:"filamento"},{id:"d",label:t("Data"),type:"date",value:H()},{id:"n",label:t("Nota"),max:120}]});if(!c)return;const{error:g}=await v.from("maker_expenses").insert({amount:q(c.a),category:c.c,day:c.d||H(),note:c.n||""});g?u(f(g)):expensesPage(a)},y().querySelectorAll("[data-del]").forEach(c=>c.onclick=async()=>{await v.from("maker_expenses").delete().eq("id",c.dataset.del),expensesPage(a)})}export async function makerOptions55(){if(S())return;const{data:n}=await v.from("makers").select("plus_free_ship, consult_price, labor_rate").eq("id",z()).maybeSingle();if(!n)return $(t("Opzioni"),"#/altro",A("🙂",t("Solo per i maker")));$(t("Opzioni"),"#/altro",`<div class="card"><label class="check"><input type="checkbox" id="ps"${n.plus_free_ship?" checked":""}> 🚚 ${e("Spedizione gratis ai clienti Plus")}</label>
+      <p class="small muted">${e("I clienti Plus ti trovano più facilmente; la spedizione la togli tu dall'offerta.")}</p></div>
+    <div class="card"><label>${e("Prezzo della videochiamata di consulenza (15 min, €)")}<input id="cp" inputmode="decimal" value="${n.consult_price!=null?l(P(n.consult_price)):""}" placeholder="${e("Vuoto = non la offro")}"></label>
+      <label>${e("Quanto chiedi all'ora per il lavoro a mano (€)")}<input id="lr" inputmode="decimal" value="${n.labor_rate!=null?l(P(n.labor_rate)):""}"></label>
+      <button class="btn" id="sv">${e("Salva")}</button></div>`),r("ps").onchange=a=>k("maker_plus_ship_set55",{p_on:a.target.checked}).then(()=>u(t("Salvato"))).catch(i=>u(f(i))),r("sv").onclick=async()=>{const{error:a}=await v.from("makers").update({consult_price:r("cp").value.trim()?q(r("cp").value):null,labor_rate:r("lr").value.trim()?q(r("lr").value):null}).eq("id",z());u(a?f(a):t("Salvato"))}}export async function priceListsPage(){if(S())return;const n=await x("my_price_lists55",{},[]);$(t("Listini riservati alle aziende"),"#/altro",`<p class="muted">${e("Uno sconto fisso per un cliente: quando gli fai un prezzo, lo sconto si applica da solo e compare in chat. Lo aggiungi dalla pagina di una sua richiesta (menu del maker).")}</p>
+    <div class="list">${n.map(a=>`<div class="mrow"><span class="grow"><strong translate="no">${l(a.name)}</strong> · −${a.discount_pct}%${a.note?`<br><span class="small muted" translate="no">${l(a.note)}</span>`:""}</span></div>`).join("")||A("🏷️",t("Nessun listino"))}</div>`)}export async function ossPage(n,a){if(S())return;const i=new Date,s=+n||i.getFullYear(),o=+a||Math.floor(i.getMonth()/3)+1,p=await x("maker_oss55",{p_year:s,p_quarter:o},[]);$(t("IVA OSS (vendite nell'UE)"),"#/altro",`<p class="muted">${e("Se sei un professionista e vendi a privati in altri paesi UE oltre 10.000 € l'anno, l'IVA è quella del paese del cliente e si dichiara ogni trimestre con lo sportello OSS. Qui trovi le vendite spedite all'estero divise per paese, con l'IVA scorporata all'aliquota ordinaria.")}</p>
+    <div class="row"><select id="yq">${[0,1,2,3,4,5,6,7].map(d=>{const c=new Date(i.getFullYear(),i.getMonth()-d*3,1),g=c.getFullYear(),h=Math.floor(c.getMonth()/3)+1;return`<option value="${g}-${h}"${g===s&&h===o?" selected":""}>${h}° ${e("trimestre")} ${g}</option>`}).join("")}</select></div>
+    <table class="table"><tr><th>${e("Paese")}</th><th>${e("Ordini")}</th><th>${e("Incassato")}</th><th>${e("IVA")}</th></tr>
+      ${p.map(d=>`<tr><td>${l(d.name)} (${P(d.rate,1)}%)</td><td>${d.orders}</td><td>${b(d.gross)}</td><td>${b(d.vat)}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">${e("Nessuna vendita all'estero in questo trimestre.")}</td></tr>`}</table>
+    <p class="small muted">${e("Le aliquote ridotte e il controllo finale li fa il commercialista.")}</p>`),r("yq").onchange=d=>{const[c,g]=d.target.value.split("-");ossPage(c,g)}}export async function kioskPage(){if(S())return;if(!C.maker)return $(t("Modalità chiosco"),"#/altro",A("🙂",t("Solo per i maker")));const{data:n}=await v.from("kiosk_requests").select("*").eq("maker_id",z()).order("created_at",{ascending:!1}).limit(30);$(t("Modalità chiosco"),"#/altro",`<p class="muted">${e('Apri questa pagina sul tablet del bancone e tocca "Avvia": chi passa lascia nome, contatto e file, e tu lo ritrovi qui.')}</p>
+    <button class="btn" id="go">${e("Avvia il chiosco")}</button>
+    <div class="list">${(n||[]).map(a=>`<div class="mrow"><span class="grow"><strong translate="no">${l(a.name)}</strong> · <span translate="no">${l(a.contact)}</span><br>
+      <span class="small muted">${l(X(a.created_at))}${a.file_name?` · <span translate="no">${l(a.file_name)}</span>`:""}${a.notes?` · <span translate="no">${l(a.notes.slice(0,80))}</span>`:""}</span></span>
+      ${a.file_path?`<button class="btn ghost small" data-dl="${l(a.file_path)}" data-n="${l(a.file_name||"file")}">📥</button>`:""}
+      ${a.status==="new"?`<button class="btn ghost small" data-done="${l(a.id)}">✓</button>`:""}</div>`).join("")||A("🖥️",t("Ancora nessuno dal chiosco"))}</div>`),y().querySelectorAll("[data-dl]").forEach(a=>a.onclick=async()=>{const{data:i}=await v.storage.from("request-files").createSignedUrl(a.dataset.dl,600);i?.signedUrl&&window.open(i.signedUrl,"_blank","noopener")}),y().querySelectorAll("[data-done]").forEach(a=>a.onclick=async()=>{await v.from("kiosk_requests").update({status:"done"}).eq("id",a.dataset.done),kioskPage()}),r("go").onclick=()=>sa()}function sa(){document.documentElement.requestFullscreen?.().catch(()=>{});const n=()=>{y().innerHTML=`<div class="narrow" style="font-size:1.2em"><h1 class="center">🖨️ ${e("Vuoi stampare qualcosa?")}</h1>
+      <p class="center muted">${e("Lascia il tuo file e un contatto: ti mandiamo il preventivo.")}</p>
+      <form id="kf" class="card"><label>${e("Nome")}<input id="kn" required maxlength="80"></label><label>${e("Telefono o email")}<input id="kc" required maxlength="120"></label>
+        <label>${e("Cosa ti serve")}<textarea id="kt" maxlength="1000" rows="3"></textarea></label><label>${e("File (STL, 3MF, foto)")}<input id="kfile" type="file" accept=".stl,.3mf,.obj,.step,.stp,image/*"></label>
+        <label class="check"><input type="checkbox" required> ${e("Accetto che il laboratorio usi questi dati solo per il preventivo")}</label>
+        <button class="btn">${e("Invia")}</button></form><p class="center small"><button class="btn ghost small" id="kx">${e("Esci dal chiosco")}</button></p></div>`,r("kx").onclick=async()=>{await Y({title:t("Esci dal chiosco?")})&&(document.exitFullscreen?.().catch(()=>{}),kioskPage())},r("kf").onsubmit=async a=>{a.preventDefault();const i=r("kfile").files[0];if(i&&i.size>50*1048576)return u(t("File troppo grande (massimo 50 MB)."));try{let s=null;if(i){const p=(i.name.split(".").pop()||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8);s=`${z()}/kiosk/${crypto.randomUUID()}${p?"."+p:""}`;const{error:d}=await v.storage.from("request-files").upload(s,i,{contentType:i.type||"application/octet-stream"});if(d)throw d}const{error:o}=await v.from("kiosk_requests").insert({name:r("kn").value.trim(),contact:r("kc").value.trim(),notes:r("kt").value.trim(),file_path:s,file_name:i?.name?.slice(0,120)||null});if(o)throw o;y().innerHTML=`<div class="narrow center"><h1>✅ ${e("Grazie!")}</h1><p>${e("Ti contattiamo presto con il preventivo.")}</p></div>`,setTimeout(n,5e3)}catch(s){u(f(s))}}};n()}export function nightTip(n,a=new Date){if(!(n>=3))return"";const i=a.getDay(),s=a.getHours();if(!(i>=1&&i<=5&&s>=8&&s<19))return"";const p=new Date(a);p.setHours(s<19?19:23,0,0,0);const d=new Date(a);return d.setHours(23,0,0,0),t("🌙 Stampa lunga: se la fai partire alle {0} paghi la corrente in fascia F2/F3 (fino al 20-30% in meno con una tariffa a fasce).",(n<=8?d:p).toLocaleTimeString(void 0,{hour:"2-digit",minute:"2-digit"}))}export async function nightPage(){$(t("Stampe lunghe di notte"),"#/altro",`<p class="muted">${e("Con una tariffa della luce a fasce, la notte (23-7), le domeniche e i festivi (fascia F3) costano meno. Le stampe lunghe conviene farle partire la sera.")}</p>
+    <div class="card"><label>${e("Durata della stampa (ore)")}<input id="h" inputmode="decimal" value="10"></label><p id="tip"></p></div>`);const n=()=>{const a=q(r("h").value)||0;r("tip").textContent=nightTip(a)||(a>=3?t("Adesso sei già in una fascia economica: puoi farla partire."):t("Per le stampe brevi non fa differenza."))};r("h").oninput=n,n()}export async function usedPage(){if(S())return;if(!C.maker)return $(t("Mercatino dell'usato tra maker"),"#/altro",A("🙂",t("Solo per i maker")));const{data:n}=await v.from("used_listings").select("*, makers(display_name)").eq("status","open").order("created_at",{ascending:!1}).limit(60);$(t("Mercatino dell'usato tra maker"),"#/altro",`<p class="muted">${e("Stampanti, piatti e ricambi usati tra maker. Vi accordate voi su pagamento e consegna: incontratevi in un luogo pubblico e controllate prima di pagare.")}</p>
+    <button class="btn" id="add">${e("Vendi qualcosa")}</button>
+    <div class="list">${(n||[]).map(a=>`<div class="card"><h3 translate="no">${l(a.title)} · ${b(a.price)}</h3><p class="small">${l(t(a.condition))}${a.city?` · <span translate="no">${l(a.city)}</span>`:""}${a.ships?" · "+e("spedisce"):""} · <a href="#/m/${l(a.seller_id)}" translate="no">${l(a.makers?.display_name||"")}</a></p>
+      ${a.details?`<p translate="no">${l(a.details)}</p>`:""}${a.seller_id===z()?`<button class="btn ghost small" data-sold="${l(a.id)}">${e("Venduto")}</button>`:`<button class="btn small" data-int="${l(a.id)}">${e("Mi interessa")}</button>`}</div>`).join("")||A("♻️",t("Nessun annuncio"))}</div>`),r("add").onclick=async()=>{const a=await w({title:t("Vendi qualcosa"),fields:[{id:"t",label:t("Cosa vendi"),max:80,required:!0},{id:"p",label:t("Prezzo (€)"),required:!0},{id:"c",label:t("Condizioni"),type:"select",options:["nuovo","ottimo","buono","da sistemare"].map(s=>[s,t(s)]),value:"buono"},{id:"city",label:t("Città"),max:60,value:C.maker?.city||""},{id:"s",label:t("Posso spedire"),type:"checkbox"},{id:"d",label:t("Dettagli"),type:"textarea",max:600}]});if(!a)return;const{error:i}=await v.from("used_listings").insert({title:a.t,price:q(a.p)||0,condition:a.c,city:a.city,ships:a.s,details:a.d||""});i?u(f(i)):usedPage()},y().querySelectorAll("[data-int]").forEach(a=>a.onclick=()=>k("used_interest55",{p_id:a.dataset.int}).then(()=>u(t("Avvisato: ti scriverà dal tuo profilo"))).catch(i=>u(f(i)))),y().querySelectorAll("[data-sold]").forEach(a=>a.onclick=async()=>{await v.from("used_listings").update({status:"sold"}).eq("id",a.dataset.sold),usedPage()})}export async function groupBuysPage(){if(S())return;const n=await x("group_buys55",{},[]);$(t("Acquisto di gruppo del filamento"),"#/altro",`<p class="muted">${e("Più maker della stessa zona ordinano insieme per avere lo sconto quantità. Chi apre il gruppo raccoglie le adesioni e poi si accorda con gli altri.")}</p>
+    <button class="btn" id="add">${e("Apri un gruppo")}</button>
+    <div class="list">${n.map(a=>`<div class="card"><h3 translate="no">${l(a.title)}</h3><p class="small">${a.city?`<span translate="no">${l(a.city)}</span> · `:""}${e("chiude il {0}",I(a.closes_on))} · ${e("aperto da")} <span translate="no">${l(a.creator)}</span></p>
+      <progress max="${a.target_kg}" value="${Math.min(a.joined_kg,a.target_kg)}" style="width:100%"></progress><p class="small">${e("{0} kg su {1} · {2} maker",a.joined_kg,a.target_kg,a.people)}</p>
+      ${a.details?`<p translate="no">${l(a.details)}</p>`:""}${a.status==="open"?`<button class="btn small" data-join="${l(a.id)}">${a.my_kg?e("Cambia ({0} kg)",a.my_kg):e("Partecipo")}</button>`:na(e("Chiuso"))}</div>`).join("")||A("📦",t("Nessun gruppo aperto"))}</div>`),r("add").onclick=async()=>{const a=await w({title:t("Apri un gruppo"),fields:[{id:"t",label:t("Cosa (marca, materiale)"),max:80,required:!0},{id:"k",label:t("Obiettivo (kg)"),type:"number",value:50,min:5},{id:"c",label:t("Città o zona"),max:60,value:C.maker?.city||""},{id:"d",label:t("Chiude il"),type:"date",value:new Date(Date.now()+12096e5).toISOString().slice(0,10)},{id:"x",label:t("Dettagli (sconto, ritiro)"),type:"textarea",max:600}]});if(!a)return;const{error:i}=await v.from("filament_group_buys").insert({title:a.t,target_kg:Math.round(a.k||50),city:a.c,closes_on:a.d,details:a.x||""});i?u(f(i)):groupBuysPage()},y().querySelectorAll("[data-join]").forEach(a=>a.onclick=async()=>{const i=await w({title:t("Quanti kg ti servono?"),text:t("0 per uscire dal gruppo."),fields:[{id:"k",label:"kg",type:"number",value:5,min:0}]});if(!i)return;const s=Math.round(i.k||0),{error:o}=s>0?await v.from("filament_group_joins").upsert({buy_id:a.dataset.join,maker_id:z(),kg:s}):await v.from("filament_group_joins").delete().eq("buy_id",a.dataset.join).eq("maker_id",z());o?u(f(o)):groupBuysPage()})}export async function sharePage55(){let n=null;try{const s=await caches.open("printprompt-share"),o=await s.match("shared-file");if(o){const p=await o.blob();n=new File([p],decodeURIComponent(o.headers.get("x-name")||"modello.stl"),{type:p.type}),await s.delete("shared-file")}}catch{}const a=new URLSearchParams(location.hash.split("?")[1]||""),i=[a.get("title"),a.get("text"),a.get("url")].filter(Boolean).join(" ");n&&(C.sharedFile=n),$(t("Condividi su PrintPrompt"),"#/",`${n?`<div class="card"><p>📎 <strong translate="no">${l(n.name)}</strong> (${P(n.size/1048576,1)} MB)</p></div>`:i?`<div class="card"><p translate="no">${l(i)}</p></div>`:A("📤",t("Niente da condividere"))}
+    ${n||i?R([["#/aperte/nuova","📣","Chiedi a tutti i maker vicini","Richiesta aperta: rispondono con un prezzo"],["#/","🗺️","Scegli un maker sulla mappa","Il file ti aspetta nella richiesta"]]):""}`),i&&sessionStorage.setItem("pp_shared_text",i)}export async function requestExtras55(n){const{id:a,me:i}=n,s=r("cards");if(!s)return;const{data:o}=await v.from("print_requests").select("id, status, customer_id, maker_id, file_name, quantity, need_by, po_number, offer_ready_date, offer_price, size_x, size_y, size_z").eq("id",a).maybeSingle();if(!o)return;const p=o.customer_id===i,d=o.maker_id===i,c=["sent","offered","accepted","printing"].includes(o.status),g=["accepted","printing","ready","completed"].includes(o.status),[h,_,D,O,L,E,N]=await Promise.all([v.from("first_articles").select("*").eq("request_id",a).maybeSingle().then(m=>m.data),v.from("video_calls").select("*").eq("request_id",a).neq("status","cancelled").order("starts_at",{ascending:!1}).limit(1).then(m=>m.data?.[0]||null),v.from("late_credits").select("*").eq("request_id",a).maybeSingle().then(m=>m.data),p&&g?x("my_net30_55",{},null):null,d?x("customer_summary55",{p_request:a},null):null,v.from("makers").select("consult_price, labor_rate").eq("id",o.maker_id).maybeSingle().then(m=>m.data),d?v.from("labor_logs").select("kind, seconds").eq("request_id",a).then(m=>m.data||[]):[]]);s.querySelector("#x55r")?.remove();const j=document.createElement("div");j.id="x55r";const F=Math.round(N.reduce((m,V)=>m+V.seconds,0)/60),G=o.need_by&&o.offer_ready_date&&o.offer_ready_date>o.need_by;j.innerHTML=`
+    ${o.need_by?`<p class="small ${G?"bad":""}">📅 ${e("Serve entro il {0}",I(o.need_by))}${G?" · "+e("la data promessa è dopo"):""}</p>`:""}
+    ${o.po_number?`<p class="small">🏢 ${e("Numero d'ordine del cliente")}: <strong translate="no">${l(o.po_number)}</strong></p>`:""}
+    ${D?`<p class="small">⏱️ ${e("Consegna in ritardo di {0} giorni: {1} di credito al cliente",D.days_late,b(D.amount))}</p>`:""}
+    ${h?`<div class="card"><h3>🔍 ${e("Primo pezzo")}</h3><p>${h.status==="waiting"?p?e("Il maker ha stampato il primo pezzo: guarda la foto in chat e approvalo prima che stampi gli altri."):e("In attesa dell'approvazione del cliente."):h.status==="approved"?"✅ "+e("Approvato"):"↩️ "+e("Da rifare")+(h.note?`: <span translate="no">${l(h.note)}</span>`:"")}</p>
+      ${p&&h.status==="waiting"?`<div class="row"><button class="btn small" id="faok">${e("Approva")}</button><button class="btn ghost small" id="fano">${e("Da rifare")}</button></div>`:""}</div>`:""}
+    ${_?`<div class="card"><h3>🎥 ${e("Videochiamata")}</h3><p>${l(X(_.starts_at))} · ${_.status==="confirmed"?e("confermata"):e("da confermare")}</p>
+      <div class="row">${_.status==="confirmed"?`<a class="btn small" href="https://meet.jit.si/${l(_.room)}" target="_blank" rel="noopener">${e("Entra")}</a>`:_.proposed_by!==i?`<button class="btn small" data-vc="1">${e("Conferma")}</button>`:""}
+        <button class="btn ghost small" data-vc="0">${e("Annulla")}</button></div></div>`:""}
+    ${L&&L.votes>=3?`<p class="small">👤 ${e("Cliente: puntuale nel {0}% dei casi, facile nel {1}% ({2} voti di altri maker)",L.punctual_pct,L.easy_pct,L.votes)}</p>`:""}
+    ${d&&F?`<p class="small">⏲️ ${e("Lavoro a mano: {0} min",F)}${E?.labor_rate?" · "+e("circa {0}",b(F/60*E.labor_rate)):""}</p>`:""}
+    ${o.size_x&&o.size_y&&o.size_z?`<details class="small"><summary>📏 ${e("Quanto è grande?")}</summary>${sizeSvg(+o.size_x,+o.size_y,+o.size_z)}</details>`:""}
     <div class="row wrap">
-      ${isC && live ? `<button class="btn ghost small" id="nb">📅 ${r.need_by ? T("Cambia la data") : T("Mi serve entro…")}</button>` : ""}
-      ${isC ? `<button class="btn ghost small" id="po">🏢 ${r.po_number ? T("Cambia n. d'ordine") : T("Numero d'ordine")}</button>` : ""}
-      ${isC && payable && net && +net.limit > 0 ? `<button class="btn ghost small" id="n30">🧾 ${T("Paga a 30 giorni")}</button>` : ""}
-      ${isM && r.quantity > 1 && ["accepted", "printing"].includes(r.status) && fa?.status !== "waiting" ? `<button class="btn ghost small" id="faask">🔍 ${T("Primo pezzo da approvare")}</button>` : ""}
-      ${!calls && live && (isM || mk?.consult_price != null) ? `<button class="btn ghost small" id="vc">🎥 ${T("Videochiamata")}${mk?.consult_price ? " · " + euro(mk.consult_price) : ""}</button>` : ""}
-      ${isM && ["accepted", "printing", "ready"].includes(r.status) ? `<button class="btn ghost small" id="tm">⏲️ ${T("Timer lavoro a mano")}</button>` : ""}
-      ${isM ? `<button class="btn ghost small" id="pl">🏷️ ${T("Listino riservato")}</button>` : ""}
-      ${isM && ["completed", "cancelled"].includes(r.status) ? `<button class="btn ghost small" id="rate">👤 ${cust?.mine ? T("Cambia il voto al cliente") : T("Vota il cliente")}</button>` : ""}
-      ${isC && r.status === "completed" ? `<button class="btn ghost small" id="rem">⏰ ${T("Ricordamelo quando va cambiato")}</button>` : ""}
-    </div>`;
-  host.appendChild(el);
-  const again = () => requestExtras55(ctx);
-  const run = (fn, ok) => fn().then(() => { if (ok) toast(ok); again(); }).catch((e) => toast(errText(e)));
-  $("nb")?.addEventListener("click", async () => { const x = await formBox({ title: t("Mi serve entro…"), fields: [{ id: "d", label: t("Data"), type: "date", value: r.need_by || "" }] }); if (x) run(() => rpc("request_need_by_set55", { p_request: id, p_date: x.d || null }), t("Salvato")); });
-  $("po")?.addEventListener("click", async () => { const x = await formBox({ title: t("Numero d'ordine"), text: t("Il riferimento interno della tua azienda: compare nella richiesta e nei pagamenti a 30 giorni."), fields: [{ id: "p", label: t("Numero"), value: r.po_number || "", max: 40 }] }); if (x) run(() => rpc("request_po_set55", { p_request: id, p_po: x.p }), t("Salvato")); });
-  $("n30")?.addEventListener("click", async () => { if (await confirmBox({ title: t("Paga a 30 giorni"), text: t("Confermi l'ordine senza carta: riceverai la fattura da pagare entro 30 giorni.") })) run(() => pay({ action: "net30_use", request_id: id }), t("Fatto: lo trovi in Pagamenti a 30 giorni")); });
-  $("faask")?.addEventListener("click", () => run(() => rpc("first_article_ask55", { p_request: id }), t("Chiesto: manda la foto del primo pezzo in chat")));
-  $("faok")?.addEventListener("click", () => run(() => rpc("first_article_answer55", { p_request: id, p_ok: true })));
-  $("fano")?.addEventListener("click", async () => { const x = await formBox({ title: t("Cosa va cambiato?"), fields: [{ id: "n", label: t("Nota per il maker"), type: "textarea", max: 500, required: true }] }); if (x) run(() => rpc("first_article_answer55", { p_request: id, p_ok: false, p_note: x.n })); });
-  $("vc")?.addEventListener("click", async () => { const x = await formBox({ title: t("Videochiamata"), text: t("15 minuti su Jitsi, gratis e senza account. Proponi un orario."), fields: [{ id: "d", label: t("Giorno e ora"), type: "datetime-local", required: true }] }); if (x) run(() => rpc("video_call_propose55", { p_request: id, p_at: new Date(x.d).toISOString() }), t("Proposta inviata")); });
-  el.querySelectorAll("[data-vc]").forEach((b) => (b.onclick = () => run(() => rpc("video_call_answer55", { p_id: calls.id, p_ok: b.dataset.vc === "1" }))));
-  $("tm")?.addEventListener("click", () => laborTimer(id, again));
-  $("pl")?.addEventListener("click", async () => { const x = await formBox({ title: t("Listino riservato"), text: t("Sconto fisso per questo cliente su tutti i prossimi prezzi. 0 per toglierlo."), fields: [{ id: "p", label: t("Sconto %"), type: "number", value: 10, min: 0, maxv: 60 }, { id: "n", label: t("Nota (es. nome dell'azienda)"), max: 120 }] }); if (x) run(() => rpc("price_list_set55", { p_request: id, p_pct: Math.round(x.p || 0), p_note: x.n || "" }), t("Salvato")); });
-  $("rate")?.addEventListener("click", async () => { const x = await formBox({ title: t("Vota il cliente"), text: t("Gli altri maker vedono solo la media, dopo almeno 3 voti. Il cliente non vede chi ha votato."), fields: [{ id: "p", label: t("Puntuale (ritiro, pagamento, risposte)"), type: "checkbox", value: cust?.mine?.punctual ?? true }, { id: "e", label: t("Facile da accontentare"), type: "checkbox", value: cust?.mine?.easy ?? true }] }); if (x) run(() => rpc("customer_rate55", { p_request: id, p_punctual: x.p, p_easy: x.e }), t("Grazie")); });
-  $("rem")?.addEventListener("click", () => addReminder(id, r.file_name.replace(/\.[a-z0-9]+$/i, "")));
-}
-
-// 50 · timer della post-produzione (resta acceso anche se chiudi la pagina: l'inizio è salvato nel browser)
-function laborTimer(requestId, done) {
-  const K = "pp_labor_" + requestId;
-  const kinds = [["levigatura", "Levigatura"], ["verniciatura", "Verniciatura"], ["montaggio", "Montaggio"], ["supporti", "Togliere i supporti"], ["altro", "Altro"]];
-  const saved = (() => { try { return JSON.parse(localStorage.getItem(K) || "null"); } catch (_) { return null; } })();
-  const d = formBox({ title: t("Timer lavoro a mano"), text: saved ? t("Timer acceso dalle {0}: salva per fermarlo.", new Date(saved.at).toLocaleTimeString()) : t("Scegli il lavoro e avvia: quando hai finito torna qui e salva."),
-    fields: [{ id: "k", label: t("Lavoro"), type: "select", options: kinds.map(([v, l]) => [v, t(l)]), value: saved?.kind || "levigatura" }], ok: saved ? t("Ferma e salva") : t("Avvia") });
-  d.then(async (x) => {
-    if (!x) return;
-    if (!saved) { localStorage.setItem(K, JSON.stringify({ at: Date.now(), kind: x.k })); toast(t("Timer avviato")); return; }
-    const secs = Math.max(1, Math.min(86400, Math.round((Date.now() - saved.at) / 1000)));
-    localStorage.removeItem(K);
-    const { error } = await sb.from("labor_logs").insert({ request_id: requestId, kind: x.k, seconds: secs });
-    toast(error ? errText(error) : t("Salvati {0} minuti", Math.max(1, Math.round(secs / 60)))); done();
-  });
-}
-
-// ================================================================ 28 · recensioni utili, 27 · spedizione Plus (profilo del maker)
-export async function makerExtras55(v, makerId) {
-  const [counts, mk] = await Promise.all([rpcOr("review_helpful_counts55", { p_maker: makerId }, []), sb.from("makers").select("plus_free_ship").eq("id", makerId).maybeSingle().then((x) => x.data)]);
-  if (mk?.plus_free_ship) v.querySelector("h1")?.insertAdjacentHTML("afterend", `<p class="small">🚚 ${T("Spedizione gratis per i clienti Plus")}</p>`);
-  const by = Object.fromEntries(counts.map((c) => [c.request_id, c]));
-  const items = [...v.querySelectorAll(".review[data-rid]")].filter((e) => e.dataset.rid);
-  if (!items.length) return;
-  const parent = items[0].parentNode;
-  items.sort((a, b) => (by[b.dataset.rid]?.votes || 0) - (by[a.dataset.rid]?.votes || 0)).forEach((e) => parent.appendChild(e));
-  for (const e of items) {
-    const c = by[e.dataset.rid];
-    const b = document.createElement("button");
-    b.className = "btn ghost small";
-    b.textContent = `👍 ${t("Utile")}${c?.votes ? " · " + c.votes : ""}`;
-    if (c?.mine) b.classList.add("on");
-    b.onclick = async () => { if (isGuest()) return toast(t("Serve un account gratuito.")); try { const n = await rpc("review_helpful55", { p_request: e.dataset.rid }); b.textContent = `👍 ${t("Utile")}${n ? " · " + n : ""}`; b.classList.toggle("on"); } catch (err) { toast(errText(err)); } };
-    (e.querySelector(".row") || e).appendChild(b);
-  }
-}
-
-// ================================================================ 41 · suggerimenti mentre scrivi
-export function searchSuggest55(input) {
-  if (!input || input.dataset.s55) return;
-  input.dataset.s55 = "1";
-  const dl = document.createElement("datalist");
-  dl.id = "dl55-" + input.id;
-  input.setAttribute("list", dl.id);
-  input.after(dl);
-  let tm, last = "";
-  input.addEventListener("input", () => {
-    clearTimeout(tm);
-    tm = setTimeout(async () => {
-      const q = input.value.trim();
-      if (q.length < 2 || q === last) return;
-      last = q;
-      const rows = await rpcOr("search_suggest55", { p_q: q }, []);
-      dl.innerHTML = rows.map((r) => `<option value="${esc(r.label)}">${esc(t({ item: "oggetto", material: "materiale", city: "città" }[r.kind] || ""))}</option>`).join("");
-    }, 250);
-  });
-}
-
-// ================================================================ 46 · bozza della richiesta su tutti i dispositivi
-export async function draftPull55(key, makerId) {
-  if (isGuest()) return;
-  const { data } = await sb.from("request_drafts").select("data, updated_at").eq("user_id", myId()).eq("maker_id", makerId).maybeSingle();
-  if (!data) return;
-  const local = (() => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (_) { return null; } })();
-  if (!local || (local._at || 0) < Date.parse(data.updated_at)) localStorage.setItem(key, JSON.stringify(data.data));
-}
-export function draftPush55(makerId, d) {
-  if (isGuest()) return;
-  if (!d) { sb.from("request_drafts").delete().eq("user_id", myId()).eq("maker_id", makerId).then(() => {}); return; }
-  const { street: _s, zip: _z, phone: _p, ...rest } = d;   // l'indirizzo resta solo sul dispositivo
-  sb.from("request_drafts").upsert({ user_id: myId(), maker_id: makerId, data: rest, updated_at: new Date().toISOString() }).then(() => {});
-}
+      ${p&&c?`<button class="btn ghost small" id="nb">📅 ${o.need_by?e("Cambia la data"):e("Mi serve entro…")}</button>`:""}
+      ${p?`<button class="btn ghost small" id="po">🏢 ${o.po_number?e("Cambia n. d'ordine"):e("Numero d'ordine")}</button>`:""}
+      ${p&&g&&O&&+O.limit>0?`<button class="btn ghost small" id="n30">🧾 ${e("Paga a 30 giorni")}</button>`:""}
+      ${d&&o.quantity>1&&["accepted","printing"].includes(o.status)&&h?.status!=="waiting"?`<button class="btn ghost small" id="faask">🔍 ${e("Primo pezzo da approvare")}</button>`:""}
+      ${!_&&c&&(d||E?.consult_price!=null)?`<button class="btn ghost small" id="vc">🎥 ${e("Videochiamata")}${E?.consult_price?" · "+b(E.consult_price):""}</button>`:""}
+      ${d&&["accepted","printing","ready"].includes(o.status)?`<button class="btn ghost small" id="tm">⏲️ ${e("Timer lavoro a mano")}</button>`:""}
+      ${d?`<button class="btn ghost small" id="pl">🏷️ ${e("Listino riservato")}</button>`:""}
+      ${d&&["completed","cancelled"].includes(o.status)?`<button class="btn ghost small" id="rate">👤 ${L?.mine?e("Cambia il voto al cliente"):e("Vota il cliente")}</button>`:""}
+      ${p&&o.status==="completed"?`<button class="btn ghost small" id="rem">⏰ ${e("Ricordamelo quando va cambiato")}</button>`:""}
+    </div>`,s.appendChild(j);const J=()=>requestExtras55(n),M=(m,V)=>m().then(()=>{V&&u(V),J()}).catch(ta=>u(f(ta)));r("nb")?.addEventListener("click",async()=>{const m=await w({title:t("Mi serve entro…"),fields:[{id:"d",label:t("Data"),type:"date",value:o.need_by||""}]});m&&M(()=>k("request_need_by_set55",{p_request:a,p_date:m.d||null}),t("Salvato"))}),r("po")?.addEventListener("click",async()=>{const m=await w({title:t("Numero d'ordine"),text:t("Il riferimento interno della tua azienda: compare nella richiesta e nei pagamenti a 30 giorni."),fields:[{id:"p",label:t("Numero"),value:o.po_number||"",max:40}]});m&&M(()=>k("request_po_set55",{p_request:a,p_po:m.p}),t("Salvato"))}),r("n30")?.addEventListener("click",async()=>{await Y({title:t("Paga a 30 giorni"),text:t("Confermi l'ordine senza carta: riceverai la fattura da pagare entro 30 giorni.")})&&M(()=>T({action:"net30_use",request_id:a}),t("Fatto: lo trovi in Pagamenti a 30 giorni"))}),r("faask")?.addEventListener("click",()=>M(()=>k("first_article_ask55",{p_request:a}),t("Chiesto: manda la foto del primo pezzo in chat"))),r("faok")?.addEventListener("click",()=>M(()=>k("first_article_answer55",{p_request:a,p_ok:!0}))),r("fano")?.addEventListener("click",async()=>{const m=await w({title:t("Cosa va cambiato?"),fields:[{id:"n",label:t("Nota per il maker"),type:"textarea",max:500,required:!0}]});m&&M(()=>k("first_article_answer55",{p_request:a,p_ok:!1,p_note:m.n}))}),r("vc")?.addEventListener("click",async()=>{const m=await w({title:t("Videochiamata"),text:t("15 minuti su Jitsi, gratis e senza account. Proponi un orario."),fields:[{id:"d",label:t("Giorno e ora"),type:"datetime-local",required:!0}]});m&&M(()=>k("video_call_propose55",{p_request:a,p_at:new Date(m.d).toISOString()}),t("Proposta inviata"))}),j.querySelectorAll("[data-vc]").forEach(m=>m.onclick=()=>M(()=>k("video_call_answer55",{p_id:_.id,p_ok:m.dataset.vc==="1"}))),r("tm")?.addEventListener("click",()=>la(a,J)),r("pl")?.addEventListener("click",async()=>{const m=await w({title:t("Listino riservato"),text:t("Sconto fisso per questo cliente su tutti i prossimi prezzi. 0 per toglierlo."),fields:[{id:"p",label:t("Sconto %"),type:"number",value:10,min:0,maxv:60},{id:"n",label:t("Nota (es. nome dell'azienda)"),max:120}]});m&&M(()=>k("price_list_set55",{p_request:a,p_pct:Math.round(m.p||0),p_note:m.n||""}),t("Salvato"))}),r("rate")?.addEventListener("click",async()=>{const m=await w({title:t("Vota il cliente"),text:t("Gli altri maker vedono solo la media, dopo almeno 3 voti. Il cliente non vede chi ha votato."),fields:[{id:"p",label:t("Puntuale (ritiro, pagamento, risposte)"),type:"checkbox",value:L?.mine?.punctual??!0},{id:"e",label:t("Facile da accontentare"),type:"checkbox",value:L?.mine?.easy??!0}]});m&&M(()=>k("customer_rate55",{p_request:a,p_punctual:m.p,p_easy:m.e}),t("Grazie"))}),r("rem")?.addEventListener("click",()=>aa(a,o.file_name.replace(/\.[a-z0-9]+$/i,"")))}function la(n,a){const i="pp_labor_"+n,s=[["levigatura","Levigatura"],["verniciatura","Verniciatura"],["montaggio","Montaggio"],["supporti","Togliere i supporti"],["altro","Altro"]],o=(()=>{try{return JSON.parse(localStorage.getItem(i)||"null")}catch{return null}})();w({title:t("Timer lavoro a mano"),text:o?t("Timer acceso dalle {0}: salva per fermarlo.",new Date(o.at).toLocaleTimeString()):t("Scegli il lavoro e avvia: quando hai finito torna qui e salva."),fields:[{id:"k",label:t("Lavoro"),type:"select",options:s.map(([d,c])=>[d,t(c)]),value:o?.kind||"levigatura"}],ok:o?t("Ferma e salva"):t("Avvia")}).then(async d=>{if(!d)return;if(!o){localStorage.setItem(i,JSON.stringify({at:Date.now(),kind:d.k})),u(t("Timer avviato"));return}const c=Math.max(1,Math.min(86400,Math.round((Date.now()-o.at)/1e3)));localStorage.removeItem(i);const{error:g}=await v.from("labor_logs").insert({request_id:n,kind:d.k,seconds:c});u(g?f(g):t("Salvati {0} minuti",Math.max(1,Math.round(c/60)))),a()})}export async function makerExtras55(n,a){const[i,s]=await Promise.all([x("review_helpful_counts55",{p_maker:a},[]),v.from("makers").select("plus_free_ship").eq("id",a).maybeSingle().then(c=>c.data)]);s?.plus_free_ship&&n.querySelector("h1")?.insertAdjacentHTML("afterend",`<p class="small">🚚 ${e("Spedizione gratis per i clienti Plus")}</p>`);const o=Object.fromEntries(i.map(c=>[c.request_id,c])),p=[...n.querySelectorAll(".review[data-rid]")].filter(c=>c.dataset.rid);if(!p.length)return;const d=p[0].parentNode;p.sort((c,g)=>(o[g.dataset.rid]?.votes||0)-(o[c.dataset.rid]?.votes||0)).forEach(c=>d.appendChild(c));for(const c of p){const g=o[c.dataset.rid],h=document.createElement("button");h.className="btn ghost small",h.textContent=`👍 ${t("Utile")}${g?.votes?" · "+g.votes:""}`,g?.mine&&h.classList.add("on"),h.onclick=async()=>{if(Q())return u(t("Serve un account gratuito."));try{const _=await k("review_helpful55",{p_request:c.dataset.rid});h.textContent=`👍 ${t("Utile")}${_?" · "+_:""}`,h.classList.toggle("on")}catch(_){u(f(_))}},(c.querySelector(".row")||c).appendChild(h)}}export function searchSuggest55(n){if(!n||n.dataset.s55)return;n.dataset.s55="1";const a=document.createElement("datalist");a.id="dl55-"+n.id,n.setAttribute("list",a.id),n.after(a);let i,s="";n.addEventListener("input",()=>{clearTimeout(i),i=setTimeout(async()=>{const o=n.value.trim();if(o.length<2||o===s)return;s=o;const p=await x("search_suggest55",{p_q:o},[]);a.innerHTML=p.map(d=>`<option value="${l(d.label)}">${l(t({item:"oggetto",material:"materiale",city:"città"}[d.kind]||""))}</option>`).join("")},250)})}export async function draftPull55(n,a){if(Q())return;const{data:i}=await v.from("request_drafts").select("data, updated_at").eq("user_id",z()).eq("maker_id",a).maybeSingle();if(!i)return;const s=(()=>{try{return JSON.parse(localStorage.getItem(n)||"null")}catch{return null}})();(!s||(s._at||0)<Date.parse(i.updated_at))&&localStorage.setItem(n,JSON.stringify(i.data))}export function draftPush55(n,a){if(Q())return;if(!a){v.from("request_drafts").delete().eq("user_id",z()).eq("maker_id",n).then(()=>{});return}const{street:i,zip:s,phone:o,...p}=a;v.from("request_drafts").upsert({user_id:z(),maker_id:n,data:p,updated_at:new Date().toISOString()}).then(()=>{})}

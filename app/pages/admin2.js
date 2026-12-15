@@ -1,224 +1,58 @@
-// PrintPrompt web — 118 · Amministrazione, seconda parte (AdminCommunity e AdminOps nell'app):
-// community (contenuti, foto, persone), crescita, contestazioni, messaggi mirati, funzioni e test A/B, registro.
-import { t, T, tServer, esc, $, rpc, rpcOr, toast, errText, empty, loading, chip, confirmBox, dialog, act, photo, fmtWhen, euro, num, parseDecimal, onLeave } from "../core.js";
-import { hint, segs, bars, wireBars, errorBox } from "./admin.js";
-
-const param = (k) => new URLSearchParams(location.hash.split("?")[1] || "").get(k);
-const kindLabel = (k) => ({ comment: t("Commento"), forum_q: t("Domanda del forum"), forum_a: t("Risposta del forum"), event: t("Evento"), city_post: t("Messaggio di gruppo"), design: t("Modello in libreria") })[k] || k;
-const sourceLabel = (s) => ({ gallery: t("Galleria"), shop: t("Vetrina"), printer: t("Stampante"), review: t("Recensione"), challenge: t("Sfida"), avatar: t("Foto profilo") })[s] || s;
-const disputeKind = (k) => ({ defect: t("Pezzo difettoso"), not_delivered: t("Non consegnato"), not_as_described: t("Diverso da quanto concordato"), late: t("In ritardo"),
-  no_show: t("Non si è presentato al ritiro"), payment: t("Pagamento") })[k] || t("Altro");
-const resolutionLabel = (r) => ({ refund_full: t("Rimborso completo"), refund_partial: t("Rimborso parziale"), reprint: t("Ristampa"), agreement: t("Accordo tra le parti"), none: t("Nessun rimborso") })[r] || "";
-/** Esegue e ricarica; gli errori diventano un avviso (safeAdm nell'app). */
-async function run(btn, fn, after, done) { if ((await act(btn, fn, done)) !== undefined) after(); }
-
-// ================================================================ Community: contenuti, foto, persone
-export async function community(body) {
-  const part = param("p") || "flags";
-  body.innerHTML = `<div class="row quick">${[["flags", "Contenuti"], ["photos", "Foto"], ["people", "Persone"]].map(([k, l]) => `<a class="chip${k === part ? " dark" : ""}" href="#/admin/community?p=${k}">${T(l)}</a>`).join("")}</div><div id="cp">${loading()}</div>`;
-  const el = $("cp");
-  if (part === "photos") return photosPart(el);
-  if (part === "people") return peoplePart(el);
-  return flagsPart(el);
-}
-async function flagsPart(el, open = true) {
-  const list = await rpcOr("admin_community_flags", { p_open: open }, []);
-  el.innerHTML = `${segs([["1", t("Da controllare")], ["0", t("Già gestiti")]], open ? "1" : "0", "data-o")}
-    ${!list.length ? empty("💬", t("Niente da controllare"), t("Qui arrivano commenti, domande, eventi e modelli segnalati."))
-    : list.map((f) => `<div class="card"><div class="row"><strong class="grow">${esc(kindLabel(f.kind))} · <span translate="no">${esc(f.owner_name)}</span></strong>${f.hidden ? chip(T("Nascosto"), "bad") : ""}</div>
-      <p translate="no" class="pre clamp">${esc(f.content)}</p><p class="small muted">${T("{0} segnalazioni: {1}", f.flags, f.reasons)} · ${esc(fmtWhen(f.last_at))}</p>
-      ${open ? `<div class="row"><button class="btn ghost small" data-a="restore" data-k="${esc(f.kind)}" data-id="${esc(f.target_id)}">${T("Va bene, rimetti")}</button>
-        <button class="btn ghost small" data-a="hide" data-k="${esc(f.kind)}" data-id="${esc(f.target_id)}">${T("Tieni nascosto")}</button>
-        <button class="btn ghost small danger-text" data-a="delete" data-k="${esc(f.kind)}" data-id="${esc(f.target_id)}">${T("Elimina")}</button></div>` : ""}</div>`).join("")}`;
-  el.querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => flagsPart(el, b.dataset.o === "1")));
-  el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => {
-    if (b.dataset.a === "delete" && !await confirmBox({ title: t("Eliminare?"), text: t("Non si può annullare."), ok: t("Elimina"), danger: true })) return;
-    run(b, () => rpc("admin_community_action", { p_kind: b.dataset.k, p_id: b.dataset.id, p_action: b.dataset.a }), () => flagsPart(el, open), t("Fatto"));
-  }));
-}
-async function photosPart(el, status = "blocked") {
-  const [c, list] = await Promise.all([rpcOr("admin_photo_counts", {}, null), rpcOr("admin_photo_checks", { p_status: status }, [])]);
-  el.innerHTML = `${c ? `<p class="small">${T("In coda {0} · nascoste da controllare {1} · controllate in 7 giorni {2}", c.pending, c.blocked, c.checked_week)}</p>
-      ${c.pending > 0 && c.checked_week === 0 ? `<div class="notice bad">${T("Le foto restano in coda: controlla che la funzione «moderate» sia pubblicata su Supabase.")}</div>` : ""}` : ""}
-    ${segs([["blocked", t("Nascoste")], ["confirmed", t("Confermate")], ["restored", t("Rimesse")]], status, "data-st")}
-    ${!list.length ? empty("🖼️", t("Nessuna foto qui"), t("Le foto nascoste dal controllo automatico compaiono qui."))
-    : `<div class="list">${list.map((p) => `<div class="card adm-row"><img class="thumb big" src="${esc(photo(p.photo_path))}" alt="${esc(p.reason || "")}" loading="lazy">
-      <div class="grow"><strong>${esc(sourceLabel(p.source))} · <span translate="no">${esc(p.owner_name)}</span></strong>${p.category ? `<br><span class="small">${esc(p.category)}</span>` : ""}
-        <p class="small">${esc(p.reason || "")}</p><p class="small muted">${esc(fmtWhen(p.checked_at || p.created_at))}</p>
-        ${["blocked", "confirmed"].includes(p.status) ? `<div class="row"><button class="btn ghost small" data-d="restore" data-id="${esc(p.id)}">${T("Rimetti")}</button>
-          ${p.status === "blocked" ? `<button class="btn ghost small" data-d="confirm" data-id="${esc(p.id)}">${T("Giusto così")}</button>` : ""}</div>` : ""}</div></div>`).join("")}</div>`}`;
-  el.querySelectorAll("[data-st]").forEach((b) => (b.onclick = () => photosPart(el, b.dataset.st)));
-  el.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => run(b, () => rpc("admin_photo_decide", { p_id: b.dataset.id, p_action: b.dataset.d }), () => photosPart(el, status), t("Fatto"))));
-}
-async function peoplePart(el) {
-  const list = await rpcOr("admin_people_reported", {}, []);
-  el.innerHTML = `${hint(t("Chi ha ricevuto segnalazioni negli ultimi 6 mesi. Con 5 persone diverse in 30 giorni l'account si sospende da solo in attesa che tu controlli."))}
-    ${!list.length ? empty("👤", t("Nessuno"), t("Nessuna persona ha ricevuto segnalazioni."))
-    : `<div class="list">${list.map((p) => `<button class="card adm-row" data-u="${esc(p.user_id)}"><div class="grow" style="text-align:left"><strong translate="no">${esc(p.name)}</strong>${p.email ? `<br><span class="small muted">${esc(p.email)}</span>` : ""}
-      <br><span class="small">${T("{0} segnalazioni aperte su {1} · {2} sui contenuti", p.reports_open, p.reports_total, p.flags)}</span></div>
-      ${p.suspended ? chip(p.auto ? T("Sospeso in automatico") : T("Sospeso"), "bad") : ""}</button>`).join("")}</div>`}`;
-  el.querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => personHistory(list.find((x) => x.user_id === b.dataset.u), () => peoplePart(el))));
-}
-/** La storia di una persona segnalata, con sospendi / riattiva (HistoryDialog). */
-async function personHistory(p, onChanged) {
-  const dl = dialog(`<h2 translate="no">${esc(p.name)}</h2><div id="hx">${loading()}</div>
-    <div class="row end"><button class="btn ghost" data-x>${T("Chiudi")}</button><button class="btn${p.suspended ? "" : " danger"}" data-s>${p.suspended ? T("Riattiva l'account") : T("Sospendi")}</button></div>`, { wide: true });
-  dl.querySelector("[data-x]").onclick = () => dl.close();
-  dl.querySelector("[data-s]").onclick = (e) => run(e.currentTarget, () => rpc("admin_set_suspended", { p_user: p.user_id, p_suspended: !p.suspended, p_reason: p.suspended ? "" : t("Sospeso dall'amministratore dopo le segnalazioni.") }),
-    () => { dl.close(); onChanged(); }, p.suspended ? t("Account riattivato") : t("Account sospeso"));
-  const x = await rpcOr("admin_user_history", { p_user: p.user_id }, null);
-  if (!dl.isConnected) return;
-  if (!x) { dl.querySelector("#hx").innerHTML = `<p class="muted">${T("Non caricato")}</p>`; return; }
-  const reps = x.reports || [], flags = x.flags || [], photos = x.photos || [];
-  dl.querySelector("#hx").innerHTML = `<p class="small muted">${esc([x.email, x.is_maker ? t("Maker") : t("Cliente"), x.joined ? t("iscritto {0}", fmtWhen(x.joined)) : ""].filter(Boolean).join(" · "))}</p>
-    ${x.suspended ? `<p class="small bad">${esc(x.reason || t("Sospeso"))}</p>` : ""}
-    <h3>${T("Segnalazioni ({0})", reps.length)}</h3>${reps.slice(0, 30).map((r) => `<div class="quote"><strong class="small">${esc([r.type, r.reason, r.status].join(" · "))}${r.action ? " → " + esc(r.action) : ""}</strong>
-      ${r.details ? `<p class="small" translate="no">${esc(r.details)}</p>` : ""}${r.snapshot ? `<p class="small clamp" translate="no">${esc(r.snapshot)}</p>` : ""}<p class="small muted">${esc(fmtWhen(r.created_at))}</p></div>`).join("")}
-    ${flags.length ? `<h3>${T("Contenuti della community segnalati ({0})", flags.length)}</h3>${flags.slice(0, 30).map((f) => `<p class="small clamp">• ${esc(kindLabel(f.kind))} · ${esc(f.reason)} · ${esc(f.status)}: <span translate="no">${esc(f.content)}</span></p>`).join("")}` : ""}
-    ${photos.length ? `<h3>${T("Foto nascoste ({0})", photos.length)}</h3>${photos.slice(0, 20).map((f) => `<p class="small">• ${esc(sourceLabel(f.source))} · ${esc(f.status)} · ${esc(f.reason)}</p>`).join("")}` : ""}`;
-}
-
-// ================================================================ Crescita
-export async function growth(body, _r, weeks = +(param("w") || 12)) {
-  body.innerHTML = `${segs([8, 12, 26, 52].map((w) => [w, t("{0} settimane", w)]), weeks, "data-w")}<div id="gr">${loading()}</div>`;
-  body.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { location.hash = "#/admin/crescita?w=" + b.dataset.w; }));
-  let d;
-  try { d = await rpc("admin_growth", { p_weeks: weeks }); } catch (e) { errorBox($("gr"), e, () => growth(body, _r, weeks)); return; }
-  const lab = (w) => { const p = String(w.week).split("-"); return p.length === 3 ? `${p[2]}/${p[1]}` : String(w.week); };
-  const g = (k) => d.map((w) => ({ label: lab(w), v: Number(w[k]) || 0 }));
-  const sum = (k) => d.reduce((a, w) => a + (Number(w[k]) || 0), 0);
-  const req = sum("requests"), acc = sum("accepted"), done = sum("completed");
-  $("gr").innerHTML = `<div class="adm-grid">${bars(t("Iscritti"), g("signups"))}${bars(t("Persone che hanno aperto l'app"), g("active_users"))}${bars(t("Richieste inviate"), g("requests"))}
-      ${bars(t("Stampe consegnate"), g("completed"))}${bars(t("Valore consegnato (€)"), g("value_eur"), euro)}</div>
-    <div class="card"><h3>${T("Conversione nel periodo")}</h3><p>${T("{0} richieste → {1} accettate ({2}%) → {3} consegnate ({4}%)", req, acc, req ? Math.floor((acc * 100) / req) : 0, done, req ? Math.floor((done * 100) / req) : 0)}</p>
-      <p>${T("{0} nuovi maker · {1} creazioni con l'AI", sum("new_makers"), sum("ai_creations"))}</p>${hint(t("Il valore è la somma dei prezzi delle offerte consegnate: i pagamenti non passano ancora dall'app."))}</div>
-    <details class="card"><summary>${T("Tabella settimana per settimana")}</summary><div class="scroll"><table class="adm-table"><thead><tr><th>${T("Settimana")}</th><th class="num">${T("Iscritti")}</th><th class="num">${T("Attivi")}</th>
-      <th class="num">${T("Richieste")}</th><th class="num">${T("Accettate")}</th><th class="num">${T("Consegnate")}</th><th class="num">${T("Valore")}</th><th class="num">${T("Nuovi maker")}</th><th class="num">${T("Creazioni AI")}</th></tr></thead>
-      <tbody>${d.map((w) => `<tr><td>${esc(w.week)}</td><td class="num">${w.signups}</td><td class="num">${w.active_users}</td><td class="num">${w.requests}</td><td class="num">${w.accepted}</td>
-        <td class="num">${w.completed}</td><td class="num">${esc(euro(w.value_eur))}</td><td class="num">${w.new_makers}</td><td class="num">${w.ai_creations}</td></tr>`).join("")}</tbody></table></div></details>`;
-  wireBars($("gr"));
-}
-
-// ================================================================ Contestazioni
-export async function disputes(body, _r, open = param("v") !== "chiuse") {
-  body.innerHTML = `<div class="row quick"><a class="chip${open ? " dark" : ""}" href="#/admin/contestazioni">${T("Aperte")}</a><a class="chip${open ? "" : " dark"}" href="#/admin/contestazioni?v=chiuse">${T("Chiuse")}</a></div>
-    ${hint(t("Qui arrivano le contestazioni e i difetti segnalati dopo la consegna. Leggi la chat della richiesta, poi decidi."))}<div id="dl">${loading()}</div>`;
-  const list = await rpcOr("admin_disputes", { p_open: open }, []);
-  const st = (s) => ({ open: t("Aperta"), waiting: t("In attesa"), resolved: t("Chiusa") })[s] || t("Respinta");
-  $("dl").innerHTML = !list.length ? `<p class="muted">${T("Nessuna contestazione.")}</p>` : list.map((x) => `<div class="card"><div class="row"><strong class="grow">${esc(disputeKind(x.kind))} · <span translate="no">${esc(x.file_name)}</span></strong>${chip(esc(st(x.status)))}</div>
-    <p translate="no" class="pre clamp">${esc(x.description)}</p>
-    <p class="small muted">${T("Aperta da {0} ({1}) · {2}", x.opened_by_name, x.opened_by_role, fmtWhen(x.created_at))}<br>${T("Cliente: {0} {1}", x.customer_name, x.customer_email || "")}<br>${T("Maker: {0} {1}", x.maker_name, x.maker_email || "")}<br>
-      ${esc([x.offer_price != null ? t("Offerta {0} €", num(x.offer_price)) : "", t("stato della richiesta: {0}", x.request_status)].filter(Boolean).join(" · "))}</p>
-    ${x.resolution ? `<p><strong>${esc(resolutionLabel(x.resolution))}${x.refund_amount != null ? " · " + esc(euro(x.refund_amount)) : ""}</strong></p>` : ""}${x.admin_note ? `<p class="small">📝 ${esc(x.admin_note)}</p>` : ""}
-    <div class="row end"><button class="btn small" data-id="${esc(x.id)}">${open ? T("Decidi") : T("Modifica")}</button></div></div>`).join("");
-  $("dl").querySelectorAll("[data-id]").forEach((b) => (b.onclick = () => decide(list.find((x) => x.id === b.dataset.id), () => disputes(body, _r, open))));
-}
-function decide(x, onDone) {
-  const f = { status: x.status === "open" ? "resolved" : x.status, res: x.resolution || "agreement" };
-  const dl = dialog(`<h2>${T("Decisione")}</h2><h3>${T("Stato")}</h3><div id="ds"></div><div id="dr"></div>
-    <label for="dn">${T("Nota per cliente e maker")}</label><textarea id="dn" rows="3" maxlength="1000">${esc(x.admin_note || "")}</textarea>
-    ${hint(t("Cliente e maker ricevono un avviso e la decisione compare nella chat. Se il cliente ha pagato nell'app, il rimborso parte da solo e al maker va il resto. Altrimenti il rimborso lo fa chi ha ricevuto il pagamento."))}
-    <div class="row end"><button class="btn ghost" data-x>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
-  const draw = () => {
-    const amount = dl.querySelector("#da")?.value ?? (x.refund_amount != null ? num(x.refund_amount) : "");
-    dl.querySelector("#ds").innerHTML = segs([["waiting", t("Chiedi altre informazioni")], ["resolved", t("Chiudi con una decisione")], ["rejected", t("Respingi")]], f.status, "data-st");
-    dl.querySelector("#dr").innerHTML = f.status !== "resolved" ? "" : `<h3>${T("Esito")}</h3>${segs(["refund_full", "refund_partial", "reprint", "agreement", "none"].map((k) => [k, resolutionLabel(k)]), f.res, "data-r")}
-      ${["refund_full", "refund_partial"].includes(f.res) ? `<label for="da">${T("Importo rimborsato (€)")}</label><input id="da" inputmode="decimal" maxlength="8" value="${esc(amount)}">` : ""}`;
-    dl.querySelectorAll("[data-st]").forEach((b) => (b.onclick = () => { f.status = b.dataset.st; draw(); }));
-    dl.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { f.res = b.dataset.r; draw(); }));
-  };
-  draw();
-  dl.querySelector("[data-x]").onclick = () => dl.close();
-  dl.querySelector("[data-ok]").onclick = (e) => run(e.currentTarget, () => rpc("admin_dispute_update", { p_id: x.id, p_status: f.status, p_resolution: f.status === "resolved" ? f.res : "",
-    p_amount: f.status === "resolved" && ["refund_full", "refund_partial"].includes(f.res) ? parseDecimal(dl.querySelector("#da")?.value) : null, p_note: dl.querySelector("#dn").value.trim() }),
-    () => { dl.close(); onDone(); }, t("Salvato"));
-}
-
-// ================================================================ Messaggi mirati
-export async function messages(body) {
-  const f = { audience: "all", city: "", count: null };
-  let timer = null;
-  body.innerHTML = `<div class="narrow">${hint(t("Un avviso nell'app (e sul telefono entro 15 minuti) solo alle persone che scegli."))}<div id="au"></div>
-    <label for="mcity">${T("Città (facoltativa)")}</label><input id="mcity" maxlength="60">${hint(t("Maker di quella città e iscritti al suo gruppo"))}
-    <p><strong id="cnt">${T("Conto i destinatari…")}</strong></p>
-    <label for="mt">${T("Titolo")}</label><input id="mt" maxlength="120"><label for="mb">${T("Messaggio")}</label><textarea id="mb" rows="4" maxlength="1000"></textarea>
-    <button class="btn wide" id="send" disabled>${T("Invia")}</button></div>`;
-  const canSend = () => { $("send").disabled = $("mt").value.trim().length < 3 || !(f.count > 0); };
-  const count = () => {
-    clearTimeout(timer); f.count = null; $("cnt").textContent = t("Conto i destinatari…"); canSend();
-    timer = setTimeout(async () => {
-      f.count = await rpcOr("admin_broadcast_target", { p_title: "", p_body: "", p_audience: f.audience, p_city: f.city || null, p_dry: true }, null);
-      if (!$("cnt")) return;
-      $("cnt").textContent = f.count == null ? t("Non caricato") : f.count === 1 ? t("1 destinatario") : t("{0} destinatari", f.count);
-      canSend();
-    }, 400);
-  };
-  const drawAud = () => {
-    $("au").innerHTML = segs([["all", t("Tutti")], ["makers", t("Solo maker")], ["customers", t("Solo clienti")], ["makers_inactive", t("Maker fermi da 30 giorni")]], f.audience, "data-a");
-    $("au").querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => { f.audience = b.dataset.a; drawAud(); count(); }));
-  };
-  drawAud(); count();
-  onLeave(() => clearTimeout(timer));
-  $("mcity").oninput = (e) => { f.city = e.target.value.trim(); count(); };
-  $("mt").oninput = canSend;
-  $("send").onclick = async (e) => {
-    const title = $("mt").value.trim();
-    if (!await confirmBox({ title: t("Inviare a {0} persone?", f.count || 0), text: title, ok: t("Invia") })) return;
-    const n = await act(e.target, () => rpc("admin_broadcast_target", { p_title: title, p_body: $("mb").value.trim(), p_audience: f.audience, p_city: f.city || null, p_dry: false }));
-    if (n !== undefined) { toast(t("Inviato a {0} persone", n)); $("mt").value = ""; $("mb").value = ""; canSend(); }
-  };
-}
-
-// ================================================================ Funzioni e test A/B
-export async function flags(body) {
-  const [list, tests] = await Promise.all([rpc("admin_flags"), rpcOr("admin_ab_list", {}, [])]);
-  body.innerHTML = `${hint(t("Accendi o spegni parti dell'app per tutti, senza pubblicare un aggiornamento. I telefoni le leggono all'apertura dell'app."))}
-    <div class="card">${list.map((f) => `<div class="flag"><div class="grow"><strong class="mono">${esc(f.key)}</strong>${f.note ? `<br><span class="small muted">${esc(tServer(f.note))}</span>` : ""}
-      ${f.value ? `<br><span class="small mono">= ${esc(String(f.value).slice(0, 200))}</span>` : ""}${["min_version", "app_notice"].includes(f.key) ? `<br><button class="linkish small" data-val="${esc(f.key)}">${T("Cambia il valore")}</button>` : ""}</div>
-      <label class="switch"><input type="checkbox" data-k="${esc(f.key)}" ${f.enabled ? "checked" : ""} aria-label="${esc(f.key)}"><span></span></label></div>`).join("")}</div>
-    <h2>${T("Test A/B")}</h2>${hint(t("Metà delle persone vede un testo, metà un altro: qui vedi quale funziona meglio. Il titolo di «Invita amici» è già collegato."))}
-    ${(tests || []).map((x) => `<div class="card"><div class="row"><strong class="grow mono">${esc(x.key)}</strong>${chip(x.active ? T("Attivo") : T("Fermo"))}</div>${x.description ? hint(x.description) : ""}
-      ${(x.variants || []).map((va) => { const r = (x.results || []).find((y) => y.variant === va.name); return `<p>${esc(va.name)}: <span translate="no">${esc(va.value)}</span><br><span class="small muted">${r ? T("{0} persone · {1} conversioni · {2}%", r.people, r.converted, r.rate) : T("ancora nessuno")}</span></p>`; }).join("")}
-      <button class="btn ghost small" data-ab="${esc(x.key)}">${T("Modifica")}</button></div>`).join("")}
-    <button class="btn ghost" id="newab">+ ${T("Nuovo test")}</button>`;
-  const reload = () => flags(body);
-  body.querySelectorAll("[data-k]").forEach((c) => (c.onchange = async () => {
-    try { await rpc("admin_flag_set", { p_key: c.dataset.k, p_enabled: c.checked, p_value: null }); toast(t("Salvato")); reload(); } catch (e) { c.checked = !c.checked; toast(errText(e)); }
-  }));
-  body.querySelectorAll("[data-val]").forEach((b) => (b.onclick = () => {
-    const f = list.find((x) => x.key === b.dataset.val);
-    const dl = dialog(`<h2 class="mono">${esc(f.key)}</h2><label for="fv">${f.key === "min_version" ? T("Numero di build minimo (versionCode)") : T("Testo dell'avviso")}</label>
-      <textarea id="fv" rows="3" maxlength="500">${esc(f.value || "")}</textarea><div class="row end"><button class="btn ghost" data-x>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
-    dl.querySelector("[data-x]").onclick = () => dl.close();
-    dl.querySelector("[data-ok]").onclick = (e) => { const v = dl.querySelector("#fv").value.trim(); run(e.currentTarget, () => rpc("admin_flag_set", { p_key: f.key, p_enabled: !!v, p_value: v }), () => { dl.close(); reload(); }, t("Valore salvato")); };
-  }));
-  const editTest = (x) => {
-    const isNew = !x;
-    x = x || { key: "", description: "", active: true, variants: [{ name: "A", value: "" }, { name: "B", value: "" }] };
-    const dl = dialog(`<h2>${T("Test A/B")}</h2><label for="ak">${T("Codice (lo usa l'app)")}</label><input id="ak" maxlength="40" value="${esc(x.key)}" ${isNew ? "" : "disabled"}>
-      <label for="ad">${T("Cosa misura")}</label><input id="ad" maxlength="300" value="${esc(x.description || "")}">
-      <label for="aa">${T("Variante A")}</label><input id="aa" maxlength="200" value="${esc(x.variants?.[0]?.value || "")}"><label for="ab">${T("Variante B")}</label><input id="ab" maxlength="200" value="${esc(x.variants?.[1]?.value || "")}">
-      <label class="check"><input type="checkbox" id="ac" ${x.active ? "checked" : ""}> ${T("Attivo")}</label>${hint(t("Un test nuovo funziona solo dove l'app usa quel codice: per ora «invite_title»."))}
-      <div class="row end"><button class="btn ghost" data-x>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
-    const key = dl.querySelector("#ak");
-    key.oninput = () => { key.value = key.value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 40); };
-    dl.querySelector("[data-x]").onclick = () => dl.close();
-    dl.querySelector("[data-ok]").onclick = (e) => {
-      const k = key.value, a = dl.querySelector("#aa").value.trim(), b = dl.querySelector("#ab").value.trim();
-      if (k.length < 2 || !a || !b) return toast(t("Scrivi il codice e le due varianti."));
-      run(e.currentTarget, () => rpc("admin_ab_save", { p_key: k, p_description: dl.querySelector("#ad").value.trim(), p_active: dl.querySelector("#ac").checked, p_variants: [{ name: "A", value: a }, { name: "B", value: b }] }),
-        () => { dl.close(); reload(); }, t("Salvato"));
-    };
-  };
-  body.querySelectorAll("[data-ab]").forEach((b) => (b.onclick = () => editTest(tests.find((x) => x.key === b.dataset.ab))));
-  $("newab").onclick = () => editTest(null);
-}
-
-// ================================================================ Registro
-export async function log(body) {
-  const list = await rpcOr("admin_log_list", { p_limit: 300 }, []);
-  body.innerHTML = `${hint(t("Ogni modifica fatta da un admin: sospensioni, segnalazioni, foto, catalogo, funzioni, messaggi. Non si può cancellare dall'app."))}
-    ${!list.length ? `<p class="muted">${T("Ancora nessuna azione registrata.")}</p>` : `<div class="list">${list.map((r) => { const det = r.details && JSON.stringify(r.details) !== "{}" ? JSON.stringify(r.details) : "";
-      return `<div class="logrow"><strong class="small mono">${esc(r.action)} · ${esc(r.target)}</strong><br><span class="small muted">${esc(r.admin_name)} · ${esc(fmtWhen(r.created_at))}</span>
-      ${det ? `<br><code class="small">${esc(det.slice(0, 400))}</code>` : ""}</div>`; }).join("")}</div>`}`;
-}
+import{t as a,T as n,tServer as V,esc as o,$ as m,rpc as g,rpcOr as h,toast as w,errText as x,empty as C,loading as q,chip as A,confirmBox as j,dialog as T,act as E,photo as D,fmtWhen as b,euro as M,num as H,parseDecimal as F,onLeave as O}from"../core.js";import{hint as v,segs as f,bars as y,wireBars as G,errorBox as U}from"./admin.js";const z=i=>new URLSearchParams(location.hash.split("?")[1]||"").get(i),I=i=>({comment:a("Commento"),forum_q:a("Domanda del forum"),forum_a:a("Risposta del forum"),event:a("Evento"),city_post:a("Messaggio di gruppo"),design:a("Modello in libreria")})[i]||i,R=i=>({gallery:a("Galleria"),shop:a("Vetrina"),printer:a("Stampante"),review:a("Recensione"),challenge:a("Sfida"),avatar:a("Foto profilo")})[i]||i,J=i=>({defect:a("Pezzo difettoso"),not_delivered:a("Non consegnato"),not_as_described:a("Diverso da quanto concordato"),late:a("In ritardo"),no_show:a("Non si è presentato al ritiro"),payment:a("Pagamento")})[i]||a("Altro"),B=i=>({refund_full:a("Rimborso completo"),refund_partial:a("Rimborso parziale"),reprint:a("Ristampa"),agreement:a("Accordo tra le parti"),none:a("Nessun rimborso")})[i]||"";async function k(i,r,s,t){await E(i,r,t)!==void 0&&s()}export async function community(i){const r=z("p")||"flags";i.innerHTML=`<div class="row quick">${[["flags","Contenuti"],["photos","Foto"],["people","Persone"]].map(([t,d])=>`<a class="chip${t===r?" dark":""}" href="#/admin/community?p=${t}">${n(d)}</a>`).join("")}</div><div id="cp">${q()}</div>`;const s=m("cp");return r==="photos"?N(s):r==="people"?P(s):L(s)}async function L(i,r=!0){const s=await h("admin_community_flags",{p_open:r},[]);i.innerHTML=`${f([["1",a("Da controllare")],["0",a("Già gestiti")]],r?"1":"0","data-o")}
+    ${s.length?s.map(t=>`<div class="card"><div class="row"><strong class="grow">${o(I(t.kind))} · <span translate="no">${o(t.owner_name)}</span></strong>${t.hidden?A(n("Nascosto"),"bad"):""}</div>
+      <p translate="no" class="pre clamp">${o(t.content)}</p><p class="small muted">${n("{0} segnalazioni: {1}",t.flags,t.reasons)} · ${o(b(t.last_at))}</p>
+      ${r?`<div class="row"><button class="btn ghost small" data-a="restore" data-k="${o(t.kind)}" data-id="${o(t.target_id)}">${n("Va bene, rimetti")}</button>
+        <button class="btn ghost small" data-a="hide" data-k="${o(t.kind)}" data-id="${o(t.target_id)}">${n("Tieni nascosto")}</button>
+        <button class="btn ghost small danger-text" data-a="delete" data-k="${o(t.kind)}" data-id="${o(t.target_id)}">${n("Elimina")}</button></div>`:""}</div>`).join(""):C("💬",a("Niente da controllare"),a("Qui arrivano commenti, domande, eventi e modelli segnalati."))}`,i.querySelectorAll("[data-o]").forEach(t=>t.onclick=()=>L(i,t.dataset.o==="1")),i.querySelectorAll("[data-a]").forEach(t=>t.onclick=async()=>{t.dataset.a==="delete"&&!await j({title:a("Eliminare?"),text:a("Non si può annullare."),ok:a("Elimina"),danger:!0})||k(t,()=>g("admin_community_action",{p_kind:t.dataset.k,p_id:t.dataset.id,p_action:t.dataset.a}),()=>L(i,r),a("Fatto"))})}async function N(i,r="blocked"){const[s,t]=await Promise.all([h("admin_photo_counts",{},null),h("admin_photo_checks",{p_status:r},[])]);i.innerHTML=`${s?`<p class="small">${n("In coda {0} · nascoste da controllare {1} · controllate in 7 giorni {2}",s.pending,s.blocked,s.checked_week)}</p>
+      ${s.pending>0&&s.checked_week===0?`<div class="notice bad">${n("Le foto restano in coda: controlla che la funzione «moderate» sia pubblicata su Supabase.")}</div>`:""}`:""}
+    ${f([["blocked",a("Nascoste")],["confirmed",a("Confermate")],["restored",a("Rimesse")]],r,"data-st")}
+    ${t.length?`<div class="list">${t.map(d=>`<div class="card adm-row"><img class="thumb big" src="${o(D(d.photo_path))}" alt="${o(d.reason||"")}" loading="lazy">
+      <div class="grow"><strong>${o(R(d.source))} · <span translate="no">${o(d.owner_name)}</span></strong>${d.category?`<br><span class="small">${o(d.category)}</span>`:""}
+        <p class="small">${o(d.reason||"")}</p><p class="small muted">${o(b(d.checked_at||d.created_at))}</p>
+        ${["blocked","confirmed"].includes(d.status)?`<div class="row"><button class="btn ghost small" data-d="restore" data-id="${o(d.id)}">${n("Rimetti")}</button>
+          ${d.status==="blocked"?`<button class="btn ghost small" data-d="confirm" data-id="${o(d.id)}">${n("Giusto così")}</button>`:""}</div>`:""}</div></div>`).join("")}</div>`:C("🖼️",a("Nessuna foto qui"),a("Le foto nascoste dal controllo automatico compaiono qui."))}`,i.querySelectorAll("[data-st]").forEach(d=>d.onclick=()=>N(i,d.dataset.st)),i.querySelectorAll("[data-d]").forEach(d=>d.onclick=()=>k(d,()=>g("admin_photo_decide",{p_id:d.dataset.id,p_action:d.dataset.d}),()=>N(i,r),a("Fatto")))}async function P(i){const r=await h("admin_people_reported",{},[]);i.innerHTML=`${v(a("Chi ha ricevuto segnalazioni negli ultimi 6 mesi. Con 5 persone diverse in 30 giorni l'account si sospende da solo in attesa che tu controlli."))}
+    ${r.length?`<div class="list">${r.map(s=>`<button class="card adm-row" data-u="${o(s.user_id)}"><div class="grow" style="text-align:left"><strong translate="no">${o(s.name)}</strong>${s.email?`<br><span class="small muted">${o(s.email)}</span>`:""}
+      <br><span class="small">${n("{0} segnalazioni aperte su {1} · {2} sui contenuti",s.reports_open,s.reports_total,s.flags)}</span></div>
+      ${s.suspended?A(s.auto?n("Sospeso in automatico"):n("Sospeso"),"bad"):""}</button>`).join("")}</div>`:C("👤",a("Nessuno"),a("Nessuna persona ha ricevuto segnalazioni."))}`,i.querySelectorAll("[data-u]").forEach(s=>s.onclick=()=>Q(r.find(t=>t.user_id===s.dataset.u),()=>P(i)))}async function Q(i,r){const s=T(`<h2 translate="no">${o(i.name)}</h2><div id="hx">${q()}</div>
+    <div class="row end"><button class="btn ghost" data-x>${n("Chiudi")}</button><button class="btn${i.suspended?"":" danger"}" data-s>${i.suspended?n("Riattiva l'account"):n("Sospendi")}</button></div>`,{wide:!0});s.querySelector("[data-x]").onclick=()=>s.close(),s.querySelector("[data-s]").onclick=l=>k(l.currentTarget,()=>g("admin_set_suspended",{p_user:i.user_id,p_suspended:!i.suspended,p_reason:i.suspended?"":a("Sospeso dall'amministratore dopo le segnalazioni.")}),()=>{s.close(),r()},i.suspended?a("Account riattivato"):a("Account sospeso"));const t=await h("admin_user_history",{p_user:i.user_id},null);if(!s.isConnected)return;if(!t){s.querySelector("#hx").innerHTML=`<p class="muted">${n("Non caricato")}</p>`;return}const d=t.reports||[],e=t.flags||[],c=t.photos||[];s.querySelector("#hx").innerHTML=`<p class="small muted">${o([t.email,t.is_maker?a("Maker"):a("Cliente"),t.joined?a("iscritto {0}",b(t.joined)):""].filter(Boolean).join(" · "))}</p>
+    ${t.suspended?`<p class="small bad">${o(t.reason||a("Sospeso"))}</p>`:""}
+    <h3>${n("Segnalazioni ({0})",d.length)}</h3>${d.slice(0,30).map(l=>`<div class="quote"><strong class="small">${o([l.type,l.reason,l.status].join(" · "))}${l.action?" → "+o(l.action):""}</strong>
+      ${l.details?`<p class="small" translate="no">${o(l.details)}</p>`:""}${l.snapshot?`<p class="small clamp" translate="no">${o(l.snapshot)}</p>`:""}<p class="small muted">${o(b(l.created_at))}</p></div>`).join("")}
+    ${e.length?`<h3>${n("Contenuti della community segnalati ({0})",e.length)}</h3>${e.slice(0,30).map(l=>`<p class="small clamp">• ${o(I(l.kind))} · ${o(l.reason)} · ${o(l.status)}: <span translate="no">${o(l.content)}</span></p>`).join("")}`:""}
+    ${c.length?`<h3>${n("Foto nascoste ({0})",c.length)}</h3>${c.slice(0,20).map(l=>`<p class="small">• ${o(R(l.source))} · ${o(l.status)} · ${o(l.reason)}</p>`).join("")}`:""}`}export async function growth(i,r,s=+(z("w")||12)){i.innerHTML=`${f([8,12,26,52].map(u=>[u,a("{0} settimane",u)]),s,"data-w")}<div id="gr">${q()}</div>`,i.querySelectorAll("[data-w]").forEach(u=>u.onclick=()=>{location.hash="#/admin/crescita?w="+u.dataset.w});let t;try{t=await g("admin_growth",{p_weeks:s})}catch(u){U(m("gr"),u,()=>growth(i,r,s));return}const d=u=>{const $=String(u.week).split("-");return $.length===3?`${$[2]}/${$[1]}`:String(u.week)},e=u=>t.map($=>({label:d($),v:Number($[u])||0})),c=u=>t.reduce(($,S)=>$+(Number(S[u])||0),0),l=c("requests"),p=c("accepted"),_=c("completed");m("gr").innerHTML=`<div class="adm-grid">${y(a("Iscritti"),e("signups"))}${y(a("Persone che hanno aperto l'app"),e("active_users"))}${y(a("Richieste inviate"),e("requests"))}
+      ${y(a("Stampe consegnate"),e("completed"))}${y(a("Valore consegnato (€)"),e("value_eur"),M)}</div>
+    <div class="card"><h3>${n("Conversione nel periodo")}</h3><p>${n("{0} richieste → {1} accettate ({2}%) → {3} consegnate ({4}%)",l,p,l?Math.floor(p*100/l):0,_,l?Math.floor(_*100/l):0)}</p>
+      <p>${n("{0} nuovi maker · {1} creazioni con l'AI",c("new_makers"),c("ai_creations"))}</p>${v(a("Il valore è la somma dei prezzi delle offerte consegnate: i pagamenti non passano ancora dall'app."))}</div>
+    <details class="card"><summary>${n("Tabella settimana per settimana")}</summary><div class="scroll"><table class="adm-table"><thead><tr><th>${n("Settimana")}</th><th class="num">${n("Iscritti")}</th><th class="num">${n("Attivi")}</th>
+      <th class="num">${n("Richieste")}</th><th class="num">${n("Accettate")}</th><th class="num">${n("Consegnate")}</th><th class="num">${n("Valore")}</th><th class="num">${n("Nuovi maker")}</th><th class="num">${n("Creazioni AI")}</th></tr></thead>
+      <tbody>${t.map(u=>`<tr><td>${o(u.week)}</td><td class="num">${u.signups}</td><td class="num">${u.active_users}</td><td class="num">${u.requests}</td><td class="num">${u.accepted}</td>
+        <td class="num">${u.completed}</td><td class="num">${o(M(u.value_eur))}</td><td class="num">${u.new_makers}</td><td class="num">${u.ai_creations}</td></tr>`).join("")}</tbody></table></div></details>`,G(m("gr"))}export async function disputes(i,r,s=z("v")!=="chiuse"){i.innerHTML=`<div class="row quick"><a class="chip${s?" dark":""}" href="#/admin/contestazioni">${n("Aperte")}</a><a class="chip${s?"":" dark"}" href="#/admin/contestazioni?v=chiuse">${n("Chiuse")}</a></div>
+    ${v(a("Qui arrivano le contestazioni e i difetti segnalati dopo la consegna. Leggi la chat della richiesta, poi decidi."))}<div id="dl">${q()}</div>`;const t=await h("admin_disputes",{p_open:s},[]),d=e=>({open:a("Aperta"),waiting:a("In attesa"),resolved:a("Chiusa")})[e]||a("Respinta");m("dl").innerHTML=t.length?t.map(e=>`<div class="card"><div class="row"><strong class="grow">${o(J(e.kind))} · <span translate="no">${o(e.file_name)}</span></strong>${A(o(d(e.status)))}</div>
+    <p translate="no" class="pre clamp">${o(e.description)}</p>
+    <p class="small muted">${n("Aperta da {0} ({1}) · {2}",e.opened_by_name,e.opened_by_role,b(e.created_at))}<br>${n("Cliente: {0} {1}",e.customer_name,e.customer_email||"")}<br>${n("Maker: {0} {1}",e.maker_name,e.maker_email||"")}<br>
+      ${o([e.offer_price!=null?a("Offerta {0} €",H(e.offer_price)):"",a("stato della richiesta: {0}",e.request_status)].filter(Boolean).join(" · "))}</p>
+    ${e.resolution?`<p><strong>${o(B(e.resolution))}${e.refund_amount!=null?" · "+o(M(e.refund_amount)):""}</strong></p>`:""}${e.admin_note?`<p class="small">📝 ${o(e.admin_note)}</p>`:""}
+    <div class="row end"><button class="btn small" data-id="${o(e.id)}">${s?n("Decidi"):n("Modifica")}</button></div></div>`).join(""):`<p class="muted">${n("Nessuna contestazione.")}</p>`,m("dl").querySelectorAll("[data-id]").forEach(e=>e.onclick=()=>K(t.find(c=>c.id===e.dataset.id),()=>disputes(i,r,s)))}function K(i,r){const s={status:i.status==="open"?"resolved":i.status,res:i.resolution||"agreement"},t=T(`<h2>${n("Decisione")}</h2><h3>${n("Stato")}</h3><div id="ds"></div><div id="dr"></div>
+    <label for="dn">${n("Nota per cliente e maker")}</label><textarea id="dn" rows="3" maxlength="1000">${o(i.admin_note||"")}</textarea>
+    ${v(a("Cliente e maker ricevono un avviso e la decisione compare nella chat. Se il cliente ha pagato nell'app, il rimborso parte da solo e al maker va il resto. Altrimenti il rimborso lo fa chi ha ricevuto il pagamento."))}
+    <div class="row end"><button class="btn ghost" data-x>${n("Annulla")}</button><button class="btn" data-ok>${n("Salva")}</button></div>`),d=()=>{const e=t.querySelector("#da")?.value??(i.refund_amount!=null?H(i.refund_amount):"");t.querySelector("#ds").innerHTML=f([["waiting",a("Chiedi altre informazioni")],["resolved",a("Chiudi con una decisione")],["rejected",a("Respingi")]],s.status,"data-st"),t.querySelector("#dr").innerHTML=s.status!=="resolved"?"":`<h3>${n("Esito")}</h3>${f(["refund_full","refund_partial","reprint","agreement","none"].map(c=>[c,B(c)]),s.res,"data-r")}
+      ${["refund_full","refund_partial"].includes(s.res)?`<label for="da">${n("Importo rimborsato (€)")}</label><input id="da" inputmode="decimal" maxlength="8" value="${o(e)}">`:""}`,t.querySelectorAll("[data-st]").forEach(c=>c.onclick=()=>{s.status=c.dataset.st,d()}),t.querySelectorAll("[data-r]").forEach(c=>c.onclick=()=>{s.res=c.dataset.r,d()})};d(),t.querySelector("[data-x]").onclick=()=>t.close(),t.querySelector("[data-ok]").onclick=e=>k(e.currentTarget,()=>g("admin_dispute_update",{p_id:i.id,p_status:s.status,p_resolution:s.status==="resolved"?s.res:"",p_amount:s.status==="resolved"&&["refund_full","refund_partial"].includes(s.res)?F(t.querySelector("#da")?.value):null,p_note:t.querySelector("#dn").value.trim()}),()=>{t.close(),r()},a("Salvato"))}export async function messages(i){const r={audience:"all",city:"",count:null};let s=null;i.innerHTML=`<div class="narrow">${v(a("Un avviso nell'app (e sul telefono entro 15 minuti) solo alle persone che scegli."))}<div id="au"></div>
+    <label for="mcity">${n("Città (facoltativa)")}</label><input id="mcity" maxlength="60">${v(a("Maker di quella città e iscritti al suo gruppo"))}
+    <p><strong id="cnt">${n("Conto i destinatari…")}</strong></p>
+    <label for="mt">${n("Titolo")}</label><input id="mt" maxlength="120"><label for="mb">${n("Messaggio")}</label><textarea id="mb" rows="4" maxlength="1000"></textarea>
+    <button class="btn wide" id="send" disabled>${n("Invia")}</button></div>`;const t=()=>{m("send").disabled=m("mt").value.trim().length<3||!(r.count>0)},d=()=>{clearTimeout(s),r.count=null,m("cnt").textContent=a("Conto i destinatari…"),t(),s=setTimeout(async()=>{r.count=await h("admin_broadcast_target",{p_title:"",p_body:"",p_audience:r.audience,p_city:r.city||null,p_dry:!0},null),m("cnt")&&(m("cnt").textContent=r.count==null?a("Non caricato"):r.count===1?a("1 destinatario"):a("{0} destinatari",r.count),t())},400)},e=()=>{m("au").innerHTML=f([["all",a("Tutti")],["makers",a("Solo maker")],["customers",a("Solo clienti")],["makers_inactive",a("Maker fermi da 30 giorni")]],r.audience,"data-a"),m("au").querySelectorAll("[data-a]").forEach(c=>c.onclick=()=>{r.audience=c.dataset.a,e(),d()})};e(),d(),O(()=>clearTimeout(s)),m("mcity").oninput=c=>{r.city=c.target.value.trim(),d()},m("mt").oninput=t,m("send").onclick=async c=>{const l=m("mt").value.trim();if(!await j({title:a("Inviare a {0} persone?",r.count||0),text:l,ok:a("Invia")}))return;const p=await E(c.target,()=>g("admin_broadcast_target",{p_title:l,p_body:m("mb").value.trim(),p_audience:r.audience,p_city:r.city||null,p_dry:!1}));p!==void 0&&(w(a("Inviato a {0} persone",p)),m("mt").value="",m("mb").value="",t())}}export async function flags(i){const[r,s]=await Promise.all([g("admin_flags"),h("admin_ab_list",{},[])]);i.innerHTML=`${v(a("Accendi o spegni parti dell'app per tutti, senza pubblicare un aggiornamento. I telefoni le leggono all'apertura dell'app."))}
+    <div class="card">${r.map(e=>`<div class="flag"><div class="grow"><strong class="mono">${o(e.key)}</strong>${e.note?`<br><span class="small muted">${o(V(e.note))}</span>`:""}
+      ${e.value?`<br><span class="small mono">= ${o(String(e.value).slice(0,200))}</span>`:""}${["min_version","app_notice"].includes(e.key)?`<br><button class="linkish small" data-val="${o(e.key)}">${n("Cambia il valore")}</button>`:""}</div>
+      <label class="switch"><input type="checkbox" data-k="${o(e.key)}" ${e.enabled?"checked":""} aria-label="${o(e.key)}"><span></span></label></div>`).join("")}</div>
+    <h2>${n("Test A/B")}</h2>${v(a("Metà delle persone vede un testo, metà un altro: qui vedi quale funziona meglio. Il titolo di «Invita amici» è già collegato."))}
+    ${(s||[]).map(e=>`<div class="card"><div class="row"><strong class="grow mono">${o(e.key)}</strong>${A(e.active?n("Attivo"):n("Fermo"))}</div>${e.description?v(e.description):""}
+      ${(e.variants||[]).map(c=>{const l=(e.results||[]).find(p=>p.variant===c.name);return`<p>${o(c.name)}: <span translate="no">${o(c.value)}</span><br><span class="small muted">${l?n("{0} persone · {1} conversioni · {2}%",l.people,l.converted,l.rate):n("ancora nessuno")}</span></p>`}).join("")}
+      <button class="btn ghost small" data-ab="${o(e.key)}">${n("Modifica")}</button></div>`).join("")}
+    <button class="btn ghost" id="newab">+ ${n("Nuovo test")}</button>`;const t=()=>flags(i);i.querySelectorAll("[data-k]").forEach(e=>e.onchange=async()=>{try{await g("admin_flag_set",{p_key:e.dataset.k,p_enabled:e.checked,p_value:null}),w(a("Salvato")),t()}catch(c){e.checked=!e.checked,w(x(c))}}),i.querySelectorAll("[data-val]").forEach(e=>e.onclick=()=>{const c=r.find(p=>p.key===e.dataset.val),l=T(`<h2 class="mono">${o(c.key)}</h2><label for="fv">${c.key==="min_version"?n("Numero di build minimo (versionCode)"):n("Testo dell'avviso")}</label>
+      <textarea id="fv" rows="3" maxlength="500">${o(c.value||"")}</textarea><div class="row end"><button class="btn ghost" data-x>${n("Annulla")}</button><button class="btn" data-ok>${n("Salva")}</button></div>`);l.querySelector("[data-x]").onclick=()=>l.close(),l.querySelector("[data-ok]").onclick=p=>{const _=l.querySelector("#fv").value.trim();k(p.currentTarget,()=>g("admin_flag_set",{p_key:c.key,p_enabled:!!_,p_value:_}),()=>{l.close(),t()},a("Valore salvato"))}});const d=e=>{const c=!e;e=e||{key:"",description:"",active:!0,variants:[{name:"A",value:""},{name:"B",value:""}]};const l=T(`<h2>${n("Test A/B")}</h2><label for="ak">${n("Codice (lo usa l'app)")}</label><input id="ak" maxlength="40" value="${o(e.key)}" ${c?"":"disabled"}>
+      <label for="ad">${n("Cosa misura")}</label><input id="ad" maxlength="300" value="${o(e.description||"")}">
+      <label for="aa">${n("Variante A")}</label><input id="aa" maxlength="200" value="${o(e.variants?.[0]?.value||"")}"><label for="ab">${n("Variante B")}</label><input id="ab" maxlength="200" value="${o(e.variants?.[1]?.value||"")}">
+      <label class="check"><input type="checkbox" id="ac" ${e.active?"checked":""}> ${n("Attivo")}</label>${v(a("Un test nuovo funziona solo dove l'app usa quel codice: per ora «invite_title»."))}
+      <div class="row end"><button class="btn ghost" data-x>${n("Annulla")}</button><button class="btn" data-ok>${n("Salva")}</button></div>`),p=l.querySelector("#ak");p.oninput=()=>{p.value=p.value.toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,40)},l.querySelector("[data-x]").onclick=()=>l.close(),l.querySelector("[data-ok]").onclick=_=>{const u=p.value,$=l.querySelector("#aa").value.trim(),S=l.querySelector("#ab").value.trim();if(u.length<2||!$||!S)return w(a("Scrivi il codice e le due varianti."));k(_.currentTarget,()=>g("admin_ab_save",{p_key:u,p_description:l.querySelector("#ad").value.trim(),p_active:l.querySelector("#ac").checked,p_variants:[{name:"A",value:$},{name:"B",value:S}]}),()=>{l.close(),t()},a("Salvato"))}};i.querySelectorAll("[data-ab]").forEach(e=>e.onclick=()=>d(s.find(c=>c.key===e.dataset.ab))),m("newab").onclick=()=>d(null)}export async function log(i){const r=await h("admin_log_list",{p_limit:300},[]);i.innerHTML=`${v(a("Ogni modifica fatta da un admin: sospensioni, segnalazioni, foto, catalogo, funzioni, messaggi. Non si può cancellare dall'app."))}
+    ${r.length?`<div class="list">${r.map(s=>{const t=s.details&&JSON.stringify(s.details)!=="{}"?JSON.stringify(s.details):"";return`<div class="logrow"><strong class="small mono">${o(s.action)} · ${o(s.target)}</strong><br><span class="small muted">${o(s.admin_name)} · ${o(b(s.created_at))}</span>
+      ${t?`<br><code class="small">${o(t.slice(0,400))}</code>`:""}</div>`}).join("")}</div>`:`<p class="muted">${n("Ancora nessuna azione registrata.")}</p>`}`}

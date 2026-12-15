@@ -1,714 +1,110 @@
-// PrintPrompt web — migliorie 53: strumenti sul modello 3D (tutti nel browser, niente server tranne l'AI).
-// 49 timer resina · 50 resina in ml · 51 fori di drenaggio · 55 scatola e peso · 63 più pezzi sul piatto
-// 64 da disegno tecnico a modello · 65 prova delle tolleranze · 66 logo SVG in 3D · 67 semplificazione
-// 68 vista in sezione · 69 misura · 70 note e frecce in chat · 71 cerca disegnando · 72 scatole con coperchio
-// 73 stabilità · 74 errori dello slicer · 41 quale stampante comprare
-import {
-  sb, state, t, T, esc, num, rpc, toast, errText, view, $, backBar, setTitle, requireAccount, myId,
-  saveBlob, pickFile, loading, empty, UUID,
-} from "../core.js";
-import { analyze, writeStl, loadStlFile, viewer } from "../stl.js";
-import { MODEL_ACCEPT } from "../formats.js";
-
-// ================================================================ geometria (funzioni pure, provate sui triangoli)
-
-/** Segmenti della sezione del modello col piano orizzontale z: [[x1,y1,x2,y2], ...]. */
-export function sectionAt(pos, z) {
-  const out = [];
-  for (let i = 0; i < pos.length; i += 9) {
-    const pts = [];
-    for (let k = 0; k < 3; k++) {
-      const a = i + k * 3, b = i + ((k + 1) % 3) * 3;
-      const za = pos[a + 2] - z, zb = pos[b + 2] - z;
-      if ((za < 0 && zb >= 0) || (za >= 0 && zb < 0)) {
-        const s = za / (za - zb);
-        pts.push(pos[a] + s * (pos[b] - pos[a]), pos[a + 1] + s * (pos[b + 1] - pos[a + 1]));
-      }
-    }
-    if (pts.length === 4) {
-      // normale del triangolo proiettata sul piano: verso l'esterno del pezzo
-      const ux = pos[i + 3] - pos[i], uy = pos[i + 4] - pos[i + 1], uz = pos[i + 5] - pos[i + 2];
-      const vx = pos[i + 6] - pos[i], vy = pos[i + 7] - pos[i + 1], vz = pos[i + 8] - pos[i + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, l = Math.hypot(nx, ny) || 1;
-      pts.push(nx / l, ny / l);
-      out.push(pts);
-    }
-  }
-  return out;
-}
-
-/** Spessore minimo della sezione: da punti del bordo si tira un raggio verso l'interno fino al bordo opposto. */
-export function thinnestWall(segs, rays = 400) {
-  if (!segs.length) return null;
-  const step = Math.max(1, Math.ceil(segs.length / rays));
-  let best = Infinity;
-  for (let i = 0; i < segs.length; i += step) {
-    const s = segs[i], px = (s[0] + s[2]) / 2, py = (s[1] + s[3]) / 2, dx = -s[4], dy = -s[5];
-    for (let j = 0; j < segs.length; j++) {
-      if (j === i) continue;
-      const q = segs[j], ex = q[2] - q[0], ey = q[3] - q[1];
-      const den = dx * ey - dy * ex;
-      if (Math.abs(den) < 1e-12) continue;
-      const tt = ((q[0] - px) * ey - (q[1] - py) * ex) / den, u = ((q[0] - px) * dy - (q[1] - py) * dx) / den;
-      if (tt > 1e-4 && u >= 0 && u <= 1 && tt < best) best = tt;
-    }
-  }
-  return Number.isFinite(best) ? best : null;
-}
-
-/** Sposta i triangoli di dx, dy, dz (copia). */
-export function translate(pos, dx, dy, dz) {
-  const out = new Float32Array(pos.length);
-  for (let i = 0; i < pos.length; i += 3) { out[i] = pos[i] + dx; out[i + 1] = pos[i + 1] + dy; out[i + 2] = pos[i + 2] + dz; }
-  return out;
-}
-
-/** 63 · Dispone i pezzi sul piatto (a righe, dal più grande). items: [{pos, copies}]. */
-export function arrangePlate(items, bedX, bedY, gap = 5) {
-  const parts = [];
-  for (const it of items) { const a = analyze(it.pos); for (let c = 0; c < it.copies; c++) parts.push({ pos: it.pos, a }); }
-  parts.sort((p, q) => q.a.y - p.a.y || q.a.x - p.a.x);
-  let x = 0, y = 0, row = 0;
-  const placed = [], left = [];
-  for (const p of parts) {
-    if (p.a.x > bedX || p.a.y > bedY) { left.push(p); continue; }
-    if (x + p.a.x > bedX) { x = 0; y += row + gap; row = 0; }
-    if (y + p.a.y > bedY) { left.push(p); continue; }
-    placed.push(translate(p.pos, x - p.a.min[0], y - p.a.min[1], -p.a.min[2]));
-    x += p.a.x + gap; row = Math.max(row, p.a.y);
-  }
-  const total = placed.reduce((s, p) => s + p.length, 0), pos = new Float32Array(total);
-  let o = 0;
-  for (const p of placed) { pos.set(p, o); o += p.length; }
-  return { pos, placed: placed.length, left: left.length };
-}
-
-/** 67 · Semplificazione per raggruppamento dei vertici in una griglia (veloce, va bene per i file da scanner). */
-export function decimate(pos, target) {
-  const n = pos.length / 9;
-  if (n <= target) return pos;
-  const a = analyze(pos), diag = Math.hypot(a.x, a.y, a.z) || 1;
-  const run = (cell) => {
-    const key = (x, y, z) => `${Math.floor((x - a.min[0]) / cell)},${Math.floor((y - a.min[1]) / cell)},${Math.floor((z - a.min[2]) / cell)}`;
-    const sum = new Map();
-    for (let i = 0; i < pos.length; i += 3) {
-      const k = key(pos[i], pos[i + 1], pos[i + 2]);
-      const s = sum.get(k) || [0, 0, 0, 0];
-      s[0] += pos[i]; s[1] += pos[i + 1]; s[2] += pos[i + 2]; s[3]++;
-      sum.set(k, s);
-    }
-    const out = [], seen = new Set();
-    for (let i = 0; i < pos.length; i += 9) {
-      const ka = key(pos[i], pos[i + 1], pos[i + 2]), kb = key(pos[i + 3], pos[i + 4], pos[i + 5]), kc = key(pos[i + 6], pos[i + 7], pos[i + 8]);
-      if (ka === kb || kb === kc || ka === kc) continue;
-      const tk = [ka, kb, kc].sort().join("|");
-      if (seen.has(tk)) continue;
-      seen.add(tk);
-      for (const k of [ka, kb, kc]) { const s = sum.get(k); out.push(s[0] / s[3], s[1] / s[3], s[2] / s[3]); }
-    }
-    return new Float32Array(out);
-  };
-  let lo = diag / 5000, hi = diag / 20, best = pos;
-  for (let it = 0; it < 12; it++) {
-    const mid = Math.sqrt(lo * hi), r = run(mid), m = r.length / 9;
-    if (m > target) lo = mid; else { hi = mid; best = r; }
-    if (m <= target && m > target * 0.85) break;
-  }
-  return best;
-}
-
-/** Baricentro del volume (pieno) dai tetraedri con l'origine. */
-export function centerOfMass(pos) {
-  let v = 0, cx = 0, cy = 0, cz = 0;
-  for (let i = 0; i < pos.length; i += 9) {
-    const ax = pos[i], ay = pos[i + 1], az = pos[i + 2], bx = pos[i + 3], by = pos[i + 4], bz = pos[i + 5], qx = pos[i + 6], qy = pos[i + 7], qz = pos[i + 8];
-    const d = (ax * (by * qz - bz * qy) - ay * (bx * qz - bz * qx) + az * (bx * qy - by * qx)) / 6;
-    v += d; cx += d * (ax + bx + qx) / 4; cy += d * (ay + by + qy) / 4; cz += d * (az + bz + qz) / 4;
-  }
-  return v ? [cx / v, cy / v, cz / v] : null;
-}
-
-/** Inviluppo convesso 2D (catena monotona). */
-export function hull2d(pts) {
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  if (p.length < 3) return p;
-  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-
-/** Distanza con segno del punto dal bordo del poligono convesso (positiva = dentro). */
-function insideMargin(poly, x, y) {
-  if (poly.length < 3) return -1;
-  let m = Infinity;
-  for (let i = 0; i < poly.length; i++) {
-    const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
-    const ex = bx - ax, ey = by - ay, l = Math.hypot(ex, ey) || 1;
-    m = Math.min(m, ((x - ax) * ey - (y - ay) * ex) / -l);
-  }
-  return m;
-}
-
-/** 73 · Stabilità: il baricentro cade dentro l'appoggio? E quanto è alto rispetto alla base? */
-export function stability(pos) {
-  const a = analyze(pos), com = centerOfMass(pos);
-  const foot = [];
-  for (let i = 0; i < pos.length; i += 3) if (pos[i + 2] < a.min[2] + 0.3) foot.push([pos[i], pos[i + 1]]);
-  const poly = hull2d(foot);
-  const margin = com ? insideMargin(poly, com[0], com[1]) : -1;
-  let baseW = 0;
-  if (poly.length >= 3) for (let i = 0; i < poly.length; i++) for (let j = i + 1; j < poly.length; j++) baseW = Math.max(baseW, Math.hypot(poly[i][0] - poly[j][0], poly[i][1] - poly[j][1]));
-  const comH = com ? com[2] - a.min[2] : a.z / 2;
-  const tilt = margin > 0 && comH > 0 ? Math.atan(margin / comH) * 180 / Math.PI : 0;   // gradi prima di ribaltarsi
-  return { ok: margin > 0, margin, tilt, ratio: baseW ? a.z / baseW : Infinity, comH, baseW, foot: poly.length };
-}
-
-/** 51 · Cavità chiuse: gusci separati con volume negativo (superficie rivolta all'interno) = vuoti senza uscita. */
-export function cavities(pos) {
-  const map = new Map(), ids = new Uint32Array(pos.length / 3);
-  let next = 0;
-  for (let v = 0; v < ids.length; v++) {
-    const k = pos[v * 3].toFixed(3) + "," + pos[v * 3 + 1].toFixed(3) + "," + pos[v * 3 + 2].toFixed(3);
-    let id = map.get(k); if (id === undefined) { id = next++; map.set(k, id); } ids[v] = id;
-  }
-  const parent = new Int32Array(next).map((_, i) => i);
-  const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
-  for (let t3 = 0; t3 < ids.length; t3 += 3) { const a = find(ids[t3]), b = find(ids[t3 + 1]), c = find(ids[t3 + 2]); parent[b] = a; parent[find(c)] = a; }
-  const vol = new Map();
-  for (let i = 0, t3 = 0; i < pos.length; i += 9, t3 += 3) {
-    const r = find(ids[t3]);
-    const d = (pos[i] * (pos[i + 4] * pos[i + 8] - pos[i + 5] * pos[i + 7]) - pos[i + 1] * (pos[i + 3] * pos[i + 8] - pos[i + 5] * pos[i + 6]) + pos[i + 2] * (pos[i + 3] * pos[i + 7] - pos[i + 4] * pos[i + 6])) / 6;
-    vol.set(r, (vol.get(r) || 0) + d);
-  }
-  const shells = [...vol.values()];
-  const holes = shells.filter((v) => v < -1);   // almeno 1 mm³
-  return { shells: shells.length, cavities: holes.length, cavityMl: holes.reduce((s, v) => s - v, 0) / 1000 };
-}
-
-/** 55 · Scatola consigliata (cm) e peso stimato del pacco. */
-const BOXES = [[15, 10, 5], [20, 15, 10], [25, 20, 10], [30, 20, 15], [35, 25, 20], [40, 30, 20], [50, 35, 30], [60, 40, 40], [80, 60, 40]];
-export function parcelFor(a, quantity = 1, density = 1.24, infill = 0.3) {
-  const dims = [a.x, a.y, a.z].map((d) => d / 10 + 4).sort((p, q) => q - p);   // 2 cm di imbottitura per lato
-  if (quantity > 1) dims[2] = dims[2] * Math.min(quantity, 4);
-  dims.sort((p, q) => q - p);
-  const box = BOXES.find((b) => b[0] >= dims[0] && b[1] >= dims[1] && b[2] >= dims[2]) || null;
-  const grams = a.cm3 * density * Math.min(1, infill + 0.25) * quantity;   // pareti piene + riempimento
-  const boxG = box ? Math.round((2 * (box[0] * box[1] + box[0] * box[2] + box[1] * box[2])) * 0.05) : 0;   // cartone ~ 0,5 kg/m²
-  const total = grams + boxG + 30;
-  const volumetric = box ? (box[0] * box[1] * box[2]) / 5000 : null;   // kg, come calcolano i corrieri
-  return { box, grams, total, volumetric };
-}
-
-// ================================================================ OpenSCAD: generatori
-
-export function toleranceScad(clearances = [0.1, 0.15, 0.2, 0.3, 0.4, 0.5], d = 8) {
-  const n = clearances.length, w = n * 14 + 4;
-  return `// Prova delle tolleranze PrintPrompt: fori da ${d} mm + gioco, perni da ${d} mm
-clear = [${clearances.join(", ")}];
-d = ${d};
+import{sb as Y,state as L,t as u,T as c,esc as $,num as k,rpc as G,toast as T,errText as A,view as C,$ as s,backBar as P,setTitle as q,requireAccount as U,myId as J,saveBlob as O,pickFile as j,loading as E,empty as K,UUID as Q}from"../core.js";import{analyze as F,writeStl as W,loadStlFile as Z,viewer as tt}from"../stl.js";import{MODEL_ACCEPT as et}from"../formats.js";export function sectionAt(t,a){const l=[];for(let e=0;e<t.length;e+=9){const n=[];for(let i=0;i<3;i++){const r=e+i*3,m=e+(i+1)%3*3,h=t[r+2]-a,o=t[m+2]-a;if(h<0&&o>=0||h>=0&&o<0){const p=h/(h-o);n.push(t[r]+p*(t[m]-t[r]),t[r+1]+p*(t[m+1]-t[r+1]))}}if(n.length===4){const i=t[e+3]-t[e],r=t[e+4]-t[e+1],m=t[e+5]-t[e+2],h=t[e+6]-t[e],o=t[e+7]-t[e+1],p=t[e+8]-t[e+2],d=r*p-m*o,g=m*h-i*p,v=Math.hypot(d,g)||1;n.push(d/v,g/v),l.push(n)}}return l}export function thinnestWall(t,a=400){if(!t.length)return null;const l=Math.max(1,Math.ceil(t.length/a));let e=1/0;for(let n=0;n<t.length;n+=l){const i=t[n],r=(i[0]+i[2])/2,m=(i[1]+i[3])/2,h=-i[4],o=-i[5];for(let p=0;p<t.length;p++){if(p===n)continue;const d=t[p],g=d[2]-d[0],v=d[3]-d[1],b=h*v-o*g;if(Math.abs(b)<1e-12)continue;const y=((d[0]-r)*v-(d[1]-m)*g)/b,M=((d[0]-r)*o-(d[1]-m)*h)/b;y>1e-4&&M>=0&&M<=1&&y<e&&(e=y)}}return Number.isFinite(e)?e:null}export function translate(t,a,l,e){const n=new Float32Array(t.length);for(let i=0;i<t.length;i+=3)n[i]=t[i]+a,n[i+1]=t[i+1]+l,n[i+2]=t[i+2]+e;return n}export function arrangePlate(t,a,l,e=5){const n=[];for(const v of t){const b=F(v.pos);for(let y=0;y<v.copies;y++)n.push({pos:v.pos,a:b})}n.sort((v,b)=>b.a.y-v.a.y||b.a.x-v.a.x);let i=0,r=0,m=0;const h=[],o=[];for(const v of n){if(v.a.x>a||v.a.y>l){o.push(v);continue}if(i+v.a.x>a&&(i=0,r+=m+e,m=0),r+v.a.y>l){o.push(v);continue}h.push(translate(v.pos,i-v.a.min[0],r-v.a.min[1],-v.a.min[2])),i+=v.a.x+e,m=Math.max(m,v.a.y)}const p=h.reduce((v,b)=>v+b.length,0),d=new Float32Array(p);let g=0;for(const v of h)d.set(v,g),g+=v.length;return{pos:d,placed:h.length,left:o.length}}export function decimate(t,a){if(t.length/9<=a)return t;const e=F(t),n=Math.hypot(e.x,e.y,e.z)||1,i=o=>{const p=(b,y,M)=>`${Math.floor((b-e.min[0])/o)},${Math.floor((y-e.min[1])/o)},${Math.floor((M-e.min[2])/o)}`,d=new Map;for(let b=0;b<t.length;b+=3){const y=p(t[b],t[b+1],t[b+2]),M=d.get(y)||[0,0,0,0];M[0]+=t[b],M[1]+=t[b+1],M[2]+=t[b+2],M[3]++,d.set(y,M)}const g=[],v=new Set;for(let b=0;b<t.length;b+=9){const y=p(t[b],t[b+1],t[b+2]),M=p(t[b+3],t[b+4],t[b+5]),H=p(t[b+6],t[b+7],t[b+8]);if(y===M||M===H||y===H)continue;const D=[y,M,H].sort().join("|");if(!v.has(D)){v.add(D);for(const w of[y,M,H]){const f=d.get(w);g.push(f[0]/f[3],f[1]/f[3],f[2]/f[3])}}}return new Float32Array(g)};let r=n/5e3,m=n/20,h=t;for(let o=0;o<12;o++){const p=Math.sqrt(r*m),d=i(p),g=d.length/9;if(g>a?r=p:(m=p,h=d),g<=a&&g>a*.85)break}return h}export function centerOfMass(t){let a=0,l=0,e=0,n=0;for(let i=0;i<t.length;i+=9){const r=t[i],m=t[i+1],h=t[i+2],o=t[i+3],p=t[i+4],d=t[i+5],g=t[i+6],v=t[i+7],b=t[i+8],y=(r*(p*b-d*v)-m*(o*b-d*g)+h*(o*v-p*g))/6;a+=y,l+=y*(r+o+g)/4,e+=y*(m+p+v)/4,n+=y*(h+d+b)/4}return a?[l/a,e/a,n/a]:null}export function hull2d(t){const a=[...t].sort((i,r)=>i[0]-r[0]||i[1]-r[1]);if(a.length<3)return a;const l=(i,r,m)=>(r[0]-i[0])*(m[1]-i[1])-(r[1]-i[1])*(m[0]-i[0]),e=[],n=[];for(const i of a){for(;e.length>=2&&l(e[e.length-2],e[e.length-1],i)<=0;)e.pop();e.push(i)}for(const i of a.reverse()){for(;n.length>=2&&l(n[n.length-2],n[n.length-1],i)<=0;)n.pop();n.push(i)}return e.slice(0,-1).concat(n.slice(0,-1))}function it(t,a,l){if(t.length<3)return-1;let e=1/0;for(let n=0;n<t.length;n++){const[i,r]=t[n],[m,h]=t[(n+1)%t.length],o=m-i,p=h-r,d=Math.hypot(o,p)||1;e=Math.min(e,((a-i)*p-(l-r)*o)/-d)}return e}export function stability(t){const a=F(t),l=centerOfMass(t),e=[];for(let o=0;o<t.length;o+=3)t[o+2]<a.min[2]+.3&&e.push([t[o],t[o+1]]);const n=hull2d(e),i=l?it(n,l[0],l[1]):-1;let r=0;if(n.length>=3)for(let o=0;o<n.length;o++)for(let p=o+1;p<n.length;p++)r=Math.max(r,Math.hypot(n[o][0]-n[p][0],n[o][1]-n[p][1]));const m=l?l[2]-a.min[2]:a.z/2,h=i>0&&m>0?Math.atan(i/m)*180/Math.PI:0;return{ok:i>0,margin:i,tilt:h,ratio:r?a.z/r:1/0,comH:m,baseW:r,foot:n.length}}export function cavities(t){const a=new Map,l=new Uint32Array(t.length/3);let e=0;for(let o=0;o<l.length;o++){const p=t[o*3].toFixed(3)+","+t[o*3+1].toFixed(3)+","+t[o*3+2].toFixed(3);let d=a.get(p);d===void 0&&(d=e++,a.set(p,d)),l[o]=d}const n=new Int32Array(e).map((o,p)=>p),i=o=>{for(;n[o]!==o;)n[o]=n[n[o]],o=n[o];return o};for(let o=0;o<l.length;o+=3){const p=i(l[o]),d=i(l[o+1]),g=i(l[o+2]);n[d]=p,n[i(g)]=p}const r=new Map;for(let o=0,p=0;o<t.length;o+=9,p+=3){const d=i(l[p]),g=(t[o]*(t[o+4]*t[o+8]-t[o+5]*t[o+7])-t[o+1]*(t[o+3]*t[o+8]-t[o+5]*t[o+6])+t[o+2]*(t[o+3]*t[o+7]-t[o+4]*t[o+6]))/6;r.set(d,(r.get(d)||0)+g)}const m=[...r.values()],h=m.filter(o=>o<-1);return{shells:m.length,cavities:h.length,cavityMl:h.reduce((o,p)=>o-p,0)/1e3}}const nt=[[15,10,5],[20,15,10],[25,20,10],[30,20,15],[35,25,20],[40,30,20],[50,35,30],[60,40,40],[80,60,40]];export function parcelFor(t,a=1,l=1.24,e=.3){const n=[t.x,t.y,t.z].map(p=>p/10+4).sort((p,d)=>d-p);a>1&&(n[2]=n[2]*Math.min(a,4)),n.sort((p,d)=>d-p);const i=nt.find(p=>p[0]>=n[0]&&p[1]>=n[1]&&p[2]>=n[2])||null,r=t.cm3*l*Math.min(1,e+.25)*a,m=i?Math.round(2*(i[0]*i[1]+i[0]*i[2]+i[1]*i[2])*.05):0,h=r+m+30,o=i?i[0]*i[1]*i[2]/5e3:null;return{box:i,grams:r,total:h,volumetric:o}}export function toleranceScad(t=[.1,.15,.2,.3,.4,.5],a=8){const l=t.length,e=l*14+4;return`// Prova delle tolleranze PrintPrompt: fori da ${a} mm + gioco, perni da ${a} mm
+clear = [${t.join(", ")}];
+d = ${a};
 difference() {
-  cube([${w}, 22, 5]);
-  for (i = [0 : ${n - 1}]) translate([9 + i * 14, 9, -1]) cylinder(d = d + clear[i], h = 7, $fn = 64);
-  for (i = [0 : ${n - 1}]) translate([9 + i * 14, 18.5, 4.4]) linear_extrude(1) text(str(clear[i]), size = 2.6, halign = "center", valign = "center");
+  cube([${e}, 22, 5]);
+  for (i = [0 : ${l-1}]) translate([9 + i * 14, 9, -1]) cylinder(d = d + clear[i], h = 7, $fn = 64);
+  for (i = [0 : ${l-1}]) translate([9 + i * 14, 18.5, 4.4]) linear_extrude(1) text(str(clear[i]), size = 2.6, halign = "center", valign = "center");
 }
-for (i = [0 : ${n - 1}]) translate([9 + i * 14, 32, 0]) { cylinder(d = d, h = 10, $fn = 64); cylinder(d = d + 4, h = 1.2, $fn = 64); }
-`;
+for (i = [0 : ${l-1}]) translate([9 + i * 14, 32, 0]) { cylinder(d = d, h = 10, $fn = 64); cylinder(d = d + 4, h = 1.2, $fn = 64); }
+`}export function boxScad({L:t=60,W:a=40,H:l=30,wall:e=2,lid:n="press",gap:i=.25}={}){const r=t+2*e,m=a+2*e,h=`difference() { cube([${r}, ${m}, ${l+e}]); translate([${e}, ${e}, ${e}]) cube([${t}, ${a}, ${l+1}]);`;return n==="slide"?`// Scatola con coperchio scorrevole PrintPrompt (misure interne ${t} × ${a} × ${l} mm)
+${h}
+  translate([-1, ${e/2}, ${l+e-1.5}]) cube([${r-e/2+1}, ${a+e}, 1.2 + ${i}]);
 }
-
-export function boxScad({ L = 60, W = 40, H = 30, wall = 2, lid = "press", gap = 0.25 } = {}) {
-  const oL = L + 2 * wall, oW = W + 2 * wall;
-  const base = `difference() { cube([${oL}, ${oW}, ${H + wall}]); translate([${wall}, ${wall}, ${wall}]) cube([${L}, ${W}, ${H + 1}]);`;
-  if (lid === "slide") {
-    return `// Scatola con coperchio scorrevole PrintPrompt (misure interne ${L} × ${W} × ${H} mm)
-${base}
-  translate([-1, ${wall / 2}, ${H + wall - 1.5}]) cube([${oL - wall / 2 + 1}, ${W + wall}, 1.2 + ${gap}]);
-}
-translate([0, ${oW + 10}, 0]) cube([${oL - wall / 2 - gap}, ${W + wall - 2 * gap}, 1.2]);
-`;
-  }
-  return `// Scatola con coperchio a pressione PrintPrompt (misure interne ${L} × ${W} × ${H} mm)
-${base} }
-translate([0, ${oW + 10}, 0]) {
-  cube([${oL}, ${oW}, ${wall}]);
-  translate([${wall + gap}, ${wall + gap}, ${wall}]) difference() {
-    cube([${L - 2 * gap}, ${W - 2 * gap}, 4]);
-    translate([1.6, 1.6, -1]) cube([${L - 2 * gap - 3.2}, ${W - 2 * gap - 3.2}, 6]);
+translate([0, ${m+10}, 0]) cube([${r-e/2-i}, ${a+e-2*i}, 1.2]);
+`:`// Scatola con coperchio a pressione PrintPrompt (misure interne ${t} × ${a} × ${l} mm)
+${h} }
+translate([0, ${m+10}, 0]) {
+  cube([${r}, ${m}, ${e}]);
+  translate([${e+i}, ${e+i}, ${e}]) difference() {
+    cube([${t-2*i}, ${a-2*i}, 4]);
+    translate([1.6, 1.6, -1]) cube([${t-2*i-3.2}, ${a-2*i-3.2}, 6]);
   }
 }
-`;
-}
-
-export function svgScad({ mode = "plate", width = 60, height = 3, base = 2 } = {}) {
-  const logo = `resize([${width}, 0], auto = true) import("logo.svg", center = true);`;
-  if (mode === "stamp") {
-    return `// Timbro dal logo (specchiato): base, impugnatura e rilievo
-mirror([1, 0, 0]) translate([0, 0, ${base}]) linear_extrude(${height}) ${logo}
-translate([0, 0, 0]) linear_extrude(${base}) offset(r = 3) hull() ${logo}
+`}export function svgScad({mode:t="plate",width:a=60,height:l=3,base:e=2}={}){const n=`resize([${a}, 0], auto = true) import("logo.svg", center = true);`;return t==="stamp"?`// Timbro dal logo (specchiato): base, impugnatura e rilievo
+mirror([1, 0, 0]) translate([0, 0, ${e}]) linear_extrude(${l}) ${n}
+translate([0, 0, 0]) linear_extrude(${e}) offset(r = 3) hull() ${n}
 translate([0, 0, -25]) cylinder(d1 = 14, d2 = 20, h = 25, $fn = 64);
-`;
-  }
-  if (mode === "logo") return `linear_extrude(${height}) ${logo}\n`;
-  return `// Placca col logo in rilievo
-linear_extrude(${base}) offset(r = 4) hull() ${logo}
-translate([0, 0, ${base}]) linear_extrude(${height}) ${logo}
-`;
-}
-
-// ================================================================ utilità di pagina
-
-export async function pickModelFile() {
-  const f = await pickFile(MODEL_ACCEPT);
-  if (!f) return null;
-  const s = await loadStlFile(f);
-  return { name: s.name, pos: s.pos };
-}
-/** Mette il modello pronto per chiedere un preventivo (come "Carica STL" in Esplora). */
-function useForQuote(pos, name) {
-  const file = new File([writeStl(pos, name)], name.replace(/\.stl$/i, "") + ".stl", { type: "model/stl" });
-  const a = analyze(pos);
-  state.stl = { name: file.name, file, original: null, from: "", parts: 1, pos, modified: false, unit: "mm", scale: 100, tiny: Math.max(a.x, a.y, a.z) < 5 };
-  toast(t("Modello pronto: scegli un maker per vedere prezzo e tempi"));
-  location.hash = "#/";
-}
-export function modelBar(root, pos, name) {
-  root.innerHTML = `<canvas class="stlview" style="width:100%;height:320px"></canvas>
+`:t==="logo"?`linear_extrude(${l}) ${n}
+`:`// Placca col logo in rilievo
+linear_extrude(${e}) offset(r = 4) hull() ${n}
+translate([0, 0, ${e}]) linear_extrude(${l}) ${n}
+`}export async function pickModelFile(){const t=await j(et);if(!t)return null;const a=await Z(t);return{name:a.name,pos:a.pos}}function at(t,a){const l=new File([W(t,a)],a.replace(/\.stl$/i,"")+".stl",{type:"model/stl"}),e=F(t);L.stl={name:l.name,file:l,original:null,from:"",parts:1,pos:t,modified:!1,unit:"mm",scale:100,tiny:Math.max(e.x,e.y,e.z)<5},T(u("Modello pronto: scegli un maker per vedere prezzo e tempi")),location.hash="#/"}export function modelBar(t,a,l){t.innerHTML=`<canvas class="stlview" style="width:100%;height:320px"></canvas>
     <p class="small muted" data-info></p>
-    <div class="row wrap"><button class="btn" data-dl>⬇️ ${T("Scarica STL")}</button><button class="btn ghost" data-q>🖨️ ${T("Chiedi un preventivo")}</button></div>`;
-  const vw = viewer(root.querySelector("canvas"));
-  vw.set(pos);
-  const a = analyze(pos);
-  root.querySelector("[data-info]").textContent = t("{0} × {1} × {2} mm · {3} triangoli", num(a.x, 1), num(a.y, 1), num(a.z, 1), a.triangles.toLocaleString());
-  root.querySelector("[data-dl]").onclick = () => saveBlob(writeStl(pos, name), name.replace(/\.stl$/i, "") + ".stl");
-  root.querySelector("[data-q]").onclick = () => useForQuote(pos, name);
-}
-export async function renderScad(out, code, files, name) {
-  out.innerHTML = loading(t("Il motore 3D sta costruendo il modello…"));
-  try {
-    const { render } = await import("../scad.js");
-    const { readStl } = await import("../slicer.js");
-    const r = await render(code, files);
-    if (!r.stl) throw new Error("PP: " + (r.firstError || t("Il modello non si è costruito.")));
-    const buf = r.stl.buffer.slice(r.stl.byteOffset, r.stl.byteOffset + r.stl.byteLength);
-    modelBar(out, readStl(buf), name);
-  } catch (e) { out.innerHTML = `<p class="bad">${esc(errText(e))}</p>`; }
-}
-
-// ================================================================ pagine
-
-/** Elenco degli strumenti (#/strumenti). */
-export function toolsHub() {
-  setTitle(t("Strumenti 3D"));
-  const L = [
-    ["#/strumenti/sezione", "✂️", "Vista in sezione, misure e note", "Taglia il modello, misura due punti, disegna frecce e mandale in chat"],
-    ["#/strumenti/controlli", "🧪", "Controlli del pezzo", "Stabilità, cavità senza fori, resina in ml, scatola e peso del pacco"],
-    ["#/strumenti/piatto", "🧩", "Più pezzi sul piatto", "Dispone copie e pezzi diversi per stampare tutto insieme"],
-    ["#/strumenti/semplifica", "🪶", "Semplifica un modello pesante", "Meno triangoli per i file enormi da scanner"],
-    ["#/strumenti/genera", "📦", "Scatole, prova tolleranze, logo SVG", "Modelli pronti da misure o da un logo vettoriale"],
-    ["#/strumenti/disegno", "📐", "Da disegno tecnico a modello", "Foto di un disegno quotato: l'AI ricava un modello semplice"],
-    ["#/cerca-disegno", "✏️", "Cerca disegnando la sagoma", "Disegni la forma col dito e trovi oggetti simili"],
-    ["#/strumenti/slicer", "🧾", "Errori dello slicer spiegati", "Incolla gli avvisi e leggi cosa fare"],
-    ["#/strumenti/timer", "⏱️", "Timer lavaggio e post-cura", "Per la resina: minuti di lavaggio e di luce UV"],
-    ["#/quale-stampante", "🖨️", "Quale stampante comprare?", "Consigli dal catalogo per iniziare o diventare maker"],
-    // migliorie 56 (tools56.js)
-    ["#/strumenti/viti", "🔩", "Viti, dadi e fori filettati", "Da M3 a M20, pronti da stampare"],
-    ["#/strumenti/ingranaggi", "⚙️", "Ingranaggi su misura", "Denti, modulo e foro: il ricambio pronto"],
-    ["#/strumenti/incastri", "🚪", "Cerniere e incastri a scatto", "Pezzi base con le tolleranze giuste"],
-    ["#/strumenti/formine", "🍪", "Formine per biscotti", "Da un disegno col dito o da un SVG"],
-    ["#/strumenti/braille", "⠃", "Targhette in Braille", "Con le misure standard dei punti"],
-    ["#/strumenti/qr3d", "🔳", "QR code in rilievo", "Per vetrine, Wi-Fi o menù"],
-    ["#/strumenti/svuota", "🫙", "Svuota per la resina", "Pareti da 2 mm e fori di drenaggio"],
-    ["#/strumenti/riempimento", "🧱", "Riempimento consigliato", "Riempimento e pareti in base all'uso"],
-    ["#/strumenti/3mf", "🎨", "3MF con impostazioni e colori", "Un colore per parte, apri nello slicer già pronto"],
-  ];
-  view().innerHTML = `${backBar(t("Strumenti 3D"), "#/novita")}<div class="list menu">${L.map(([h, i, a, b]) =>
-    `<a class="mrow" href="${h}"><span class="mrow-ico">${i}</span><span class="grow"><strong>${T(a)}</strong><br><span class="small muted">${T(b)}</span></span><span class="muted">›</span></a>`).join("")}</div>`;
-}
-
-// ---------------------------------------------------------------- 68 + 69 + 70 · sezione, misura, note
-export async function sectionTool() {
-  setTitle(t("Vista in sezione"));
-  const rid = new URLSearchParams(location.hash.split("?")[1] || "").get("r");
-  const v = view();
-  v.innerHTML = `${backBar(t("Vista in sezione"), rid && UUID.test(rid) ? `#/chat/${rid}` : "#/strumenti")}<div class="narrow">
-    <p class="muted">${T("Sposta l'altezza del taglio. Tocca due punti per misurarli; con \"Freccia\" o \"Nota\" segni un punto e lo mandi in chat.")}</p>
-    <div class="row wrap"><button class="btn" id="open">📂 ${T("Apri un modello")}</button>${state.stl?.pos ? `<button class="btn ghost" id="cur">${T("Usa il modello caricato")}</button>` : ""}</div>
+    <div class="row wrap"><button class="btn" data-dl>⬇️ ${c("Scarica STL")}</button><button class="btn ghost" data-q>🖨️ ${c("Chiedi un preventivo")}</button></div>`,tt(t.querySelector("canvas")).set(a);const n=F(a);t.querySelector("[data-info]").textContent=u("{0} × {1} × {2} mm · {3} triangoli",k(n.x,1),k(n.y,1),k(n.z,1),n.triangles.toLocaleString()),t.querySelector("[data-dl]").onclick=()=>O(W(a,l),l.replace(/\.stl$/i,"")+".stl"),t.querySelector("[data-q]").onclick=()=>at(a,l)}export async function renderScad(t,a,l,e){t.innerHTML=E(u("Il motore 3D sta costruendo il modello…"));try{const{render:n}=await import("../scad.js"),{readStl:i}=await import("../slicer.js"),r=await n(a,l);if(!r.stl)throw new Error("PP: "+(r.firstError||u("Il modello non si è costruito.")));const m=r.stl.buffer.slice(r.stl.byteOffset,r.stl.byteOffset+r.stl.byteLength);modelBar(t,i(m),e)}catch(n){t.innerHTML=`<p class="bad">${$(A(n))}</p>`}}export function toolsHub(){q(u("Strumenti 3D"));const t=[["#/strumenti/sezione","✂️","Vista in sezione, misure e note","Taglia il modello, misura due punti, disegna frecce e mandale in chat"],["#/strumenti/controlli","🧪","Controlli del pezzo","Stabilità, cavità senza fori, resina in ml, scatola e peso del pacco"],["#/strumenti/piatto","🧩","Più pezzi sul piatto","Dispone copie e pezzi diversi per stampare tutto insieme"],["#/strumenti/semplifica","🪶","Semplifica un modello pesante","Meno triangoli per i file enormi da scanner"],["#/strumenti/genera","📦","Scatole, prova tolleranze, logo SVG","Modelli pronti da misure o da un logo vettoriale"],["#/strumenti/disegno","📐","Da disegno tecnico a modello","Foto di un disegno quotato: l'AI ricava un modello semplice"],["#/cerca-disegno","✏️","Cerca disegnando la sagoma","Disegni la forma col dito e trovi oggetti simili"],["#/strumenti/slicer","🧾","Errori dello slicer spiegati","Incolla gli avvisi e leggi cosa fare"],["#/strumenti/timer","⏱️","Timer lavaggio e post-cura","Per la resina: minuti di lavaggio e di luce UV"],["#/quale-stampante","🖨️","Quale stampante comprare?","Consigli dal catalogo per iniziare o diventare maker"],["#/strumenti/viti","🔩","Viti, dadi e fori filettati","Da M3 a M20, pronti da stampare"],["#/strumenti/ingranaggi","⚙️","Ingranaggi su misura","Denti, modulo e foro: il ricambio pronto"],["#/strumenti/incastri","🚪","Cerniere e incastri a scatto","Pezzi base con le tolleranze giuste"],["#/strumenti/formine","🍪","Formine per biscotti","Da un disegno col dito o da un SVG"],["#/strumenti/braille","⠃","Targhette in Braille","Con le misure standard dei punti"],["#/strumenti/qr3d","🔳","QR code in rilievo","Per vetrine, Wi-Fi o menù"],["#/strumenti/svuota","🫙","Svuota per la resina","Pareti da 2 mm e fori di drenaggio"],["#/strumenti/riempimento","🧱","Riempimento consigliato","Riempimento e pareti in base all'uso"],["#/strumenti/3mf","🎨","3MF con impostazioni e colori","Un colore per parte, apri nello slicer già pronto"]];C().innerHTML=`${P(u("Strumenti 3D"),"#/novita")}<div class="list menu">${t.map(([a,l,e,n])=>`<a class="mrow" href="${a}"><span class="mrow-ico">${l}</span><span class="grow"><strong>${c(e)}</strong><br><span class="small muted">${c(n)}</span></span><span class="muted">›</span></a>`).join("")}</div>`}export async function sectionTool(){q(u("Vista in sezione"));const t=new URLSearchParams(location.hash.split("?")[1]||"").get("r"),a=C();a.innerHTML=`${P(u("Vista in sezione"),t&&Q.test(t)?`#/chat/${t}`:"#/strumenti")}<div class="narrow">
+    <p class="muted">${c(`Sposta l'altezza del taglio. Tocca due punti per misurarli; con "Freccia" o "Nota" segni un punto e lo mandi in chat.`)}</p>
+    <div class="row wrap"><button class="btn" id="open">📂 ${c("Apri un modello")}</button>${L.stl?.pos?`<button class="btn ghost" id="cur">${c("Usa il modello caricato")}</button>`:""}</div>
     <div id="work" hidden>
-      <label>${T("Altezza del taglio")} <strong id="zl"></strong></label><input type="range" id="z" min="0" max="1000" value="500" style="width:100%">
-      <div class="row wrap" role="group"><label class="chip"><input type="radio" name="mode" value="measure" checked> 📏 ${T("Misura")}</label>
-        <label class="chip"><input type="radio" name="mode" value="arrow"> ➡️ ${T("Freccia")}</label>
-        <label class="chip"><input type="radio" name="mode" value="note"> 📝 ${T("Nota")}</label>
-        <button class="btn ghost small" id="clear">${T("Cancella i segni")}</button></div>
+      <label>${c("Altezza del taglio")} <strong id="zl"></strong></label><input type="range" id="z" min="0" max="1000" value="500" style="width:100%">
+      <div class="row wrap" role="group"><label class="chip"><input type="radio" name="mode" value="measure" checked> 📏 ${c("Misura")}</label>
+        <label class="chip"><input type="radio" name="mode" value="arrow"> ➡️ ${c("Freccia")}</label>
+        <label class="chip"><input type="radio" name="mode" value="note"> 📝 ${c("Nota")}</label>
+        <button class="btn ghost small" id="clear">${c("Cancella i segni")}</button></div>
       <canvas id="cv" style="width:100%;aspect-ratio:1;background:#fff;border-radius:12px;touch-action:none"></canvas>
       <p id="info" class="small muted"></p>
-      <div class="row wrap"><button class="btn ghost" id="png">⬇️ ${T("Scarica l'immagine")}</button>
-        ${rid && UUID.test(rid) ? `<button class="btn" id="send">💬 ${T("Manda in chat")}</button>` : ""}</div>
-    </div></div>`;
-  let pos = null, a = null, segs = [], marks = [], pending = null, scale = 1, ox = 0, oy = 0, z = 0;
-  const cv = $("cv"), ctx = cv.getContext("2d");
-  const toPx = (x, y) => [ox + (x - a.min[0]) * scale, cv.height - (oy + (y - a.min[1]) * scale)];
-  const toMm = (px, py) => [(px - ox) / scale + a.min[0], (cv.height - py - oy) / scale + a.min[1]];
-  function draw() {
-    cv.width = cv.clientWidth * 2; cv.height = cv.clientWidth * 2;
-    const span = Math.max(a.x, a.y) || 1;
-    scale = (cv.width * 0.86) / span; ox = (cv.width - a.x * scale) / 2; oy = (cv.height - a.y * scale) / 2;
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.strokeStyle = "#1565c0"; ctx.lineWidth = 3; ctx.beginPath();
-    for (const s of segs) { const p = toPx(s[0], s[1]), q = toPx(s[2], s[3]); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
-    ctx.stroke();
-    ctx.font = `${Math.round(cv.width / 32)}px sans-serif`;
-    for (const m of marks) {
-      const p = toPx(m.a[0], m.a[1]);
-      if (m.kind === "measure" || m.kind === "arrow") {
-        const q = toPx(m.b[0], m.b[1]);
-        ctx.strokeStyle = m.kind === "arrow" ? "#e65100" : "#2e7d32"; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
-        const ang = Math.atan2(q[1] - p[1], q[0] - p[0]), h = cv.width / 40;
-        ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] - h * Math.cos(ang - 0.4), q[1] - h * Math.sin(ang - 0.4));
-        ctx.lineTo(q[0] - h * Math.cos(ang + 0.4), q[1] - h * Math.sin(ang + 0.4)); ctx.fill();
-        if (m.kind === "measure") ctx.fillText(num(Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]), 1) + " mm", (p[0] + q[0]) / 2 + 8, (p[1] + q[1]) / 2 - 8);
-        else if (m.text) ctx.fillText(m.text, p[0] + 8, p[1] - 8);
-      } else {
-        ctx.fillStyle = "#e65100"; ctx.beginPath(); ctx.arc(p[0], p[1], cv.width / 90, 0, 7); ctx.fill();
-        ctx.fillText(m.text, p[0] + 12, p[1] - 12);
-      }
-    }
-    ctx.fillStyle = "#555"; ctx.fillText(t("Sezione a {0} mm", num(z - a.min[2], 1)), 14, cv.width / 24);
-    if (pending) { const p = toPx(pending[0], pending[1]); ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(p[0], p[1], cv.width / 100, 0, 7); ctx.fill(); }
-  }
-  function cut() {
-    const k = +$("z").value / 1000;
-    z = a.min[2] + 0.001 + k * (a.z - 0.002);
-    segs = sectionAt(pos, z);
-    $("zl").textContent = num(z - a.min[2], 1) + " mm";
-    const w = thinnestWall(segs);
-    $("info").textContent = segs.length ? (w ? t("Parete più sottile in questa sezione: circa {0} mm", num(w, 1)) + (w < 1 ? " · " + t("sotto 1 mm può rompersi o non stamparsi") : "") : "")
-      : t("A questa altezza non c'è materiale.");
-    draw();
-  }
-  function start(p) {
-    pos = p.pos; a = analyze(pos); marks = []; pending = null;
-    $("work").hidden = false;
-    cut();
-  }
-  $("open").onclick = async () => { try { const m = await pickModelFile(); if (m) start(m); } catch (e) { toast(errText(e)); } };
-  $("cur")?.addEventListener("click", () => start({ pos: state.stl.pos, name: state.stl.name }));
-  $("z").oninput = () => cut();
-  $("clear").onclick = () => { marks = []; pending = null; draw(); };
-  cv.addEventListener("pointerdown", async (ev) => {
-    if (!a) return;
-    const r = cv.getBoundingClientRect(), px = (ev.clientX - r.left) * (cv.width / r.width), py = (ev.clientY - r.top) * (cv.height / r.height);
-    // si aggancia al punto della sezione più vicino (entro 12 px)
-    let p = toMm(px, py), best = (12 * cv.width) / r.width / scale;
-    for (const s of segs) for (const [x, y] of [[s[0], s[1]], [s[2], s[3]]]) { const d = Math.hypot(x - p[0], y - p[1]); if (d < best) { best = d; p = [x, y]; } }
-    const mode = v.querySelector("input[name=mode]:checked").value;
-    if (mode === "note") {
-      const text = prompt(t("Scrivi la nota (es. qui più spesso)"));
-      if (text) marks.push({ kind: "note", a: p, text: text.slice(0, 60) });
-    } else if (!pending) pending = p;
-    else {
-      const text = mode === "arrow" ? (prompt(t("Testo vicino alla freccia (facoltativo)")) || "").slice(0, 60) : "";
-      marks.push({ kind: mode, a: pending, b: p, text });
-      if (mode === "measure") toast(t("Distanza: {0} mm", num(Math.hypot(p[0] - pending[0], p[1] - pending[1]), 2)));
-      pending = null;
-    }
-    draw();
-  });
-  const blob = () => new Promise((res) => cv.toBlob(res, "image/png"));
-  $("png").onclick = async () => saveBlob(await blob(), "sezione.png");
-  $("send")?.addEventListener("click", async (ev) => {
-    const b = ev.currentTarget; b.disabled = true;
-    try {
-      const f = await blob();
-      const path = `${myId()}/chat/${crypto.randomUUID()}.png`;
-      const { error } = await sb.storage.from("request-files").upload(path, f, { contentType: "image/png" });
-      if (error) throw error;
-      await rpc("request_message_file", { p_id: rid, p_path: path, p_name: "sezione.png", p_size: f.size, p_mime: "image/png",
-        p_caption: t("Sezione a {0} mm con note", num(z - a.min[2], 1)) });
-      toast(t("Inviata in chat"));
-      location.hash = `#/chat/${rid}`;
-    } catch (e) { toast(errText(e)); b.disabled = false; }
-  });
-  if (state.stl?.pos && !rid) start({ pos: state.stl.pos });
-}
-
-// ---------------------------------------------------------------- 73 + 51 + 50 + 55 · controlli del pezzo
-export async function checksTool() {
-  setTitle(t("Controlli del pezzo"));
-  const v = view();
-  v.innerHTML = `${backBar(t("Controlli del pezzo"), "#/strumenti")}<div class="narrow">
-    <div class="row wrap"><button class="btn" id="open">📂 ${T("Apri un modello")}</button>${state.stl?.pos ? `<button class="btn ghost" id="cur">${T("Usa il modello caricato")}</button>` : ""}</div>
-    <div id="out"></div></div>`;
-  const run = (pos) => {
-    const a = analyze(pos), st = stability(pos), cv = cavities(pos);
-    const resinMl = a.cm3 * (a.overhangPct > 20 ? 1.25 : 1.15);
-    const card = (icon, title, body) => `<div class="card"><h3>${icon} ${esc(title)}</h3>${body}</div>`;
-    $("out").innerHTML =
-      card(st.ok ? "✅" : "⚠️", t("Stabilità"), `<p>${st.ok
-        ? esc(t("Sta in piedi così com'è: si ribalta solo se inclinato di circa {0}°.", num(st.tilt, 0)))
-        : esc(t("Il baricentro cade fuori dall'appoggio: così si ribalta. Ruotalo o aggiungi una base (brim o piedino)."))}</p>
-        ${st.ok && st.ratio > 3 ? `<p class="small">⚠️ ${T("È alto più di 3 volte la base: in stampa può oscillare. Usa un brim o stampalo sdraiato.")}</p>` : ""}
-        ${st.ok && st.tilt < 10 ? `<p class="small">⚠️ ${T("Basta poco per farlo cadere: aggiungi peso in basso o allarga la base.")}</p>` : ""}`) +
-      card(cv.cavities ? "⚠️" : "✅", t("Cavità chiuse (resina)"), `<p>${cv.cavities
-        ? esc(t("{0} vuoti chiusi dentro il pezzo (circa {1} ml). In resina la pressione li rompe e la resina resta dentro: fai almeno 2 fori di drenaggio da 3 mm vicino al piatto.", cv.cavities, num(cv.cavityMl, 1)))
-        : esc(t("Nessun vuoto chiuso trovato."))}</p><p class="small muted">${T("Controllo sulle superfici del file: un pezzo pieno svuotato dallo slicer non si vede qui.")}</p>`) +
-      card("🧴", t("Resina"), `<label>${T("Prezzo della resina al litro (€)")}</label><input id="rp" type="number" value="35" min="5" max="500" step="1">
-        <p id="rml"></p><p class="small muted">${T("Pezzo pieno + circa 15–25% per supporti e base.")}</p>`) +
-      card("📦", t("Scatola e peso del pacco"), `<label>${T("Quante copie nello stesso pacco")}</label><input id="pq" type="number" value="1" min="1" max="20">
-        <p id="pk"></p>`);
-    const upd = () => {
-      $("rml").textContent = t("Circa {0} ml di resina · {1}", num(resinMl, 0), num(resinMl / 1000 * (+$("rp").value || 0), 2) + " €");
-      const p = parcelFor(a, Math.max(1, +$("pq").value || 1));
-      $("pk").innerHTML = p.box
-        ? esc(t("Scatola consigliata: {0} × {1} × {2} cm · peso del pacco circa {3} g", ...p.box, Math.round(p.total))) + "<br><span class=\"small muted\">" +
-          esc(t("Peso volumetrico per il corriere: {0} kg (si paga il maggiore tra i due).", num(p.volumetric, 1))) + "</span>"
-        : esc(t("Il pezzo è più grande delle scatole standard: serve un imballo su misura."));
-    };
-    $("rp").oninput = upd; $("pq").oninput = upd; upd();
-  };
-  $("open").onclick = async () => { try { const m = await pickModelFile(); if (m) run(m.pos); } catch (e) { toast(errText(e)); } };
-  $("cur")?.addEventListener("click", () => run(state.stl.pos));
-}
-
-// ---------------------------------------------------------------- 63 · più pezzi sul piatto
-export function plateTool() {
-  setTitle(t("Più pezzi sul piatto"));
-  const v = view();
-  const items = [];
-  v.innerHTML = `${backBar(t("Più pezzi sul piatto"), "#/strumenti")}<div class="narrow">
-    <p class="muted">${T("Aggiungi i modelli e quante copie: li disponiamo sul piatto con 5 mm tra uno e l'altro.")}</p>
-    <label>${T("Piatto della stampante")}</label><select id="bed">${[[180, "180 × 180"], [220, "220 × 220"], [256, "256 × 256"], [300, "300 × 300"], [350, "350 × 350"]]
-      .map(([x, l]) => `<option value="${x}"${x === 256 ? " selected" : ""}>${l} mm</option>`).join("")}</select>
+      <div class="row wrap"><button class="btn ghost" id="png">⬇️ ${c("Scarica l'immagine")}</button>
+        ${t&&Q.test(t)?`<button class="btn" id="send">💬 ${c("Manda in chat")}</button>`:""}</div>
+    </div></div>`;let l=null,e=null,n=[],i=[],r=null,m=1,h=0,o=0,p=0;const d=s("cv"),g=d.getContext("2d"),v=(w,f)=>[h+(w-e.min[0])*m,d.height-(o+(f-e.min[1])*m)],b=(w,f)=>[(w-h)/m+e.min[0],(d.height-f-o)/m+e.min[1]];function y(){d.width=d.clientWidth*2,d.height=d.clientWidth*2;const w=Math.max(e.x,e.y)||1;m=d.width*.86/w,h=(d.width-e.x*m)/2,o=(d.height-e.y*m)/2,g.fillStyle="#fff",g.fillRect(0,0,d.width,d.height),g.strokeStyle="#1565c0",g.lineWidth=3,g.beginPath();for(const f of n){const x=v(f[0],f[1]),z=v(f[2],f[3]);g.moveTo(x[0],x[1]),g.lineTo(z[0],z[1])}g.stroke(),g.font=`${Math.round(d.width/32)}px sans-serif`;for(const f of i){const x=v(f.a[0],f.a[1]);if(f.kind==="measure"||f.kind==="arrow"){const z=v(f.b[0],f.b[1]);g.strokeStyle=f.kind==="arrow"?"#e65100":"#2e7d32",g.fillStyle=g.strokeStyle,g.lineWidth=4,g.beginPath(),g.moveTo(x[0],x[1]),g.lineTo(z[0],z[1]),g.stroke();const S=Math.atan2(z[1]-x[1],z[0]-x[0]),_=d.width/40;g.beginPath(),g.moveTo(z[0],z[1]),g.lineTo(z[0]-_*Math.cos(S-.4),z[1]-_*Math.sin(S-.4)),g.lineTo(z[0]-_*Math.cos(S+.4),z[1]-_*Math.sin(S+.4)),g.fill(),f.kind==="measure"?g.fillText(k(Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]),1)+" mm",(x[0]+z[0])/2+8,(x[1]+z[1])/2-8):f.text&&g.fillText(f.text,x[0]+8,x[1]-8)}else g.fillStyle="#e65100",g.beginPath(),g.arc(x[0],x[1],d.width/90,0,7),g.fill(),g.fillText(f.text,x[0]+12,x[1]-12)}if(g.fillStyle="#555",g.fillText(u("Sezione a {0} mm",k(p-e.min[2],1)),14,d.width/24),r){const f=v(r[0],r[1]);g.fillStyle="#2e7d32",g.beginPath(),g.arc(f[0],f[1],d.width/100,0,7),g.fill()}}function M(){const w=+s("z").value/1e3;p=e.min[2]+.001+w*(e.z-.002),n=sectionAt(l,p),s("zl").textContent=k(p-e.min[2],1)+" mm";const f=thinnestWall(n);s("info").textContent=n.length?f?u("Parete più sottile in questa sezione: circa {0} mm",k(f,1))+(f<1?" · "+u("sotto 1 mm può rompersi o non stamparsi"):""):"":u("A questa altezza non c'è materiale."),y()}function H(w){l=w.pos,e=F(l),i=[],r=null,s("work").hidden=!1,M()}s("open").onclick=async()=>{try{const w=await pickModelFile();w&&H(w)}catch(w){T(A(w))}},s("cur")?.addEventListener("click",()=>H({pos:L.stl.pos,name:L.stl.name})),s("z").oninput=()=>M(),s("clear").onclick=()=>{i=[],r=null,y()},d.addEventListener("pointerdown",async w=>{if(!e)return;const f=d.getBoundingClientRect(),x=(w.clientX-f.left)*(d.width/f.width),z=(w.clientY-f.top)*(d.height/f.height);let S=b(x,z),_=12*d.width/f.width/m;for(const I of n)for(const[N,B]of[[I[0],I[1]],[I[2],I[3]]]){const V=Math.hypot(N-S[0],B-S[1]);V<_&&(_=V,S=[N,B])}const R=a.querySelector("input[name=mode]:checked").value;if(R==="note"){const I=prompt(u("Scrivi la nota (es. qui più spesso)"));I&&i.push({kind:"note",a:S,text:I.slice(0,60)})}else if(!r)r=S;else{const I=R==="arrow"?(prompt(u("Testo vicino alla freccia (facoltativo)"))||"").slice(0,60):"";i.push({kind:R,a:r,b:S,text:I}),R==="measure"&&T(u("Distanza: {0} mm",k(Math.hypot(S[0]-r[0],S[1]-r[1]),2))),r=null}y()});const D=()=>new Promise(w=>d.toBlob(w,"image/png"));s("png").onclick=async()=>O(await D(),"sezione.png"),s("send")?.addEventListener("click",async w=>{const f=w.currentTarget;f.disabled=!0;try{const x=await D(),z=`${J()}/chat/${crypto.randomUUID()}.png`,{error:S}=await Y.storage.from("request-files").upload(z,x,{contentType:"image/png"});if(S)throw S;await G("request_message_file",{p_id:t,p_path:z,p_name:"sezione.png",p_size:x.size,p_mime:"image/png",p_caption:u("Sezione a {0} mm con note",k(p-e.min[2],1))}),T(u("Inviata in chat")),location.hash=`#/chat/${t}`}catch(x){T(A(x)),f.disabled=!1}}),L.stl?.pos&&!t&&H({pos:L.stl.pos})}export async function checksTool(){q(u("Controlli del pezzo"));const t=C();t.innerHTML=`${P(u("Controlli del pezzo"),"#/strumenti")}<div class="narrow">
+    <div class="row wrap"><button class="btn" id="open">📂 ${c("Apri un modello")}</button>${L.stl?.pos?`<button class="btn ghost" id="cur">${c("Usa il modello caricato")}</button>`:""}</div>
+    <div id="out"></div></div>`;const a=l=>{const e=F(l),n=stability(l),i=cavities(l),r=e.cm3*(e.overhangPct>20?1.25:1.15),m=(o,p,d)=>`<div class="card"><h3>${o} ${$(p)}</h3>${d}</div>`;s("out").innerHTML=m(n.ok?"✅":"⚠️",u("Stabilità"),`<p>${n.ok?$(u("Sta in piedi così com'è: si ribalta solo se inclinato di circa {0}°.",k(n.tilt,0))):$(u("Il baricentro cade fuori dall'appoggio: così si ribalta. Ruotalo o aggiungi una base (brim o piedino)."))}</p>
+        ${n.ok&&n.ratio>3?`<p class="small">⚠️ ${c("È alto più di 3 volte la base: in stampa può oscillare. Usa un brim o stampalo sdraiato.")}</p>`:""}
+        ${n.ok&&n.tilt<10?`<p class="small">⚠️ ${c("Basta poco per farlo cadere: aggiungi peso in basso o allarga la base.")}</p>`:""}`)+m(i.cavities?"⚠️":"✅",u("Cavità chiuse (resina)"),`<p>${i.cavities?$(u("{0} vuoti chiusi dentro il pezzo (circa {1} ml). In resina la pressione li rompe e la resina resta dentro: fai almeno 2 fori di drenaggio da 3 mm vicino al piatto.",i.cavities,k(i.cavityMl,1))):$(u("Nessun vuoto chiuso trovato."))}</p><p class="small muted">${c("Controllo sulle superfici del file: un pezzo pieno svuotato dallo slicer non si vede qui.")}</p>`)+m("🧴",u("Resina"),`<label>${c("Prezzo della resina al litro (€)")}</label><input id="rp" type="number" value="35" min="5" max="500" step="1">
+        <p id="rml"></p><p class="small muted">${c("Pezzo pieno + circa 15–25% per supporti e base.")}</p>`)+m("📦",u("Scatola e peso del pacco"),`<label>${c("Quante copie nello stesso pacco")}</label><input id="pq" type="number" value="1" min="1" max="20">
+        <p id="pk"></p>`);const h=()=>{s("rml").textContent=u("Circa {0} ml di resina · {1}",k(r,0),k(r/1e3*(+s("rp").value||0),2)+" €");const o=parcelFor(e,Math.max(1,+s("pq").value||1));s("pk").innerHTML=o.box?$(u("Scatola consigliata: {0} × {1} × {2} cm · peso del pacco circa {3} g",...o.box,Math.round(o.total)))+'<br><span class="small muted">'+$(u("Peso volumetrico per il corriere: {0} kg (si paga il maggiore tra i due).",k(o.volumetric,1)))+"</span>":$(u("Il pezzo è più grande delle scatole standard: serve un imballo su misura."))};s("rp").oninput=h,s("pq").oninput=h,h()};s("open").onclick=async()=>{try{const l=await pickModelFile();l&&a(l.pos)}catch(l){T(A(l))}},s("cur")?.addEventListener("click",()=>a(L.stl.pos))}export function plateTool(){q(u("Più pezzi sul piatto"));const t=C(),a=[];t.innerHTML=`${P(u("Più pezzi sul piatto"),"#/strumenti")}<div class="narrow">
+    <p class="muted">${c("Aggiungi i modelli e quante copie: li disponiamo sul piatto con 5 mm tra uno e l'altro.")}</p>
+    <label>${c("Piatto della stampante")}</label><select id="bed">${[[180,"180 × 180"],[220,"220 × 220"],[256,"256 × 256"],[300,"300 × 300"],[350,"350 × 350"]].map(([e,n])=>`<option value="${e}"${e===256?" selected":""}>${n} mm</option>`).join("")}</select>
     <div class="list" id="items"></div>
-    <div class="row wrap"><button class="btn ghost" id="add">➕ ${T("Aggiungi un modello")}</button><button class="btn" id="go">${T("Disponi")}</button></div>
-    <div id="out"></div></div>`;
-  const list = () => ($("items").innerHTML = items.map((it, i) => `<div class="mrow"><span class="grow" translate="no">${esc(it.name)}</span>
-    <input type="number" min="1" max="50" value="${esc(it.copies)}" data-i="${i}" style="width:80px" aria-label="${T("Copie")}"></div>`).join(""),
-    $("items").querySelectorAll("input").forEach((x) => (x.oninput = () => (items[+x.dataset.i].copies = Math.max(1, Math.min(50, +x.value || 1))))));
-  $("add").onclick = async () => { try { const m = await pickModelFile(); if (m) { items.push({ ...m, copies: 1 }); list(); } } catch (e) { toast(errText(e)); } };
-  if (state.stl?.pos) { items.push({ name: state.stl.name, pos: state.stl.pos, copies: 2 }); list(); }
-  $("go").onclick = () => {
-    if (!items.length) return toast(t("Aggiungi almeno un modello."));
-    const bed = +$("bed").value;
-    const r = arrangePlate(items, bed, bed);
-    if (!r.placed) { $("out").innerHTML = `<p class="bad">${T("Nessun pezzo entra nel piatto.")}</p>`; return; }
-    $("out").innerHTML = `<p>${esc(t("Sul piatto: {0} pezzi.", r.placed))}${r.left ? " " + esc(t("Non entrano: {0} (servono altre stampe).", r.left)) : ""}</p><div id="mv"></div>`;
-    modelBar($("mv"), r.pos, "piatto.stl");
-  };
-}
-
-// ---------------------------------------------------------------- 67 · semplificazione
-export function decimateTool() {
-  setTitle(t("Semplifica un modello"));
-  const v = view();
-  v.innerHTML = `${backBar(t("Semplifica un modello"), "#/strumenti")}<div class="narrow">
-    <p class="muted">${T("Per i file enormi (scanner, fotogrammetria): meno triangoli, stessa forma a occhio. I dettagli sotto il decimo di millimetro si perdono.")}</p>
-    <button class="btn" id="open">📂 ${T("Apri un modello")}</button><div id="out"></div></div>`;
-  $("open").onclick = async () => {
-    let m;
-    try { m = await pickModelFile(); } catch (e) { return toast(errText(e)); }
-    if (!m) return;
-    const n = m.pos.length / 9;
-    $("out").innerHTML = `<p>${esc(t("Triangoli: {0}", n.toLocaleString()))}</p><label>${T("Obiettivo")}</label>
-      <select id="tg">${[200000, 100000, 50000, 20000].filter((x) => x < n).map((x) => `<option value="${x}">${x.toLocaleString()}</option>`).join("") || `<option value="${Math.round(n / 2)}">${Math.round(n / 2).toLocaleString()}</option>`}</select>
-      <button class="btn" id="go">${T("Semplifica")}</button><div id="mv"></div>`;
-    $("go").onclick = (ev) => {
-      ev.currentTarget.disabled = true;
-      setTimeout(() => {
-        const out = decimate(m.pos, +$("tg").value);
-        $("mv").innerHTML = "";
-        const box = document.createElement("div"); $("mv").appendChild(box);
-        modelBar(box, out, m.name.replace(/\.stl$/i, "") + "-leggero.stl");
-        box.insertAdjacentHTML("afterbegin", `<p class="good">${esc(t("Da {0} a {1} triangoli.", n.toLocaleString(), (out.length / 9).toLocaleString()))}</p>`);
-        $("go").disabled = false;
-      }, 30);
-    };
-  };
-}
-
-// ---------------------------------------------------------------- 65 + 72 + 66 · generatori OpenSCAD
-export function makersTool() {
-  setTitle(t("Genera un modello"));
-  const v = view();
-  v.innerHTML = `${backBar(t("Genera un modello"), "#/strumenti")}<div class="narrow">
-    <div class="card"><h3>📦 ${T("Scatola su misura con coperchio")}</h3>
-      <div class="row wrap"><label>${T("Lunghezza interna")}<input id="bl" type="number" value="60" min="10" max="300"></label>
-      <label>${T("Larghezza interna")}<input id="bw" type="number" value="40" min="10" max="300"></label>
-      <label>${T("Altezza interna")}<input id="bh" type="number" value="30" min="5" max="300"></label></div>
-      <div class="row wrap"><label>${T("Spessore parete")}<input id="bt" type="number" value="2" min="1" max="6" step="0.2"></label>
-      <label>${T("Coperchio")}<select id="bk"><option value="press">${T("A pressione")}</option><option value="slide">${T("Scorrevole")}</option></select></label>
-      <label>${T("Gioco")}<input id="bg" type="number" value="0.25" min="0.05" max="1" step="0.05"></label></div>
-      <button class="btn" id="box">${T("Crea la scatola")}</button></div>
-    <div class="card"><h3>🔩 ${T("Stampa di prova delle tolleranze")}</h3>
-      <p class="small muted">${T("Fori da 8 mm con gioco da 0,1 a 0,5 mm e perni da 8 mm: stampali, prova quale incastro va bene e usa quel gioco nei tuoi modelli.")}</p>
-      <button class="btn" id="tol">${T("Crea la prova")}</button></div>
-    <div class="card"><h3>✒️ ${T("Logo SVG in 3D")}</h3>
-      <p class="small muted">${T("Un file SVG con forme piene (non solo contorni). I testi vanno convertiti in tracciati.")}</p>
-      <div class="row wrap"><label>${T("Tipo")}<select id="sm"><option value="plate">${T("Placca")}</option><option value="stamp">${T("Timbro")}</option><option value="logo">${T("Solo il logo")}</option></select></label>
-      <label>${T("Larghezza (mm)")}<input id="sw" type="number" value="60" min="10" max="250"></label>
-      <label>${T("Rilievo (mm)")}<input id="sh" type="number" value="2" min="0.4" max="20" step="0.2"></label></div>
-      <button class="btn" id="svg">📂 ${T("Scegli l'SVG")}</button></div>
-    <div id="out"></div></div>`;
-  $("box").onclick = () => renderScad($("out"), boxScad({ L: +$("bl").value, W: +$("bw").value, H: +$("bh").value, wall: +$("bt").value, lid: $("bk").value, gap: +$("bg").value }), {}, "scatola.stl");
-  $("tol").onclick = () => renderScad($("out"), toleranceScad(), {}, "prova-tolleranze.stl");
-  $("svg").onclick = async () => {
-    const f = await pickFile(".svg,image/svg+xml");
-    if (!f) return;
-    if (f.size > 2_000_000) return toast(t("File troppo grande (massimo 2 MB)."));
-    const text = await f.text();
-    if (!/<svg[\s>]/i.test(text)) return toast(t("Non sembra un file SVG."));
-    renderScad($("out"), svgScad({ mode: $("sm").value, width: +$("sw").value, height: +$("sh").value }), { "logo.svg": text }, "logo.stl");
-  };
-}
-
-// ---------------------------------------------------------------- 64 · disegno tecnico → modello
-export async function drawingTool() {
-  setTitle(t("Da disegno tecnico a modello"));
-  if (requireAccount(t("Crea un account gratuito per usare l'AI."))) return;
-  view().innerHTML = `${backBar(t("Da disegno tecnico a modello"), "#/strumenti")}<div class="narrow">
-    <p class="muted">${T("Foto o screenshot di un disegno con le quote (per un PDF fai uno screenshot della pagina). L'AI ricava un modello semplice: controlla sempre le misure prima di stamparlo.")}</p>
-    <label>${T("Note (facoltative)")}</label><input id="nt" maxlength="300" placeholder="${T("Es. spessore 5 mm, fori passanti")}">
-    <button class="btn" id="go">📷 ${T("Scegli il disegno")}</button><div id="out"></div></div>`;
-  $("go").onclick = async (ev) => {
-    const f = await pickFile("image/*"); if (!f) return;
-    const b = ev.currentTarget; b.disabled = true;
-    $("out").innerHTML = loading(t("L'AI legge il disegno…"));
-    try {
-      const { imageB64 } = await import("../aiphoto.js");
-      const { aiAssist } = await import("../ai.js");
-      const r = await aiAssist("drawing_scad", { image_b64: (await imageB64(f, 1400)).b64, note: $("nt").value.trim() });
-      if (!r.ok || !r.code) { $("out").innerHTML = `<p class="bad">${esc(r.summary || t("Non ho trovato un disegno quotato in questa immagine."))}</p>`; }
-      else {
-        const box = document.createElement("div");
-        $("out").innerHTML = `<p>✨ ${esc(r.summary)}</p>${(r.assumptions || []).length ? `<p class="small">⚠️ ${T("Misure ipotizzate")}: ${esc(r.assumptions.join(" · "))}</p>` : ""}
-          <details><summary>${T("Codice OpenSCAD")}</summary><pre style="white-space:pre-wrap" translate="no">${esc(r.code)}</pre></details>`;
-        $("out").appendChild(box);
-        await renderScad(box, r.code, {}, "da-disegno.stl");
-      }
-    } catch (e) { $("out").innerHTML = `<p class="bad">${esc(errText(e))}</p>`; }
-    b.disabled = false;
-  };
-}
-
-// ---------------------------------------------------------------- 71 · cerca disegnando la sagoma
-export async function sketchSearch() {
-  setTitle(t("Cerca disegnando"));
-  if (requireAccount(t("Crea un account gratuito per usare l'AI."))) return;
-  view().innerHTML = `${backBar(t("Cerca disegnando"), "#/cerca")}<div class="narrow">
-    <p class="muted">${T("Disegna col dito o col mouse la forma dell'oggetto che cerchi.")}</p>
+    <div class="row wrap"><button class="btn ghost" id="add">➕ ${c("Aggiungi un modello")}</button><button class="btn" id="go">${c("Disponi")}</button></div>
+    <div id="out"></div></div>`;const l=()=>(s("items").innerHTML=a.map((e,n)=>`<div class="mrow"><span class="grow" translate="no">${$(e.name)}</span>
+    <input type="number" min="1" max="50" value="${$(e.copies)}" data-i="${n}" style="width:80px" aria-label="${c("Copie")}"></div>`).join(""),s("items").querySelectorAll("input").forEach(e=>e.oninput=()=>a[+e.dataset.i].copies=Math.max(1,Math.min(50,+e.value||1))));s("add").onclick=async()=>{try{const e=await pickModelFile();e&&(a.push({...e,copies:1}),l())}catch(e){T(A(e))}},L.stl?.pos&&(a.push({name:L.stl.name,pos:L.stl.pos,copies:2}),l()),s("go").onclick=()=>{if(!a.length)return T(u("Aggiungi almeno un modello."));const e=+s("bed").value,n=arrangePlate(a,e,e);if(!n.placed){s("out").innerHTML=`<p class="bad">${c("Nessun pezzo entra nel piatto.")}</p>`;return}s("out").innerHTML=`<p>${$(u("Sul piatto: {0} pezzi.",n.placed))}${n.left?" "+$(u("Non entrano: {0} (servono altre stampe).",n.left)):""}</p><div id="mv"></div>`,modelBar(s("mv"),n.pos,"piatto.stl")}}export function decimateTool(){q(u("Semplifica un modello"));const t=C();t.innerHTML=`${P(u("Semplifica un modello"),"#/strumenti")}<div class="narrow">
+    <p class="muted">${c("Per i file enormi (scanner, fotogrammetria): meno triangoli, stessa forma a occhio. I dettagli sotto il decimo di millimetro si perdono.")}</p>
+    <button class="btn" id="open">📂 ${c("Apri un modello")}</button><div id="out"></div></div>`,s("open").onclick=async()=>{let a;try{a=await pickModelFile()}catch(e){return T(A(e))}if(!a)return;const l=a.pos.length/9;s("out").innerHTML=`<p>${$(u("Triangoli: {0}",l.toLocaleString()))}</p><label>${c("Obiettivo")}</label>
+      <select id="tg">${[2e5,1e5,5e4,2e4].filter(e=>e<l).map(e=>`<option value="${e}">${e.toLocaleString()}</option>`).join("")||`<option value="${Math.round(l/2)}">${Math.round(l/2).toLocaleString()}</option>`}</select>
+      <button class="btn" id="go">${c("Semplifica")}</button><div id="mv"></div>`,s("go").onclick=e=>{e.currentTarget.disabled=!0,setTimeout(()=>{const n=decimate(a.pos,+s("tg").value);s("mv").innerHTML="";const i=document.createElement("div");s("mv").appendChild(i),modelBar(i,n,a.name.replace(/\.stl$/i,"")+"-leggero.stl"),i.insertAdjacentHTML("afterbegin",`<p class="good">${$(u("Da {0} a {1} triangoli.",l.toLocaleString(),(n.length/9).toLocaleString()))}</p>`),s("go").disabled=!1},30)}}}export function makersTool(){q(u("Genera un modello"));const t=C();t.innerHTML=`${P(u("Genera un modello"),"#/strumenti")}<div class="narrow">
+    <div class="card"><h3>📦 ${c("Scatola su misura con coperchio")}</h3>
+      <div class="row wrap"><label>${c("Lunghezza interna")}<input id="bl" type="number" value="60" min="10" max="300"></label>
+      <label>${c("Larghezza interna")}<input id="bw" type="number" value="40" min="10" max="300"></label>
+      <label>${c("Altezza interna")}<input id="bh" type="number" value="30" min="5" max="300"></label></div>
+      <div class="row wrap"><label>${c("Spessore parete")}<input id="bt" type="number" value="2" min="1" max="6" step="0.2"></label>
+      <label>${c("Coperchio")}<select id="bk"><option value="press">${c("A pressione")}</option><option value="slide">${c("Scorrevole")}</option></select></label>
+      <label>${c("Gioco")}<input id="bg" type="number" value="0.25" min="0.05" max="1" step="0.05"></label></div>
+      <button class="btn" id="box">${c("Crea la scatola")}</button></div>
+    <div class="card"><h3>🔩 ${c("Stampa di prova delle tolleranze")}</h3>
+      <p class="small muted">${c("Fori da 8 mm con gioco da 0,1 a 0,5 mm e perni da 8 mm: stampali, prova quale incastro va bene e usa quel gioco nei tuoi modelli.")}</p>
+      <button class="btn" id="tol">${c("Crea la prova")}</button></div>
+    <div class="card"><h3>✒️ ${c("Logo SVG in 3D")}</h3>
+      <p class="small muted">${c("Un file SVG con forme piene (non solo contorni). I testi vanno convertiti in tracciati.")}</p>
+      <div class="row wrap"><label>${c("Tipo")}<select id="sm"><option value="plate">${c("Placca")}</option><option value="stamp">${c("Timbro")}</option><option value="logo">${c("Solo il logo")}</option></select></label>
+      <label>${c("Larghezza (mm)")}<input id="sw" type="number" value="60" min="10" max="250"></label>
+      <label>${c("Rilievo (mm)")}<input id="sh" type="number" value="2" min="0.4" max="20" step="0.2"></label></div>
+      <button class="btn" id="svg">📂 ${c("Scegli l'SVG")}</button></div>
+    <div id="out"></div></div>`,s("box").onclick=()=>renderScad(s("out"),boxScad({L:+s("bl").value,W:+s("bw").value,H:+s("bh").value,wall:+s("bt").value,lid:s("bk").value,gap:+s("bg").value}),{},"scatola.stl"),s("tol").onclick=()=>renderScad(s("out"),toleranceScad(),{},"prova-tolleranze.stl"),s("svg").onclick=async()=>{const a=await j(".svg,image/svg+xml");if(!a)return;if(a.size>2e6)return T(u("File troppo grande (massimo 2 MB)."));const l=await a.text();if(!/<svg[\s>]/i.test(l))return T(u("Non sembra un file SVG."));renderScad(s("out"),svgScad({mode:s("sm").value,width:+s("sw").value,height:+s("sh").value}),{"logo.svg":l},"logo.stl")}}export async function drawingTool(){q(u("Da disegno tecnico a modello")),!U(u("Crea un account gratuito per usare l'AI."))&&(C().innerHTML=`${P(u("Da disegno tecnico a modello"),"#/strumenti")}<div class="narrow">
+    <p class="muted">${c("Foto o screenshot di un disegno con le quote (per un PDF fai uno screenshot della pagina). L'AI ricava un modello semplice: controlla sempre le misure prima di stamparlo.")}</p>
+    <label>${c("Note (facoltative)")}</label><input id="nt" maxlength="300" placeholder="${c("Es. spessore 5 mm, fori passanti")}">
+    <button class="btn" id="go">📷 ${c("Scegli il disegno")}</button><div id="out"></div></div>`,s("go").onclick=async t=>{const a=await j("image/*");if(!a)return;const l=t.currentTarget;l.disabled=!0,s("out").innerHTML=E(u("L'AI legge il disegno…"));try{const{imageB64:e}=await import("../aiphoto.js"),{aiAssist:n}=await import("../ai.js"),i=await n("drawing_scad",{image_b64:(await e(a,1400)).b64,note:s("nt").value.trim()});if(!i.ok||!i.code)s("out").innerHTML=`<p class="bad">${$(i.summary||u("Non ho trovato un disegno quotato in questa immagine."))}</p>`;else{const r=document.createElement("div");s("out").innerHTML=`<p>✨ ${$(i.summary)}</p>${(i.assumptions||[]).length?`<p class="small">⚠️ ${c("Misure ipotizzate")}: ${$(i.assumptions.join(" · "))}</p>`:""}
+          <details><summary>${c("Codice OpenSCAD")}</summary><pre style="white-space:pre-wrap" translate="no">${$(i.code)}</pre></details>`,s("out").appendChild(r),await renderScad(r,i.code,{},"da-disegno.stl")}}catch(e){s("out").innerHTML=`<p class="bad">${$(A(e))}</p>`}l.disabled=!1})}export async function sketchSearch(){if(q(u("Cerca disegnando")),U(u("Crea un account gratuito per usare l'AI.")))return;C().innerHTML=`${P(u("Cerca disegnando"),"#/cerca")}<div class="narrow">
+    <p class="muted">${c("Disegna col dito o col mouse la forma dell'oggetto che cerchi.")}</p>
     <canvas id="cv" style="width:100%;aspect-ratio:1;background:#fff;border:1px solid #ccc;border-radius:12px;touch-action:none"></canvas>
-    <div class="row"><button class="btn ghost" id="clr">${T("Cancella")}</button><button class="btn" id="go">🔎 ${T("Cerca")}</button></div><div id="out"></div></div>`;
-  const cv = $("cv"), ctx = cv.getContext("2d");
-  cv.width = 600; cv.height = 600;
-  const white = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 600, 600); };
-  white();
-  let drawing = false, any = false;
-  const at = (ev) => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * 600 / r.width, (ev.clientY - r.top) * 600 / r.height]; };
-  cv.onpointerdown = (ev) => { drawing = true; any = true; const [x, y] = at(ev); ctx.beginPath(); ctx.moveTo(x, y); cv.setPointerCapture(ev.pointerId); };
-  cv.onpointermove = (ev) => { if (!drawing) return; const [x, y] = at(ev); ctx.lineTo(x, y); ctx.strokeStyle = "#111"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.stroke(); };
-  cv.onpointerup = () => (drawing = false);
-  $("clr").onclick = () => { white(); any = false; $("out").innerHTML = ""; };
-  $("go").onclick = async (ev) => {
-    if (!any) return toast(t("Disegna prima la forma."));
-    const b = ev.currentTarget; b.disabled = true;
-    $("out").innerHTML = loading(t("L'AI guarda il disegno…"));
-    try {
-      const { aiAssist } = await import("../ai.js");
-      const r = await aiAssist("sketch_search", { image_b64: cv.toDataURL("image/jpeg", 0.85).split(",")[1] });
-      const words = [...new Set([...(r.keywords || []), ...(r.alternatives || [])].map((w) => String(w).trim()).filter(Boolean))].slice(0, 8);
-      $("out").innerHTML = `<p>✨ ${esc(t("Sembra: {0}", r.object))}</p><div class="row wrap">${words.map((w) => `<a class="chip" href="#/cerca?q=${encodeURIComponent(w)}">${esc(w)}</a>`).join("")}</div>`;
-    } catch (e) { $("out").innerHTML = `<p class="bad">${esc(errText(e))}</p>`; }
-    b.disabled = false;
-  };
-}
-
-// ---------------------------------------------------------------- 74 · errori dello slicer
-export async function slicerExplain() {
-  setTitle(t("Errori dello slicer"));
-  if (requireAccount(t("Crea un account gratuito per usare l'AI."))) return;
-  view().innerHTML = `${backBar(t("Errori dello slicer spiegati"), "#/strumenti")}<div class="narrow">
-    <p class="muted">${T("Incolla gli avvisi di Cura, PrusaSlicer, OrcaSlicer, Bambu Studio o Chitubox.")}</p>
-    <textarea id="tx" rows="8" maxlength="3000" placeholder="${T("Es. Detected floating regions… / Empty layers detected…")}"></textarea>
-    <button class="btn" id="go">${T("Spiegami")}</button><div id="out"></div></div>`;
-  $("go").onclick = async (ev) => {
-    const text = $("tx").value.trim();
-    if (text.length < 5) return toast(t("Incolla gli avvisi dello slicer."));
-    const b = ev.currentTarget; b.disabled = true;
-    $("out").innerHTML = loading(t("Leggo…"));
-    try {
-      const { aiAssist } = await import("../ai.js");
-      const r = await aiAssist("slicer_explain", { text });
-      const ico = { info: "ℹ️", check: "⚠️", serious: "⛔" };
-      $("out").innerHTML = (r.items || []).map((x) => `<div class="card"><p class="small muted" translate="no">${ico[x.severity] || "•"} ${esc(x.warning)}</p>
-        <p><strong>${esc(x.meaning)}</strong></p><p>👉 ${esc(x.fix)}</p></div>`).join("") || `<p>${T("Nessun avviso da spiegare.")}</p>`;
-    } catch (e) { $("out").innerHTML = `<p class="bad">${esc(errText(e))}</p>`; }
-    b.disabled = false;
-  };
-}
-
-// ---------------------------------------------------------------- 49 · timer lavaggio e post-cura
-const RESINS = [
-  ["standard", "Standard", 3, 3, 5], ["abs", "ABS-like / Tough", 4, 4, 10], ["water", "Lavabile in acqua", 2, 2, 6],
-  ["flex", "Flessibile", 3, 3, 15], ["clear", "Trasparente", 2, 2, 3], ["castable", "Calcinabile", 5, 5, 20],
-];
-export function resinTimer() {
-  setTitle(t("Timer resina"));
-  view().innerHTML = `${backBar(t("Timer lavaggio e post-cura"), "#/strumenti")}<div class="narrow">
-    <p class="muted">${T("Tempi indicativi per pezzi piccoli e medi: segui sempre la scheda del produttore della resina.")}</p>
-    <label>${T("Resina")}</label><select id="rs">${RESINS.map(([k, l]) => `<option value="${k}">${esc(t(l))}</option>`).join("")}</select>
-    <div class="row wrap"><label>${T("Lavaggio 1 (min)")}<input id="w1" type="number" min="0" max="30"></label>
-      <label>${T("Lavaggio 2 (min)")}<input id="w2" type="number" min="0" max="30"></label>
-      <label>${T("Luce UV (min)")}<input id="uv" type="number" min="0" max="60"></label></div>
-    <button class="btn" id="go">▶️ ${T("Avvia")}</button>
+    <div class="row"><button class="btn ghost" id="clr">${c("Cancella")}</button><button class="btn" id="go">🔎 ${c("Cerca")}</button></div><div id="out"></div></div>`;const t=s("cv"),a=t.getContext("2d");t.width=600,t.height=600;const l=()=>{a.fillStyle="#fff",a.fillRect(0,0,600,600)};l();let e=!1,n=!1;const i=r=>{const m=t.getBoundingClientRect();return[(r.clientX-m.left)*600/m.width,(r.clientY-m.top)*600/m.height]};t.onpointerdown=r=>{e=!0,n=!0;const[m,h]=i(r);a.beginPath(),a.moveTo(m,h),t.setPointerCapture(r.pointerId)},t.onpointermove=r=>{if(!e)return;const[m,h]=i(r);a.lineTo(m,h),a.strokeStyle="#111",a.lineWidth=6,a.lineCap="round",a.stroke()},t.onpointerup=()=>e=!1,s("clr").onclick=()=>{l(),n=!1,s("out").innerHTML=""},s("go").onclick=async r=>{if(!n)return T(u("Disegna prima la forma."));const m=r.currentTarget;m.disabled=!0,s("out").innerHTML=E(u("L'AI guarda il disegno…"));try{const{aiAssist:h}=await import("../ai.js"),o=await h("sketch_search",{image_b64:t.toDataURL("image/jpeg",.85).split(",")[1]}),p=[...new Set([...o.keywords||[],...o.alternatives||[]].map(d=>String(d).trim()).filter(Boolean))].slice(0,8);s("out").innerHTML=`<p>✨ ${$(u("Sembra: {0}",o.object))}</p><div class="row wrap">${p.map(d=>`<a class="chip" href="#/cerca?q=${encodeURIComponent(d)}">${$(d)}</a>`).join("")}</div>`}catch(h){s("out").innerHTML=`<p class="bad">${$(A(h))}</p>`}m.disabled=!1}}export async function slicerExplain(){q(u("Errori dello slicer")),!U(u("Crea un account gratuito per usare l'AI."))&&(C().innerHTML=`${P(u("Errori dello slicer spiegati"),"#/strumenti")}<div class="narrow">
+    <p class="muted">${c("Incolla gli avvisi di Cura, PrusaSlicer, OrcaSlicer, Bambu Studio o Chitubox.")}</p>
+    <textarea id="tx" rows="8" maxlength="3000" placeholder="${c("Es. Detected floating regions… / Empty layers detected…")}"></textarea>
+    <button class="btn" id="go">${c("Spiegami")}</button><div id="out"></div></div>`,s("go").onclick=async t=>{const a=s("tx").value.trim();if(a.length<5)return T(u("Incolla gli avvisi dello slicer."));const l=t.currentTarget;l.disabled=!0,s("out").innerHTML=E(u("Leggo…"));try{const{aiAssist:e}=await import("../ai.js"),n=await e("slicer_explain",{text:a}),i={info:"ℹ️",check:"⚠️",serious:"⛔"};s("out").innerHTML=(n.items||[]).map(r=>`<div class="card"><p class="small muted" translate="no">${i[r.severity]||"•"} ${$(r.warning)}</p>
+        <p><strong>${$(r.meaning)}</strong></p><p>👉 ${$(r.fix)}</p></div>`).join("")||`<p>${c("Nessun avviso da spiegare.")}</p>`}catch(e){s("out").innerHTML=`<p class="bad">${$(A(e))}</p>`}l.disabled=!1})}const X=[["standard","Standard",3,3,5],["abs","ABS-like / Tough",4,4,10],["water","Lavabile in acqua",2,2,6],["flex","Flessibile",3,3,15],["clear","Trasparente",2,2,3],["castable","Calcinabile",5,5,20]];export function resinTimer(){q(u("Timer resina")),C().innerHTML=`${P(u("Timer lavaggio e post-cura"),"#/strumenti")}<div class="narrow">
+    <p class="muted">${c("Tempi indicativi per pezzi piccoli e medi: segui sempre la scheda del produttore della resina.")}</p>
+    <label>${c("Resina")}</label><select id="rs">${X.map(([n,i])=>`<option value="${n}">${$(u(i))}</option>`).join("")}</select>
+    <div class="row wrap"><label>${c("Lavaggio 1 (min)")}<input id="w1" type="number" min="0" max="30"></label>
+      <label>${c("Lavaggio 2 (min)")}<input id="w2" type="number" min="0" max="30"></label>
+      <label>${c("Luce UV (min)")}<input id="uv" type="number" min="0" max="60"></label></div>
+    <button class="btn" id="go">▶️ ${c("Avvia")}</button>
     <div class="card center" id="clock" hidden><p id="ph" class="big"></p><p id="tm" style="font-size:3rem;font-weight:700"></p>
-      <button class="btn ghost" id="stop">${T("Ferma")}</button></div></div>`;
-  const setR = () => { const r = RESINS.find((x) => x[0] === $("rs").value); $("w1").value = r[2]; $("w2").value = r[3]; $("uv").value = r[4]; };
-  $("rs").onchange = setR; setR();
-  let timer = null;
-  const beep = () => { try { const c = new AudioContext(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 880; o.start(); setTimeout(() => { o.stop(); c.close(); }, 600); } catch (_) {} navigator.vibrate?.([300, 150, 300]); };
-  const say = (text) => { if (Notification?.permission === "granted") new Notification("PrintPrompt", { body: text }); };
-  $("go").onclick = () => {
-    Notification?.requestPermission?.().catch(() => {});
-    const steps = [[t("Primo lavaggio"), +$("w1").value], [t("Secondo lavaggio (alcol pulito)"), +$("w2").value], [t("Asciuga il pezzo, poi luce UV"), 0], [t("Post-cura UV"), +$("uv").value]].filter((s) => s[1] > 0);
-    let i = 0, end = 0;
-    $("clock").hidden = false;
-    const next = () => {
-      if (i >= steps.length) { clearInterval(timer); $("ph").textContent = t("Fatto: il pezzo è pronto"); $("tm").textContent = "✅"; beep(); say(t("Fatto: il pezzo è pronto")); return; }
-      $("ph").textContent = steps[i][0]; end = Date.now() + steps[i][1] * 60000;
-    };
-    next();
-    clearInterval(timer);
-    timer = setInterval(() => {
-      const left = Math.max(0, end - Date.now());
-      $("tm").textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
-      if (left === 0) { beep(); say(t("{0}: finito", steps[i][0])); i++; next(); }
-    }, 500);
-    import("../core.js").then((c) => c.onLeave(() => clearInterval(timer)));
-  };
-  $("stop").onclick = () => { clearInterval(timer); $("clock").hidden = true; };
-}
-
-// ---------------------------------------------------------------- 41 · quale stampante comprare
-export async function printerAdvice() {
-  setTitle(t("Quale stampante comprare?"));
-  view().innerHTML = `${backBar(t("Quale stampante comprare?"), "#/strumenti")}<div class="narrow">
-    <p class="muted">${T("Rispondi a 4 domande: ti mostriamo i modelli del catalogo che fanno al caso tuo, prima quelli usati da più maker di PrintPrompt.")}</p>
-    <label>${T("Cosa vuoi stampare?")}</label><select id="tech"><option value="FDM">${T("Oggetti utili, ricambi, prototipi (filamento)")}</option>
-      <option value="Resina">${T("Miniature, gioielli, dettagli finissimi (resina)")}</option><option value="">${T("Non lo so ancora")}</option></select>
-    <label>${T("Pezzo più grande che vuoi stampare (lato, mm)")}</label><select id="size"><option value="0">${T("Piccoli (fino a 15 cm)")}</option><option value="200">${T("Medi (20 cm)")}</option><option value="250">${T("Grandi (25 cm)")}</option><option value="300">${T("Molto grandi (30 cm e oltre)")}</option></select>
-    <label class="check"><input type="checkbox" id="mc"> ${T("Voglio stampare a più colori")}</label>
-    <label class="check"><input type="checkbox" id="enc"> ${T("Stamperò ABS, ASA o nylon (serve la stampante chiusa)")}</label>
-    <button class="btn" id="go">${T("Mostrami i modelli")}</button><div class="list" id="out"></div>
-    <p class="small muted">${T("Per diventare maker: scegli un modello diffuso (ricambi facili) e con il piatto almeno 220 mm.")}</p></div>`;
-  $("go").onclick = async () => {
-    $("out").innerHTML = loading();
-    try {
-      const rows = await rpc("printer_advice", { p_tech: $("tech").value || null, p_min_side: +$("size").value, p_multicolor: $("mc").checked, p_enclosed: $("enc").checked });
-      $("out").innerHTML = rows.length ? rows.map((p) => `<a class="mrow" href="#/stampante/${encodeURIComponent(p.id)}"><span class="mrow-ico">🖨️</span>
-        <span class="grow"><strong translate="no">${esc(p.brand + " " + p.model)}</strong><br><span class="small muted">${esc(`${p.technology} · ${num(p.build_x, 0)}×${num(p.build_y, 0)}×${num(p.build_z, 0)} mm · ${p.enclosure}`)}${p.multicolor ? " · " + esc(p.multicolor) : ""}
-        ${p.makers_using ? " · " + esc(t("usata da {0} maker", p.makers_using)) : ""}</span></span><span class="muted">›</span></a>`).join("")
-        : empty("🖨️", t("Nessun modello con tutte queste caratteristiche: togli un'opzione."));
-    } catch (e) { $("out").innerHTML = `<p class="bad">${esc(errText(e))}</p>`; }
-  };
-}
+      <button class="btn ghost" id="stop">${c("Ferma")}</button></div></div>`;const t=()=>{const n=X.find(i=>i[0]===s("rs").value);s("w1").value=n[2],s("w2").value=n[3],s("uv").value=n[4]};s("rs").onchange=t,t();let a=null;const l=()=>{try{const n=new AudioContext,i=n.createOscillator();i.connect(n.destination),i.frequency.value=880,i.start(),setTimeout(()=>{i.stop(),n.close()},600)}catch{}navigator.vibrate?.([300,150,300])},e=n=>{Notification?.permission==="granted"&&new Notification("PrintPrompt",{body:n})};s("go").onclick=()=>{Notification?.requestPermission?.().catch(()=>{});const n=[[u("Primo lavaggio"),+s("w1").value],[u("Secondo lavaggio (alcol pulito)"),+s("w2").value],[u("Asciuga il pezzo, poi luce UV"),0],[u("Post-cura UV"),+s("uv").value]].filter(h=>h[1]>0);let i=0,r=0;s("clock").hidden=!1;const m=()=>{if(i>=n.length){clearInterval(a),s("ph").textContent=u("Fatto: il pezzo è pronto"),s("tm").textContent="✅",l(),e(u("Fatto: il pezzo è pronto"));return}s("ph").textContent=n[i][0],r=Date.now()+n[i][1]*6e4};m(),clearInterval(a),a=setInterval(()=>{const h=Math.max(0,r-Date.now());s("tm").textContent=`${Math.floor(h/6e4)}:${String(Math.floor(h/1e3)%60).padStart(2,"0")}`,h===0&&(l(),e(u("{0}: finito",n[i][0])),i++,m())},500),import("../core.js").then(h=>h.onLeave(()=>clearInterval(a)))},s("stop").onclick=()=>{clearInterval(a),s("clock").hidden=!0}}export async function printerAdvice(){q(u("Quale stampante comprare?")),C().innerHTML=`${P(u("Quale stampante comprare?"),"#/strumenti")}<div class="narrow">
+    <p class="muted">${c("Rispondi a 4 domande: ti mostriamo i modelli del catalogo che fanno al caso tuo, prima quelli usati da più maker di PrintPrompt.")}</p>
+    <label>${c("Cosa vuoi stampare?")}</label><select id="tech"><option value="FDM">${c("Oggetti utili, ricambi, prototipi (filamento)")}</option>
+      <option value="Resina">${c("Miniature, gioielli, dettagli finissimi (resina)")}</option><option value="">${c("Non lo so ancora")}</option></select>
+    <label>${c("Pezzo più grande che vuoi stampare (lato, mm)")}</label><select id="size"><option value="0">${c("Piccoli (fino a 15 cm)")}</option><option value="200">${c("Medi (20 cm)")}</option><option value="250">${c("Grandi (25 cm)")}</option><option value="300">${c("Molto grandi (30 cm e oltre)")}</option></select>
+    <label class="check"><input type="checkbox" id="mc"> ${c("Voglio stampare a più colori")}</label>
+    <label class="check"><input type="checkbox" id="enc"> ${c("Stamperò ABS, ASA o nylon (serve la stampante chiusa)")}</label>
+    <button class="btn" id="go">${c("Mostrami i modelli")}</button><div class="list" id="out"></div>
+    <p class="small muted">${c("Per diventare maker: scegli un modello diffuso (ricambi facili) e con il piatto almeno 220 mm.")}</p></div>`,s("go").onclick=async()=>{s("out").innerHTML=E();try{const t=await G("printer_advice",{p_tech:s("tech").value||null,p_min_side:+s("size").value,p_multicolor:s("mc").checked,p_enclosed:s("enc").checked});s("out").innerHTML=t.length?t.map(a=>`<a class="mrow" href="#/stampante/${encodeURIComponent(a.id)}"><span class="mrow-ico">🖨️</span>
+        <span class="grow"><strong translate="no">${$(a.brand+" "+a.model)}</strong><br><span class="small muted">${$(`${a.technology} · ${k(a.build_x,0)}×${k(a.build_y,0)}×${k(a.build_z,0)} mm · ${a.enclosure}`)}${a.multicolor?" · "+$(a.multicolor):""}
+        ${a.makers_using?" · "+$(u("usata da {0} maker",a.makers_using)):""}</span></span><span class="muted">›</span></a>`).join(""):K("🖨️",u("Nessun modello con tutte queste caratteristiche: togli un'opzione."))}catch(t){s("out").innerHTML=`<p class="bad">${$(A(t))}</p>`}}}

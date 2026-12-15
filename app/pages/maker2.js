@@ -1,473 +1,80 @@
-// PrintPrompt web — 115 · Lato maker, seconda parte: lavagna dei lavori, agenda, guadagni, statistiche, contabilità,
-// subappalti, team, API per negozi, Maker PRO, guide e tutorial, profilo del cliente.
-import {
-  sb, state, t, T, esc, view, $, rpc, rpcOr, q, toast, errText, myId, setTitle, backBar, empty, loading, chip,
-  confirmBox, formBox, dialog, act, avatar, fmtDay, fmtWhen, euro, num, stars, requireAccount, needAccount, statusPill, statusText,
-  saveBlob, refreshMe, locale, parseDecimal, notify, hasRoute,
-} from "../core.js";
-import { quote } from "../estimate.js";
-import { lang } from "../i18n.js";
-import { SUPABASE_URL } from "../config.js";
-import { payoutCard, payoutCardWire, appReturn, payCall } from "./order.js";
-import { isIOS, openExternal } from "../native.js";
-
-const back = "#/profilo";
-async function needMaker(title) {
-  if (requireAccount(t("Per diventare maker serve un account gratuito."))) return true;
-  if (!state.maker) await refreshMe().catch(() => {});
-  if (state.maker) return false;
-  view().innerHTML = backBar(title, back) + empty("🖨️", t("Hai una stampante 3D?"), t("Diventa maker: compari sulla mappa e ricevi richieste di stampa dalle persone vicine. Decidi tu prezzi e disponibilità."), `<a class="btn" href="#/maker/profilo">${T("Diventa maker")}</a>`);
-  return true;
-}
-const printerName = (p) => p.nickname || (p.model ? `${p.model.brand} ${p.model.model}` : t("Stampante"));
-const monthKey = (d) => { const x = new Date(d); return x.getFullYear() * 12 + x.getMonth(); };
-const monthLabel = (k, opts = { month: "long", year: "numeric" }) => { const s = new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString(locale(), opts); return s[0].toUpperCase() + s.slice(1); };
-const nowKey = () => monthKey(new Date());
-const csvNum = (v) => (v == null ? "" : v.toFixed(2).replace(".", ","));
-const csvCell = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
-
-// ---------------------------------------------------------------- costi reali (JobCost nell'app)
-const DEFAULT_KG = { PLA: 20, PETG: 22, ABS: 22, ASA: 26, TPU: 30, NYLON: 45, PA: 45, PC: 40, "PLA-CF": 35, "PETG-CF": 38, RESIN: 35, RESINA: 35 };
-const costSettings = (m) => ({ kwh_price: 0.3, wear_per_hour: 0.1, power_w: 150, filament_kg: {}, ...(m?.cost_settings || {}) });
-function kgPrice(material, s, spools) {
-  const hit = Object.entries(s.filament_kg || {}).find(([k]) => k.toLowerCase() === String(material).toLowerCase());
-  if (hit) return +hit[1];
-  const mine = spools.filter((x) => x.material.toLowerCase() === String(material).toLowerCase() && x.total_g > 0);
-  if (mine.length) return mine.reduce((a, x) => a + x.price_eur * 1000 / x.total_g, 0) / mine.length;
-  const m = String(material).toUpperCase();
-  return DEFAULT_KG[m] ?? Object.entries(DEFAULT_KG).find(([k]) => m.startsWith(k))?.[1] ?? 25;
-}
-function jobCost(printer, material, volume, height, quantity, s, spools, knownGrams) {
-  if (!printer?.model || !(volume > 0)) return null;
-  const qd = quote({ model: printer.model, hourlyRate: +printer.hourly_rate, gramRate: +printer.gram_rate, material, volumeCm3: +volume, heightMm: +height || 20, quantity: quantity || 1 });
-  if (!qd) return null;
-  const grams = knownGrams > 0 ? knownGrams : qd.grams, hours = qd.minutes / 60;
-  const r = { minutes: qd.minutes, grams, material: grams / 1000 * kgPrice(material, s, spools), energy: hours * s.power_w / 1000 * s.kwh_price, wear: hours * s.wear_per_hour };
-  r.total = r.material + r.energy + r.wear;
-  return r;
-}
-async function bizData() {
-  const [printers, spools, m] = await Promise.all([
-    q(sb.from("maker_printers").select("*,model:printer_models(*)").eq("maker_id", myId())).catch(() => []),
-    q(sb.from("filament_spools").select("*")).catch(() => []),
-    sb.from("makers").select("display_name,cost_settings").eq("id", myId()).maybeSingle().then((r) => r.data).catch(() => null),
-  ]);
-  return { printers, spools, costs: costSettings(m), makerName: m?.display_name || "" };
-}
-
-// ================================================================ Lavagna dei lavori
-const COLUMNS = [["accepted", "Da fare"], ["printing", "In stampa"], ["ready", "Pronti"]];
-export async function board() {
-  if (await needMaker(t("Lavagna dei lavori"))) return;
-  setTitle(t("Lavagna dei lavori"));
-  const v = view();
-  v.innerHTML = backBar(t("Lavagna dei lavori"), back) + loading();
-  const [jobs, biz] = await Promise.all([rpcOr("maker_board", {}, []), bizData()]);
-  let filter = null;
-  const draw = () => {
-    const shown = jobs.filter((j) => !filter || j.printer_id === filter);
-    v.innerHTML = `${backBar(t("Lavagna dei lavori"), back)}
-      <div class="row quick"><button class="chip${filter ? "" : " dark"}" data-f="">${T("Tutte ({0})", jobs.length)}</button>${biz.printers.filter((p) => p.active).map((p) => `<button class="chip${filter === p.id ? " dark" : ""}" data-f="${esc(p.id)}">🖨 ${esc(printerName(p))} (${jobs.filter((j) => j.printer_id === p.id && j.status !== "ready").length})</button>`).join("")}</div>
-      <p class="small muted">${T("Trascina un lavoro nella colonna dopo, o sopra e sotto per cambiare l'ordine. Toccalo per stampante e bobina.")}</p>
-      ${jobs.length ? `<div class="board">${COLUMNS.map(([st, l]) => { const col = shown.filter((j) => j.status === st).sort((a, b) => a.queue_pos - b.queue_pos);
-        return `<section class="board-col" data-col="${st}"><h3>${T(l)} · ${col.length}</h3>${col.map((j) => jobCard(j, biz)).join("")}</section>`; }).join("")}</div>`
-        : empty("🗂️", t("Nessun lavoro in corso"), t("Qui compaiono le richieste accettate: da fare, in stampa e pronte."))}`;
-    v.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f || null; draw(); }));
-    v.querySelectorAll(".job").forEach((el) => {
-      const j = jobs.find((x) => x.id === el.dataset.job);
-      el.onclick = (ev) => { if (!ev.target.closest("[data-mv]")) jobDialog(j, biz); };
-      el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", j.id); el.classList.add("dragging"); };
-      el.ondragend = () => el.classList.remove("dragging");
-    });
-    v.querySelectorAll("[data-mv]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const [id, dir] = b.dataset.mv.split("|"); move(jobs.find((x) => x.id === id), dir); }));
-    v.querySelectorAll(".board-col").forEach((col) => {
-      col.ondragover = (e) => { e.preventDefault(); col.classList.add("over"); };
-      col.ondragleave = () => col.classList.remove("over");
-      col.ondrop = (e) => {
-        e.preventDefault(); col.classList.remove("over");
-        const j = jobs.find((x) => x.id === e.dataTransfer.getData("text/plain"));
-        if (!j) return;
-        const target = col.dataset.col;
-        if (target === j.status) {
-          const cards = [...col.querySelectorAll(".job")].filter((c) => c.dataset.job !== j.id);
-          const idx = cards.filter((c) => c.getBoundingClientRect().top + c.offsetHeight / 2 < e.clientY).length;
-          reorder(j, idx);
-        } else advance(j, target);
-      };
-    });
-  };
-  const reload = async () => { jobs.splice(0, jobs.length, ...(await rpcOr("maker_board", {}, []))); draw(); };
-  const setJob = (j, o = {}) => rpc("maker_job_set", { p_request: j.id, p_printer: o.printer !== undefined ? o.printer : j.printer_id, p_position: o.pos ?? j.queue_pos, p_spool: o.spool !== undefined ? o.spool : j.spool_id, p_grams: o.grams !== undefined ? o.grams : j.grams });
-  async function reorder(j, idx) {
-    const col = jobs.filter((x) => x.status === j.status && x.id !== j.id).sort((a, b) => a.queue_pos - b.queue_pos);
-    col.splice(idx, 0, j);
-    try { for (let i = 0; i < col.length; i++) if (col[i].queue_pos !== i) await setJob(col[i], { pos: i }); } catch (e) { toast(errText(e)); }
-    reload();
-  }
-  async function advance(j, target) {
-    const ok = (j.status === "accepted" && target === "printing") || (j.status === "printing" && target === "ready");
-    if (!ok) return toast(t("Da qui si può solo andare avanti di una colonna. Per consegnare apri il lavoro."));
-    try {
-      await rpc("request_advance", { p_id: j.id, p_status: target, p_note: "" }); notify(j.id);
-      toast(target === "printing" ? t("Stampa iniziata") : j.delivery === "shipping" ? t("Segnato come spedito") : t("Pronto da ritirare: il cliente è avvisato"));
-    } catch (e) { toast(errText(e)); }
-    reload();
-  }
-  function move(j, dir) {
-    if (dir === "next") return advance(j, j.status === "accepted" ? "printing" : "ready");
-    const col = jobs.filter((x) => x.status === j.status).sort((a, b) => a.queue_pos - b.queue_pos), i = col.indexOf(j);
-    reorder(j, Math.max(0, Math.min(col.length - 1, i + (dir === "up" ? -1 : 1))));
-  }
-  function jobDialog(j, b) {
-    const dl = dialog(`<h2 translate="no">${esc(j.file_name)}</h2><p class="small muted">${esc([j.customer_name, t(j.material) + (j.color ? " " + j.color : ""), "× " + j.quantity].join(" · "))}</p>
-      <label>${T("Su quale stampante")}</label><select id="jp"><option value="">—</option>${b.printers.map((p) => `<option value="${esc(p.id)}" ${p.id === j.printer_id ? "selected" : ""}>${esc(printerName(p))}</option>`).join("")}</select>
-      <label>${T("Con quale bobina")}</label>${b.spools.length ? `<select id="js"><option value="">${T("Nessuna")}</option>${b.spools.map((s) => `<option value="${esc(s.id)}" ${s.id === j.spool_id ? "selected" : ""}>${esc([s.material, s.color, s.brand].filter(Boolean).join(" "))} · ${s.remaining_g} g</option>`).join("")}</select>`
-        : `<p class="small muted">${T("Aggiungi le tue bobine in Magazzino filamenti: i grammi si scalano da soli quando il lavoro è pronto.")}</p>`}
-      <label for="jg">${T("Grammi da scalare")}</label><input id="jg" type="number" min="0" value="${j.grams ?? ""}"><div id="jc"></div>
-      <div class="row end"><a class="btn ghost" href="#/chat/${esc(j.id)}">${T("Apri la richiesta")}</a><span class="grow"></span><button class="btn ghost" data-no>${T("Annulla")}</button><button class="btn" data-ok>${T("Salva")}</button></div>`);
-    const cost = () => {
-      const p = b.printers.find((x) => x.id === dl.querySelector("#jp").value);
-      const c = jobCost(p, j.material, j.est_volume_cm3, j.size_z, j.quantity, b.costs, b.spools, +dl.querySelector("#jg").value || null);
-      dl.querySelector("#jc").innerHTML = c ? `<div class="card"><strong>${T("Costo reale stimato")}: ${euro(c.total)}</strong><p class="small">${T("Materiale {0} € · corrente {1} € · usura {2} €", num(c.material), num(c.energy), num(c.wear))}</p>
-        <p class="small">${T("Tempo stimato {0} h · totale {1} €", num(c.minutes / 60, 1), num(c.total))}</p>${j.price != null ? `<p><strong>${T("Margine ~{0} €", num(j.price - c.total))}</strong></p>` : ""}</div>` : "";
-    };
-    cost();
-    dl.querySelector("#jp").onchange = cost; dl.querySelector("#jg").oninput = cost;
-    dl.querySelector("[data-no]").onclick = () => dl.close();
-    dl.querySelector("[data-ok]").onclick = async () => {
-      const g = dl.querySelector("#jg").value;
-      try { await setJob(j, { printer: dl.querySelector("#jp").value || null, spool: dl.querySelector("#js")?.value || null, grams: g === "" ? null : Math.max(0, Math.round(+g)) }); dl.close(); reload(); } catch (e) { toast(errText(e)); }
-    };
-  }
-  draw();
-}
-function jobCard(j, b) {
-  const p = b.printers.find((x) => x.id === j.printer_id), spool = b.spools.find((s) => s.id === j.spool_id);
-  const c = jobCost(p, j.material, j.est_volume_cm3, j.size_z, j.quantity, b.costs, b.spools, j.grams);
-  const late = j.ready_date && j.status !== "ready" && j.ready_date < new Date().toISOString().slice(0, 10);
-  return `<div class="card job" draggable="true" data-job="${esc(j.id)}" tabindex="0">${j.urgent ? `<span class="chip bad">${T("URGENTE")}</span>` : ""}
-    <strong translate="no">${esc(j.file_name)}</strong><div class="small muted">${esc(`${j.customer_name} · ${t(j.material)}${j.color ? " " + j.color : ""} × ${j.quantity}`)}</div>
-    ${j.ready_date ? `<div class="small${late ? " bad" : ""}">🗓 ${esc(new Date(j.ready_date + "T12:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }))}</div>` : ""}
-    ${p ? `<div class="small">🖨 ${esc(printerName(p))}</div>` : ""}${spool ? `<div class="small">🧵 ${esc([spool.material, spool.color].filter(Boolean).join(" "))}</div>` : ""}
-    ${j.price != null ? `<div class="small"><strong>${euro(j.price)}</strong>${c ? " · " + T("margine ~{0} €", num(j.price - c.total)) : ""}</div>` : ""}
-    <div class="row job-move"><button class="btn ghost small" data-mv="${esc(j.id)}|up" aria-label="↑">↑</button><button class="btn ghost small" data-mv="${esc(j.id)}|down" aria-label="↓">↓</button>
-      ${j.status !== "ready" ? `<button class="btn ghost small" data-mv="${esc(j.id)}|next">${j.status === "accepted" ? T("Inizia la stampa") : j.delivery === "shipping" ? T("Segna come spedita") : T("Segna come pronta")} →</button>` : ""}</div></div>`;
-}
-
-// ================================================================ Agenda delle consegne
-export async function agenda() {
-  if (await needMaker(t("Agenda delle consegne"))) return;
-  setTitle(t("Agenda delle consegne"));
-  const v = view();
-  v.innerHTML = backBar(t("Agenda delle consegne"), back) + loading();
-  const list = (await rpcOr("my_requests", {}, [])).filter((r) => r.role === "maker");
-  const open = list.filter((r) => ["accepted", "printing", "ready"].includes(r.status)).sort((a, b) => (a.offer_ready_date || "9999").localeCompare(b.offer_ready_date || "9999"));
-  const done = list.filter((r) => r.status === "completed" && monthKey(r.updated_at) === nowKey());
-  const today = new Date().toISOString().slice(0, 10);
-  let last = null;
-  v.innerHTML = `${backBar(t("Agenda delle consegne"), back)}<div class="narrow">
-    <div class="card"><h2>${esc(monthLabel(nowKey()))}</h2><p>${T("{0} consegne · {1} €", done.length, num(done.reduce((a, r) => a + (+r.offer_price || 0), 0)))}</p>
-      <button class="btn ghost small" id="rep">🧾 ${T("Scarica il report del mese (PDF)")}</button></div>
-    <h2>${T("Da consegnare")}</h2>
-    ${open.length ? open.map((r) => { const day = r.offer_ready_date || ""; let head = "";
-      if (day !== last) { last = day; head = `<h3>${day ? esc(cap(new Date(day + "T12:00").toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }))) + (day < today ? ` <span class="bad">⚠️ ${T("in ritardo")}</span>` : "") : T("Senza data")}</h3>`; }
-      return head + `<a class="mrow" href="#/chat/${esc(r.id)}"><span class="grow"><strong translate="no">${esc(r.file_name)}</strong><br><span class="small muted">${esc(`${r.other_name} · ${t(r.material)} × ${r.quantity} · ${statusText(r.status)}`)}</span></span>${r.offer_price != null ? `<strong>${euro(r.offer_price)}</strong>` : ""}</a>`; }).join("")
-      : `<p class="muted">${T("Nessun lavoro in corso.")}</p>`}</div>`;
-  $("rep").onclick = () => printReport(t("Report del mese"), monthLabel(nowKey()), [[t("Data"), t("Cliente"), t("Oggetto"), t("Materiale"), t("Quantità"), t("Importo €")],
-    ...done.map((r) => [fmtDay(r.updated_at), r.other_name, r.file_name, t(r.material), r.quantity, r.offer_price != null ? num(r.offer_price) : ""])],
-    [[t("Consegne"), done.length], [t("Totale"), euro(done.reduce((a, r) => a + (+r.offer_price || 0), 0))]]);
-}
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
-/** Report stampabile (dal browser si salva come PDF). */
-function printReport(title, subtitle, rows, totals) {
-  const w = window.open("", "_blank");
-  if (!w) return toast(t("Consenti le finestre a comparsa per scaricare la ricevuta."));
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PrintPrompt · ${esc(title)}</title><style>body{font-family:system-ui,sans-serif;margin:32px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}td:last-child,th:last-child{text-align:right}.tot td{font-weight:700}</style></head>
-    <body><h1>PrintPrompt</h1><h2>${esc(title)} · ${esc(subtitle)}</h2><table><tr>${rows[0].map((c) => `<th>${esc(c)}</th>`).join("")}</tr>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>
-    <table style="margin-top:16px;width:auto">${totals.map(([a, b]) => `<tr class="tot"><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("")}</table></body></html>`);
-  w.document.close(); w.focus(); w.print();
-}
-
-// ================================================================ Guadagni
-export async function earnings() {
-  if (appReturn("Guadagni", back)) return;
-  if (await needMaker(t("Guadagni"))) return;
-  setTitle(t("Guadagni"));
-  const v = view();
-  v.innerHTML = backBar(t("Guadagni"), back) + loading();
-  let list, stats;
-  try { [list, stats] = await Promise.all([rpc("my_requests").then((l) => l.filter((r) => r.role === "maker")), rpcOr("maker_public_stats", { p_maker: myId() }, null)]); }
-  catch (e) { v.innerHTML = backBar(t("Guadagni"), back) + empty("⚠️", t("Non riesco a caricare"), errText(e)); return; }
-  const amount = (r) => +r.offer_price || 0;
-  const completed = list.filter((r) => r.status === "completed"), now = nowKey();
-  const monthTotal = completed.filter((r) => monthKey(r.updated_at) === now).reduce((a, r) => a + amount(r), 0);
-  const allTotal = completed.reduce((a, r) => a + amount(r), 0);
-  const ongoing = list.filter((r) => ["accepted", "printing", "ready"].includes(r.status));
-  const months = [5, 4, 3, 2, 1, 0].map((i) => now - i), per = months.map((m) => completed.filter((r) => monthKey(r.updated_at) === m).reduce((a, r) => a + amount(r), 0));
-  const max = Math.max(1, ...per);
-  const payout = await payoutCard().catch(() => "");
-  const year = new Date().getFullYear();
-  const tax = await rpcOr("maker_tax_summary", { p_year: year }, null);
-  const taxCard = tax ? `<div class="card"><h3>🧾 ${T("Riepilogo fiscale {0}", year)}</h3>
-    <p class="small">${T("Incassato nell'app: {0} · commissioni {1} · mance {2}", euro(+tax.app_net), euro(+tax.fees), euro(+tax.tips))}<br>${T("Accordato fuori dall'app: {0}", euro(+tax.offapp_total))}<br><strong>${T("Totale dell'anno: {0}", euro(+tax.income))}</strong></p>
-    ${tax.over_threshold ? `<p class="bad small">⚠️ ${T("Hai superato 5.000 € nell'anno: oltre questa cifra la prestazione occasionale non basta più. Parlane con un commercialista per aprire la partita IVA.")}</p>` : tax.near_threshold ? `<p class="small">⚠️ ${T("Ti stai avvicinando a 5.000 € nell'anno, il limite della prestazione occasionale.")}</p>` : ""}
-    <button class="btn ghost small" id="tax-print">${T("Stampa il riepilogo")}</button><p class="small muted">${T("Riepilogo indicativo per uso personale: per tasse e fatture rivolgiti al tuo commercialista.")}</p></div>` : "";
-  v.innerHTML = `${backBar(t("Guadagni"), back)}<div class="narrow">${payout}
-    ${taxCard}<div class="card"><span class="small muted">${T("Questo mese")}</span><p class="big">${euro(monthTotal)}</p><p class="small">${T("Netto stimato dopo la commissione: {0} €", num(monthTotal * (1 - 0.12)))}</p></div>
-    <div class="card"><h3>${T("Ultimi 6 mesi")}</h3><div class="bars">${months.map((m, i) => `<div class="bar${m === now ? " on" : ""}"><span style="height:${per[i] > 0 ? 4 + 96 * per[i] / max : 0}%" title="${esc(euro(per[i]))}"></span><small>${esc(new Date(Math.floor(m / 12), m % 12, 1).toLocaleDateString(locale(), { month: "short" }))}</small></div>`).join("")}</div></div>
-    <div class="tiles">${[[t("Totale"), euro(allTotal)], [t("In corso"), `${ongoing.length} · ${euro(ongoing.reduce((a, r) => a + amount(r), 0))}`], [t("Stampe consegnate"), completed.length],
-      [t("Valutazione"), stats?.rating_avg ? num(stats.rating_avg, 1) + " ★" : "—"], [t("Prezzo medio"), completed.length ? euro(allTotal / completed.length) : "—"],
-      [t("Risposta media"), stats?.response_hours != null ? (stats.response_hours < 1 ? t("< 1 h") : num(stats.response_hours, 0) + " h") : "—"]].map(([l, x]) => `<div class="tile"><span class="small muted">${esc(l)}</span><strong>${esc(x)}</strong></div>`).join("")}</div>
-    ${completed.length ? `<h2>${T("Ultime stampe consegnate")}</h2><div class="list">${completed.slice(0, 10).map((r) => `<a class="mrow" href="#/chat/${esc(r.id)}"><span class="grow"><strong translate="no">${esc(r.file_name)}</strong><br><span class="small muted">${esc(r.other_name)} · ${esc(fmtDay(r.updated_at))}</span></span><strong>${euro(amount(r))}</strong></a>`).join("")}</div>` : ""}
-    <p class="small muted">${T("Gli importi sono i prezzi delle tue offerte, pagati con carta o accordati in chat.")}</p></div>`;
-  payoutCardWire();
-  import("./extra52.js").then((x) => x.forfettarioCard(v, tax)).catch(() => {});
-  $("tax-print")?.addEventListener("click", () => printReport(t("Riepilogo fiscale {0}", year), t("Per uso personale"),
-    [[t("Incassato nell'app (netto)"), euro(+tax.app_net)], [t("Commissioni PrintPrompt"), euro(+tax.fees)], [t("Mance"), euro(+tax.tips)], [t("Ordini pagati nell'app"), tax.app_orders],
-     [t("Accordato fuori dall'app"), euro(+tax.offapp_total)], [t("Ordini fuori dall'app"), tax.offapp_orders]], [[t("Totale dell'anno"), euro(+tax.income)]]));
-}
-
-// ================================================================ Statistiche
-export async function makerStats() {
-  if (await needMaker(t("Le tue statistiche"))) return;
-  setTitle(t("Le tue statistiche"));
-  const v = view();
-  v.innerHTML = backBar(t("Le tue statistiche"), back) + loading();
-  let x;
-  const conv = await rpcOr("maker_conversion_stats", { p_days: 90 }, null);
-  try { x = await rpc("maker_advanced_stats"); } catch (e) { v.innerHTML = backBar(t("Le tue statistiche"), back) + `<p class="bad">${esc(errText(e))}</p>`; return; }
-  const acc = x.offers > 0 ? Math.floor(x.offers_accepted * 100 / x.offers) : 0, rep = x.customers > 0 ? Math.floor(x.repeat_customers * 100 / x.customers) : 0;
-  const by = Object.entries(x.by_material || {}).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...by.map((e) => e[1]));
-  v.innerHTML = `${backBar(t("Le tue statistiche"), back)}<div class="narrow"><div class="list">${[
-    [t("Richieste ricevute"), x.requests], [t("Offerte accettate"), t("{0}% ({1} su {2})", acc, x.offers_accepted, x.offers)], [t("Consegne"), x.completed],
-    [t("Clienti che tornano"), t("{0}% ({1} su {2})", rep, x.repeat_customers, x.customers)], [t("Prezzo medio"), x.avg_price != null ? euro(x.avg_price) : "—"],
-    [t("Mese migliore"), x.best_month || "—"], [t("Rifiutate o annullate"), x.declined_or_cancelled]].map(([k, val]) => `<div class="mrow"><span class="grow">${esc(k)}</span><strong>${esc(val)}</strong></div>`).join("")}</div>
-    ${by.length ? `<h2>${T("Consegne per materiale")}</h2>${by.map(([m, n]) => `<div class="hbar"><span>${esc(t(m))}</span><span class="hbar-fill" style="width:${Math.max(4, n / mx * 100)}%"></span><strong>${n}</strong></div>`).join("")}` : ""}
-    ${conv?.zone_avg_price != null && conv?.my_avg_price != null ? `<div class="card"><h3>📍 ${T("Tu e la tua zona")}</h3><p class="small">${T("Ultimi 90 giorni: {0} offerte fatte, {1} accettate.", conv.offered, conv.won)}<br>${T("Il tuo prezzo medio: {0} · media dei maker di {1}: {2}", euro(+conv.my_avg_price), esc(conv.city), euro(+conv.zone_avg_price))}</p></div>` : ""}
-    ${acc > 0 && acc < 30 ? `<p>💡 ${T("Poche offerte accettate: prova il preventivo istantaneo o tariffe un po' più basse.")}</p>` : ""}</div>`;  import("./extra51.js").then((x) => x.topMaterialsCard(v)).catch(() => {});
-}
-
-// ================================================================ Contabilità
-export async function books() {
-  if (await needMaker(t("Contabilità"))) return;
-  setTitle(t("Contabilità"));
-  const v = view();
-  v.innerHTML = backBar(t("Contabilità"), back) + loading();
-  const biz = await bizData();
-  let month = nowKey();
-  const range = (k) => { const y = Math.floor(k / 12), m = k % 12; return [new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10), new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10)]; };
-  const costOf = (r) => jobCost(biz.printers.find((p) => p.id === r.printer_id), r.material, r.est_volume_cm3, r.size_z, r.quantity, biz.costs, biz.spools, r.grams)?.total ?? null;
-  const csv = (rows) => "﻿" + [["Data", "Cliente", "Oggetto", "Materiale", "Colore", "Quantità", "Consegna", "Importo €", "Costo stimato €", "Margine €"].join(";"),
-    ...rows.map((r) => { const c = costOf(r); return [new Date(r.completed_at).toLocaleDateString("it-IT"), csvCell(r.customer_name), csvCell(r.file_name), csvCell(r.material), csvCell(r.color), r.quantity,
-      r.delivery === "shipping" ? "Spedizione" : "Ritiro", csvNum(r.price), csvNum(c), csvNum(r.price != null && c != null ? r.price - c : null)].join(";"); }),
-    ["TOTALE", "", "", "", "", rows.reduce((a, r) => a + r.quantity, 0), "", csvNum(rows.reduce((a, r) => a + (+r.price || 0), 0)), "", ""].join(";")].join("\r\n") + "\r\n";
-  const draw = async () => {
-    v.innerHTML = `${backBar(t("Contabilità"), back)}<div class="narrow"><div class="row"><button class="btn ghost" id="prev">‹</button><h2 class="grow" style="text-align:center">${esc(monthLabel(month))}</h2><button class="btn ghost" id="next" ${month >= nowKey() ? "disabled" : ""}>›</button></div><div id="bk">${loading()}</div></div>`;
-    $("prev").onclick = () => { month--; draw(); }; $("next").onclick = () => { month++; draw(); };
-    const rows = await rpcOr("maker_books", { p_from: range(month)[0], p_to: range(month)[1] }, []);
-    const income = rows.reduce((a, r) => a + (+r.price || 0), 0), costs = rows.map(costOf), cost = costs.reduce((a, c) => a + (c || 0), 0), missing = costs.filter((c) => c == null).length;
-    const group = (key) => Object.entries(rows.reduce((o, r) => ((o[r[key]] = (o[r[key]] || 0) + (+r.price || 0)), o), {})).sort((a, b) => b[1] - a[1]);
-    const line = (a, b, bold) => `<div class="mrow"><span class="grow">${bold ? `<strong>${esc(a)}</strong>` : esc(a)}</span>${bold ? `<strong>${esc(b)}</strong>` : esc(b)}</div>`;
-    $("bk").innerHTML = `<div class="card">${line(t("Incassi"), euro(income), true)}${line(t("Costi stimati"), "− " + euro(cost))}${line(t("Margine"), euro(income - cost), true)}${line(t("Lavori consegnati"), rows.length)}${line(t("Clienti"), new Set(rows.map((r) => r.customer_name)).size)}
-      ${missing ? `<p class="small muted">${T("{0} lavori senza stima dei costi (manca il volume o la stampante).", missing)}</p>` : ""}</div>
-      ${rows.length ? `<h3>${T("Clienti migliori")}</h3>${group("customer_name").slice(0, 3).map(([n, x]) => line(n || "—", euro(x))).join("")}<h3>${T("Per materiale")}</h3>${group("material").map(([n, x]) => line(t(n), euro(x))).join("")}` : ""}
-      <div class="actions"><button class="btn wide" id="pdf" ${rows.length ? "" : "disabled"}>🧾 ${T("Report del mese (PDF)")}</button><button class="btn ghost wide" id="csvm">📊 ${T("Incassi del mese (CSV per il commercialista)")}</button>
-      <button class="btn ghost wide" id="csvy">📊 ${T("Tutto l'anno {0} (CSV)", Math.floor(month / 12))}</button></div>
-      <p class="small muted">${T("I costi sono stime (materiale, corrente e usura dalle tue impostazioni). Il CSV si apre con Excel o Fogli Google. Per tasse e fatture rivolgiti al tuo commercialista.")}</p>`;
-    const ym = `${Math.floor(month / 12)}-${String(month % 12 + 1).padStart(2, "0")}`;
-    $("pdf").onclick = () => printReport(t("Contabilità"), `${biz.makerName} · ${monthLabel(month)}`, [[t("Data"), t("Cliente"), t("Oggetto"), t("Materiale"), t("Quantità"), t("Importo €"), t("Costi stimati")],
-      ...rows.map((r, i) => [fmtDay(r.completed_at), r.customer_name, r.file_name, t(r.material), r.quantity, r.price != null ? num(r.price) : "", costs[i] != null ? num(costs[i]) : ""])],
-      [[t("Incassi"), euro(income)], [t("Costi stimati"), euro(cost)], [t("Margine"), euro(income - cost)]]);
-    $("csvm").onclick = () => { saveBlob(new Blob([csv(rows)], { type: "text/csv" }), `PrintPrompt-incassi-${ym}.csv`); toast(t("File salvato: aprilo con Excel o mandalo al commercialista")); };
-    $("csvy").onclick = async () => { const y = Math.floor(month / 12); const all = await rpcOr("maker_books", { p_from: `${y}-01-01`, p_to: `${y}-12-31` }, []); saveBlob(new Blob([csv(all)], { type: "text/csv" }), `PrintPrompt-incassi-${y}.csv`); toast(t("File salvato: aprilo con Excel o mandalo al commercialista")); };
-  };
-  draw();
-}
-
-// ================================================================ Subappalti
-export async function subcontracts() {
-  if (await needMaker(t("Subappalti"))) return;
-  setTitle(t("Subappalti"));
-  const v = view();
-  let tab = "in";
-  const draw = async () => {
-    const all = await rpcOr("subcontract_inbox", {}, []);
-    const pending = all.filter((r) => r.direction === "in" && r.status === "pending").length, shown = all.filter((r) => r.direction === tab);
-    const st = { pending: "In attesa", accepted: "Accettato", declined: "Rifiutato", done: "Pronto" };
-    v.innerHTML = `${backBar(t("Subappalti"), back)}<div class="narrow"><div class="segs"><a class="seg${tab === "in" ? " on" : ""}" data-t="in" href="#/maker/subappalti">${T("Ricevuti")}${pending ? ` (${pending})` : ""}</a><a class="seg${tab === "out" ? " on" : ""}" data-t="out" href="#/maker/subappalti">${T("Inviati")}</a></div>
-      <p class="small muted">${T("Un collega ti passa un lavoro troppo grande o urgente, o tu lo passi a lui. Si apre dalla richiesta, con il pulsante «Subappalta».")}</p>
-      ${shown.length ? shown.map((r) => `<div class="card"><div class="row"><strong class="grow" translate="no">${esc(r.file_name)}</strong>${chip(T(st[r.status] || "Ritirato"))}</div>
-        <p>${esc((r.direction === "in" ? t("Da {0}", r.other_name) : t("A {0}", r.other_name)) + " · " + t("compenso {0} €", num(r.price)))}</p>
-        <p class="small muted">${esc([t(r.material), r.color, "× " + r.quantity, r.size_x != null ? `${num(r.size_x, 0)} × ${num(r.size_y, 0)} × ${num(r.size_z, 0)} mm` : ""].filter(Boolean).join(" · "))}</p>
-        ${r.note ? `<p class="small" translate="no">💬 ${esc(r.note)}</p>` : ""}
-        ${r.direction === "in" && r.status === "pending" ? `<div class="row"><button class="btn small" data-a="${esc(r.id)}|1">${T("Accetta")}</button><button class="btn ghost small" data-a="${esc(r.id)}|0">${T("Rifiuta")}</button></div>` : ""}
-        ${r.direction === "in" && r.status === "accepted" ? `<div class="row">${r.file_path ? `<button class="btn ghost small" data-dl="${esc(r.file_path)}|${esc(r.file_name || "pezzo.stl")}">${T("Scarica il file")}</button>` : ""}<button class="btn small" data-f="${esc(r.id)}|done">${T("Pezzo pronto")}</button></div>` : ""}
-        ${r.direction === "out" && r.status === "pending" ? `<button class="btn ghost small" data-f="${esc(r.id)}|cancel">${T("Ritira la proposta")}</button>` : ""}
-        ${r.direction === "out" ? `<a class="small" href="#/chat/${esc(r.request_id)}">${T("Apri la richiesta")}</a>` : ""}</div>`).join("")
-        : empty("🤝", tab === "in" ? t("Nessuna proposta ricevuta") : t("Nessun subappalto inviato"), t("Qui compaiono i lavori passati tra maker."))}</div>`;
-    v.querySelectorAll("[data-t]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); tab = a.dataset.t; draw(); }));
-    v.querySelectorAll("[data-a]").forEach((b) => (b.onclick = async () => { const [id, ok] = b.dataset.a.split("|"); if ((await act(b, () => rpc("subcontract_respond", { p_id: id, p_accept: ok === "1" }))) !== undefined) draw(); }));
-    v.querySelectorAll("[data-f]").forEach((b) => (b.onclick = async () => { const [id, a] = b.dataset.f.split("|"); if ((await act(b, () => rpc("subcontract_finish", { p_id: id, p_action: a }))) !== undefined) draw(); }));
-    v.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = async () => { const [path, name] = b.dataset.dl.split("|"); try { const { data, error } = await sb.storage.from("request-files").download(path); if (error) throw error; saveBlob(data, name); rpc("file_opened", { p_path: path }).catch(() => {}); toast(t("File STL salvato")); } catch (e) { toast(errText(e)); } }));
-  };
-  v.innerHTML = backBar(t("Subappalti"), back) + loading();
-  draw();
-}
-
-// ================================================================ Team (chi aiuta un maker)
-export async function team() {
-  if (requireAccount(t("Per entrare in un team serve un account gratuito."))) return;
-  setTitle(t("Team"));
-  const v = view();
-  const sp = new URLSearchParams(location.hash.split("?")[1] || ""), mk = sp.get("m"), rq = sp.get("r");
-  const list = await rpcOr("team_my_makers", {}, []);
-  if (mk) {
-    const name = list.find((m) => m.maker_id === mk)?.name || t("Team");
-    const reqs = await rpcOr("team_requests", { p_maker: mk }, []);
-    const r = rq && reqs.find((x) => x.id === rq);
-    if (r) return teamChat(r, mk);
-    v.innerHTML = `${backBar(name, "#/maker/team")}<div class="narrow list">${reqs.length ? reqs.map((x) => `<a class="mrow" href="#/maker/team?m=${esc(mk)}&r=${esc(x.id)}"><span class="grow"><strong translate="no">${esc(x.file_name || t("Richiesta"))}</strong><br>
-      <span class="small muted">${esc(x.customer_name)} · ${esc(statusText(x.status))}</span>${x.last_message ? `<br><span class="small" translate="no">${esc(String(x.last_message).slice(0, 120))}</span>` : ""}</span></a>`).join("") : `<p class="muted">${T("Nessuna richiesta aperta.")}</p>`}</div>`;
-    return;
-  }
-  v.innerHTML = `${backBar(t("Team"), back)}<div class="narrow"><p class="muted">${T("Qui trovi i maker che aiuti. Per entrare in un team chiedi il codice al titolare.")}</p>
-    <div class="row"><input id="tc" class="grow" maxlength="8" placeholder="${T("Codice del team")}" style="text-transform:uppercase"><button class="btn" id="tj">${T("Entra")}</button></div>
-    <div class="list" style="margin-top:12px">${list.map((m) => `<div class="mrow"><a class="grow" href="#/maker/team?m=${esc(m.maker_id)}">🖨 <strong translate="no">${esc(m.name)}</strong></a><button class="btn ghost small" data-x="${esc(m.maker_id)}">${T("Esci")}</button></div>`).join("")}</div></div>`;
-  $("tc").oninput = (e) => (e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8));
-  $("tj").onclick = async (e) => { const c = $("tc").value; if (c.length !== 8) return; const n = await act(e.currentTarget, () => rpc("team_join", { p_code: c })); if (n !== undefined) { toast(t("Ora fai parte del team di {0}", n)); team(); } };
-  v.querySelectorAll("[data-x]").forEach((b) => (b.onclick = async () => { if ((await act(b, () => rpc("team_remove", { p_maker: b.dataset.x, p_user: myId() }))) !== undefined) team(); }));
-}
-async function teamChat(r, makerId) {
-  const v = view();
-  v.innerHTML = `${backBar(r.file_name || t("Richiesta"), "#/maker/team?m=" + makerId)}<div class="narrow"><p class="small muted">${T("Scrivi a nome del maker: in fondo al messaggio compare il tuo nome.")}</p>
-    <div class="chat" style="height:60vh"><div class="msgs" id="msgs"></div><form class="composer" id="tf"><input id="t" maxlength="900" placeholder="${T("Messaggio")}"><button class="btn">${T("Invia")}</button></form></div></div>`;
-  const load = async () => {
-    const msgs = await rpcOr("team_messages", { p_request: r.id }, []);
-    if (!$("msgs")) return;
-    $("msgs").innerHTML = msgs.map((m) => m.kind === "event" ? `<div class="event">${esc(m.body)}</div>` : `<div class="bubble ${m.from_maker ? "me" : "other"}"><span translate="no">${esc(m.body)}</span><span class="time">${esc(fmtWhen(m.created_at))}</span></div>`).join("");
-    $("msgs").scrollTop = $("msgs").scrollHeight;
-  };
-  $("tf").onsubmit = async (e) => { e.preventDefault(); const body = $("t").value.trim(); if (!body) return; try { await rpc("team_send", { p_request: r.id, p_body: body }); $("t").value = ""; load(); } catch (er) { toast(errText(er)); } };
-  load();
-}
-
-// ================================================================ API per negozi
-export async function apiKeys() {
-  if (requireAccount()) return;
-  setTitle(t("API per negozi"));
-  const v = view();
-  const list = await rpcOr("api_keys_list", {}, null);
-  v.innerHTML = `${backBar(t("API per negozi"), back)}<div class="narrow"><p class="muted">${T("Se hai un negozio online o un gestionale, può mandare le richieste di stampa ai maker da solo, con una chiave segreta. Le richieste arrivano a tuo nome e le vedi anche qui nell'app.")}</p>
-    <div class="row"><button class="btn" id="new">+ ${T("Nuova chiave")}</button><a class="btn ghost" href="../api/" target="_blank" rel="noopener">${T("Istruzioni")}</a></div>
-    ${list == null ? loading() : list.length ? `<div class="list" style="margin-top:12px">${list.map((k) => `<div class="mrow"><span class="grow"><strong translate="no">${esc(k.name)}</strong><br><span class="small muted"><code>${esc(k.prefix)}…</code> · ${k.last_used_at ? T("ultimo uso {0}", fmtWhen(k.last_used_at)) : T("mai usata")}</span></span>
-      ${k.revoked ? chip(T("Revocata"), "bad") : `<button class="btn ghost small" data-rv="${esc(k.id)}">${T("Revoca")}</button>`}</div>`).join("")}</div>`
-      : empty("🔐", t("Nessuna chiave"), t("Crea una chiave e incollala nel tuo negozio o gestionale."))}
-    <div class="card" style="margin-top:14px"><h3>🏠 ${T("Home Assistant")}</h3>
-      <p class="small">${T("Vedi le tue richieste, le nuove richieste da maker, le manutenzioni e le bobine come sensori di Home Assistant. Crea una chiave in questa pagina, poi in secrets.yaml scrivi: printprompt_key: \"Bearer LA_TUA_CHIAVE\" e incolla questo in configuration.yaml:")}</p>
-      <pre class="code" translate="no">${esc(haYaml())}</pre><button class="btn ghost small" id="ha-copy">${T("Copia la configurazione")}</button></div></div>`;
-  $("ha-copy").onclick = async () => { await navigator.clipboard?.writeText(haYaml()).catch(() => {}); toast(t("Copiato")); };
-  $("new").onclick = async () => {
-    const r = await formBox({ title: t("Nuova chiave API"), fields: [{ id: "n", label: t("Nome (es. il tuo negozio)"), required: true, max: 60 }], ok: t("Crea"), validate: (x) => (x.n.trim().length >= 2 ? null : t("Nome (es. il tuo negozio)")) });
-    if (!r) return;
-    try {
-      const key = await rpc("api_key_create", { p_name: r.n.trim() });
-      const dl = dialog(`<h2>${T("Copia la chiave adesso")}</h2><p>${T("Per sicurezza non la vedrai più. Tienila segreta: chi la ha può mandare richieste a tuo nome.")}</p><pre class="src" translate="no">${esc(key)}</pre>
-        <div class="row end"><button class="btn" data-ok>${T("Copia e chiudi")}</button></div>`);
-      dl.querySelector("[data-ok]").onclick = async () => { await navigator.clipboard?.writeText(key).catch(() => {}); toast(t("Chiave copiata")); dl.close(); apiKeys(); };
-    } catch (e) { toast(errText(e)); }
-  };
-  v.querySelectorAll("[data-rv]").forEach((b) => (b.onclick = async () => { if ((await act(b, () => rpc("api_key_revoke", { p_id: b.dataset.rv }))) !== undefined) apiKeys(); }));
-}
-
-// ================================================================ Maker PRO
-export async function makerPro() {
-  if (appReturn("Maker PRO", back)) return;
-  if (requireAccount(t("Per diventare maker serve un account gratuito."))) return;
-  setTitle("Maker PRO");
-  const v = view();
-  v.innerHTML = backBar("Maker PRO", back) + loading();
-  // ritorno dalla pagina di Stripe
-  const hp = new URLSearchParams(location.hash.split("?")[1] || "");
-  if (hp.get("session")) {
-    history.replaceState(null, "", "#/maker/pro");
-    await payCall({ action: "pro_confirm", session_id: hp.get("session") }).then(() => toast(t("Maker Pro attivato. Grazie!"))).catch((e) => toast(errText(e)));
-  } else if (hp.get("cancelled")) { history.replaceState(null, "", "#/maker/pro"); toast(t("Pagamento annullato: non ti è stato addebitato nulla.")); }
-  const [i, isMaker, sub] = await Promise.all([rpcOr("pro_info", {}, null), refreshMe().then(() => !!state.maker).catch(() => !!state.maker), rpcOr("my_pro_subscription", {}, null)]);
-  if (!i) { v.innerHTML = backBar("Maker PRO", back) + `<p class="muted">${T("Maker Pro al momento non è disponibile.")}</p>`; return; }
-  const active = i.pro_until && new Date(i.pro_until) > new Date();
-  const subOn = sub && ["active", "trialing", "past_due"].includes(sub.status);
-  const saving = i.price_month > 0 ? Math.round((1 - i.price_year / (i.price_month * 12)) * 100) : 0;
-  const subBox = !subOn ? "" : `<div class="card"><h3>${T("Il tuo abbonamento")}</h3>
-    <p>${sub.plan === "year" ? T("Annuale") : T("Mensile")} · ${sub.status === "trialing" ? T("in prova gratuita") : sub.status === "past_due" ? T("pagamento non riuscito: aggiorna la carta") : T("attivo")}</p>
-    <p class="small muted">${sub.cancel_at_period_end ? T("Disdetto: resta attivo fino al {0}, poi non si rinnova.", fmtDay(sub.period_end)) : T("Si rinnova da solo il {0}.", fmtDay(sub.period_end))}</p>
-    <button class="btn ghost small" id="subToggle">${sub.cancel_at_period_end ? T("Riattiva il rinnovo") : T("Disdici il rinnovo")}</button></div>`;
-  v.innerHTML = `${backBar("Maker PRO", back)}<div class="narrow"><div class="pro-hero"><h2>Maker <span class="pro-badge">PRO</span></h2><p>${T("Fatti trovare prima e mostra di più.")}</p></div>
-    ${[["⭐", "Badge PRO accanto al tuo nome, sulla mappa, nell'elenco e nel profilo"], ["🔝", "In evidenza: in cima all'elenco dei maker della zona"], ["🛍", "Vetrina fino a 100 oggetti (invece di 20)"], ["🖼", "Galleria fino a 40 foto (invece di 12)"]].map(([e, x]) => `<p class="row" style="flex-wrap:nowrap"><span style="font-size:20px">${e}</span> ${T(x)}</p>`).join("")}
-    <hr>${!i.enabled ? `<p class="muted">${T("Maker Pro al momento non è disponibile.")}</p>` : !isMaker ? `<p class="muted">${T("Maker Pro è per chi stampa: attiva prima il tuo profilo maker.")}</p>`
-      : `${active ? `<div class="notice">✅ ${T("Maker Pro attivo fino al {0}", fmtDay(i.pro_until))}</div>` : ""}${subBox}
-      ${subOn || isIOS ? "" : `<button class="plan card" data-plan="month"><strong>${T("Mensile")}</strong><span class="big">${T("{0} € al mese", num(i.price_month))}</span></button>
-      <button class="plan card" data-plan="year"><strong>${T("Annuale")}</strong><span class="big">${T("{0} € all'anno", num(i.price_year))}</span>${saving > 0 ? chip(T("risparmi il {0}%", saving), "green") : ""}</button>
-      <p class="small muted">${!i.trial_used && i.trial_days > 0 ? T("I primi {0} giorni sono gratis: paghi solo dopo, e puoi disdire quando vuoi.", i.trial_days) : T("Paghi con carta su una pagina sicura di Stripe. Puoi disdire quando vuoi.")}</p>`}
-      ${i.note ? `<p class="small">${esc(i.note)}</p>` : ""}`}</div>`;
-  v.querySelectorAll("[data-plan]").forEach((b) => (b.onclick = async () => {
-    b.disabled = true;
-    try { const r = await payCall({ action: "pro_subscribe", plan: b.dataset.plan }); openExternal(r.url); } catch (e) { toast(errText(e)); b.disabled = false; }
-  }));
-  $("subToggle")?.addEventListener("click", async (e) => {
-    if ((await act(e.currentTarget, () => payCall({ action: sub.cancel_at_period_end ? "pro_resume" : "pro_cancel" }))) !== undefined) makerPro();
-  });
-}
-
-// ================================================================ Guide e tutorial
-let guidesCache = null;
-export async function makerGuides() {
-  setTitle(t("Guide per maker"));
-  const v = view();
-  guidesCache ??= await fetch(new URL("../guides.json", import.meta.url)).then((r) => r.json()).catch(() => ({}));
-  const list = guidesCache.makerGuides || [];
-  const pick = (g) => g[lang] || g.en || g.it;
-  v.innerHTML = `${backBar(t("Guide per maker"), back)}<div class="narrow"><p class="muted">${T("Brevi guide pratiche per stampare meglio e lavorare con i clienti. I valori sono indicativi: ogni macchina e ogni bobina sono un po' diverse.")}</p>
-    ${list.map((g) => `<details class="card"><summary><strong>${esc(g.emoji)} ${esc(pick(g)[0])}</strong></summary><p style="white-space:pre-wrap">${esc(pick(g)[1])}</p></details>`).join("")}</div>`;
-}
-export function makerTutorial() {
-  setTitle(t("Tutorial per nuovi maker"));
-  const steps = [["👤", "1. Il tuo profilo", "Nome, città, foto e una frase su cosa stampi meglio. I clienti scelgono chi sembra affidabile.", "Modifica profilo", "#/maker/profilo"],
-    ["🖨", "2. La tua stampante", "Aggiungi la stampante con una foto vera, materiali e colori che hai.", "Aggiungi stampante", "#/maker/stampante/nuova"],
-    ["💶", "3. I prezzi", "Calcola tariffe giuste partendo da filamento, corrente e usura: le applichi a tutte le stampanti.", "Calcola tariffe", "#/maker/tariffe"],
-    ["💬", "4. La prima offerta", "Rispondi presto (anche solo \"ci guardo stasera\"), proponi prezzo e data in chat. Chi risponde entro un'ora vince più lavori.", "Vai alle chat", "#/chat"],
-    ["🛍", "5. La vetrina", "Metti in vetrina gli oggetti che stampi spesso: i clienti li ordinano con un tocco.", "Apri la vetrina", "#/maker/vetrina"],
-    ["⭐", "6. Le recensioni", "Manda una foto del pezzo finito e chiedi una recensione: le prime 5 fanno la differenza.", "Ho capito", back]];
-  view().innerHTML = `${backBar(t("Tutorial per nuovi maker"), back)}<div class="narrow">${steps.map(([e, title, text, btn, href]) => `<div class="card"><h3>${e} ${T(title)}</h3><p>${T(text)}</p><a class="btn ghost small" href="${href}">${T(btn)}</a></div>`).join("")}</div>`;
-}
-
-// ================================================================ Profilo del cliente (visto dal maker)
-export async function customerProfile(rid) {
-  if (requireAccount()) return;
-  setTitle(t("Profilo del cliente"));
-  const v = view();
-  v.innerHTML = backBar(t("Profilo del cliente"), "#/chat/" + rid) + loading();
-  const [p, d, bill] = await Promise.all([rpcOr("customer_profile", { p_request: rid }, null), rpcOr("request_detail", { p_id: rid }, null), rpcOr("billing_get", { p_request: rid }, null)]);
-  if (!p) { v.innerHTML = backBar(t("Profilo del cliente"), "#/chat/" + rid) + empty("🙈", t("Richiesta non disponibile")); return; }
-  const since = p.member_since ? new Date(p.member_since).getFullYear() : null;
-  let rating = p.my_rating || 0;
-  v.innerHTML = `${backBar(t("Profilo del cliente"), "#/chat/" + rid)}<div class="narrow">
-    <div class="row">${avatar(p.name, null, true)}<div><h1 translate="no">${esc(p.name)}</h1><div>${p.rating_count ? `<span class="stars">${stars(Math.round(p.rating_avg))}</span> ${num(p.rating_avg, 1)} (${p.rating_count})` : `<span class="muted">${T("Ancora nessuna valutazione")}</span>`}</div></div></div>
-    <p>${esc([p.completed === 1 ? t("1 stampa ricevuta") : t("{0} stampe ricevute", p.completed), p.cancelled > 0 ? t("{0} annullate", p.cancelled) : "", since ? t("su PrintPrompt dal {0}", since) : ""].filter(Boolean).join(" · "))}</p>
-    ${bill && (bill.company || bill.vat_number) ? `<div class="card"><h3>${T("Dati di fatturazione")}</h3>${[bill.company, bill.vat_number ? t("P.IVA {0}", bill.vat_number) : "", bill.address, bill.sdi_pec].filter(Boolean).map((x) => `<p translate="no">${esc(x)}</p>`).join("")}</div>` : ""}
-    ${d && d.role === "maker" && d.status === "completed" ? `<div class="card"><h3>${T("Com'è andata con questo cliente?")}</h3><p class="small muted">${T("Aiuta gli altri maker: puntualità al ritiro, chiarezza, cortesia.")}</p>
-      <div class="starpick" id="sp">${[1, 2, 3, 4, 5].map((n) => `<button data-n="${n}" class="${rating >= n ? "on" : ""}" aria-label="${n}">★</button>`).join("")}</div>
-      <label for="cc">${T("Commento (facoltativo)")}</label><textarea id="cc" maxlength="500" rows="2">${esc(p.my_comment || "")}</textarea><button class="btn" id="save">${T("Salva valutazione")}</button></div>` : ""}
-    ${p.reviews?.length ? `<h2>${T("Cosa dicono i maker")}</h2>${p.reviews.map((r) => `<div class="review"><span class="stars">${stars(r.rating)}</span> <strong translate="no">${esc(r.maker)}</strong>${r.comment ? `<p translate="no">${esc(r.comment)}</p>` : ""}</div>`).join("")}` : ""}</div>`;
-  $("sp")?.querySelectorAll("button").forEach((b) => (b.onclick = () => { rating = +b.dataset.n; $("sp").querySelectorAll("button").forEach((x) => x.classList.toggle("on", +x.dataset.n <= rating)); }));
-  $("save")?.addEventListener("click", async (e) => {
-    if (!rating) return toast(t("Scegli da 1 a 5 stelle."));
-    if ((await act(e.currentTarget, () => rpc("customer_review_submit", { p_request: rid, p_rating: rating, p_comment: $("cc").value.trim() }), t("Valutazione salvata"))) !== undefined) customerProfile(rid);
-  });
-}
-
-// 130 · 58: collegamento con Home Assistant (come HomeAssistantUi.kt dell'app)
-const haYaml = () => `rest:
-  - resource: ${SUPABASE_URL}/functions/v1/api/v1/status
+import{sb as j,state as N,t as a,T as i,esc as s,view as T,$ as w,rpc as L,rpcOr as q,q as aa,toast as M,errText as C,myId as U,setTitle as z,backBar as y,empty as R,loading as x,chip as Y,formBox as pa,dialog as ea,act as A,avatar as ua,fmtDay as I,fmtWhen as ta,euro as _,num as P,stars as na,requireAccount as O,statusText as ia,saveBlob as K,refreshMe as oa,locale as B,notify as ma}from"../core.js";import{quote as ga}from"../estimate.js";import{lang as va}from"../i18n.js";import{SUPABASE_URL as fa}from"../config.js";import{payoutCard as ha,payoutCardWire as $a,appReturn as sa,payCall as W}from"./order.js";import{isIOS as _a,openExternal as ba}from"../native.js";const k="#/profilo";async function H(t){return O(a("Per diventare maker serve un account gratuito."))?!0:(N.maker||await oa().catch(()=>{}),N.maker?!1:(T().innerHTML=y(t,k)+R("🖨️",a("Hai una stampante 3D?"),a("Diventa maker: compari sulla mappa e ricevi richieste di stampa dalle persone vicine. Decidi tu prezzi e disponibilità."),`<a class="btn" href="#/maker/profilo">${i("Diventa maker")}</a>`),!0))}const J=t=>t.nickname||(t.model?`${t.model.brand} ${t.model.model}`:a("Stampante")),G=t=>{const o=new Date(t);return o.getFullYear()*12+o.getMonth()},F=(t,o={month:"long",year:"numeric"})=>{const n=new Date(Math.floor(t/12),t%12,1).toLocaleDateString(B(),o);return n[0].toUpperCase()+n.slice(1)},E=()=>G(new Date),V=t=>t==null?"":t.toFixed(2).replace(".",","),Q=t=>`"${String(t??"").replace(/"/g,'""')}"`,ra={PLA:20,PETG:22,ABS:22,ASA:26,TPU:30,NYLON:45,PA:45,PC:40,"PLA-CF":35,"PETG-CF":38,RESIN:35,RESINA:35},ya=t=>({kwh_price:.3,wear_per_hour:.1,power_w:150,filament_kg:{},...t?.cost_settings||{}});function wa(t,o,n){const c=Object.entries(o.filament_kg||{}).find(([r])=>r.toLowerCase()===String(t).toLowerCase());if(c)return+c[1];const p=n.filter(r=>r.material.toLowerCase()===String(t).toLowerCase()&&r.total_g>0);if(p.length)return p.reduce((r,e)=>r+e.price_eur*1e3/e.total_g,0)/p.length;const u=String(t).toUpperCase();return ra[u]??Object.entries(ra).find(([r])=>u.startsWith(r))?.[1]??25}function Z(t,o,n,c,p,u,r,e){if(!t?.model||!(n>0))return null;const d=ga({model:t.model,hourlyRate:+t.hourly_rate,gramRate:+t.gram_rate,material:o,volumeCm3:+n,heightMm:+c||20,quantity:p||1});if(!d)return null;const $=e>0?e:d.grams,S=d.minutes/60,f={minutes:d.minutes,grams:$,material:$/1e3*wa(o,u,r),energy:S*u.power_w/1e3*u.kwh_price,wear:S*u.wear_per_hour};return f.total=f.material+f.energy+f.wear,f}async function la(){const[t,o,n]=await Promise.all([aa(j.from("maker_printers").select("*,model:printer_models(*)").eq("maker_id",U())).catch(()=>[]),aa(j.from("filament_spools").select("*")).catch(()=>[]),j.from("makers").select("display_name,cost_settings").eq("id",U()).maybeSingle().then(c=>c.data).catch(()=>null)]);return{printers:t,spools:o,costs:ya(n),makerName:n?.display_name||""}}const ka=[["accepted","Da fare"],["printing","In stampa"],["ready","Pronti"]];export async function board(){if(await H(a("Lavagna dei lavori")))return;z(a("Lavagna dei lavori"));const t=T();t.innerHTML=y(a("Lavagna dei lavori"),k)+x();const[o,n]=await Promise.all([q("maker_board",{},[]),la()]);let c=null;const p=()=>{const f=o.filter(g=>!c||g.printer_id===c);t.innerHTML=`${y(a("Lavagna dei lavori"),k)}
+      <div class="row quick"><button class="chip${c?"":" dark"}" data-f="">${i("Tutte ({0})",o.length)}</button>${n.printers.filter(g=>g.active).map(g=>`<button class="chip${c===g.id?" dark":""}" data-f="${s(g.id)}">🖨 ${s(J(g))} (${o.filter(h=>h.printer_id===g.id&&h.status!=="ready").length})</button>`).join("")}</div>
+      <p class="small muted">${i("Trascina un lavoro nella colonna dopo, o sopra e sotto per cambiare l'ordine. Toccalo per stampante e bobina.")}</p>
+      ${o.length?`<div class="board">${ka.map(([g,h])=>{const v=f.filter(m=>m.status===g).sort((m,l)=>m.queue_pos-l.queue_pos);return`<section class="board-col" data-col="${g}"><h3>${i(h)} · ${v.length}</h3>${v.map(m=>Sa(m,n)).join("")}</section>`}).join("")}</div>`:R("🗂️",a("Nessun lavoro in corso"),a("Qui compaiono le richieste accettate: da fare, in stampa e pronte."))}`,t.querySelectorAll("[data-f]").forEach(g=>g.onclick=()=>{c=g.dataset.f||null,p()}),t.querySelectorAll(".job").forEach(g=>{const h=o.find(v=>v.id===g.dataset.job);g.onclick=v=>{v.target.closest("[data-mv]")||S(h,n)},g.ondragstart=v=>{v.dataTransfer.setData("text/plain",h.id),g.classList.add("dragging")},g.ondragend=()=>g.classList.remove("dragging")}),t.querySelectorAll("[data-mv]").forEach(g=>g.onclick=h=>{h.stopPropagation();const[v,m]=g.dataset.mv.split("|");$(o.find(l=>l.id===v),m)}),t.querySelectorAll(".board-col").forEach(g=>{g.ondragover=h=>{h.preventDefault(),g.classList.add("over")},g.ondragleave=()=>g.classList.remove("over"),g.ondrop=h=>{h.preventDefault(),g.classList.remove("over");const v=o.find(l=>l.id===h.dataTransfer.getData("text/plain"));if(!v)return;const m=g.dataset.col;if(m===v.status){const b=[...g.querySelectorAll(".job")].filter(D=>D.dataset.job!==v.id).filter(D=>D.getBoundingClientRect().top+D.offsetHeight/2<h.clientY).length;e(v,b)}else d(v,m)}})},u=async()=>{o.splice(0,o.length,...await q("maker_board",{},[])),p()},r=(f,g={})=>L("maker_job_set",{p_request:f.id,p_printer:g.printer!==void 0?g.printer:f.printer_id,p_position:g.pos??f.queue_pos,p_spool:g.spool!==void 0?g.spool:f.spool_id,p_grams:g.grams!==void 0?g.grams:f.grams});async function e(f,g){const h=o.filter(v=>v.status===f.status&&v.id!==f.id).sort((v,m)=>v.queue_pos-m.queue_pos);h.splice(g,0,f);try{for(let v=0;v<h.length;v++)h[v].queue_pos!==v&&await r(h[v],{pos:v})}catch(v){M(C(v))}u()}async function d(f,g){if(!(f.status==="accepted"&&g==="printing"||f.status==="printing"&&g==="ready"))return M(a("Da qui si può solo andare avanti di una colonna. Per consegnare apri il lavoro."));try{await L("request_advance",{p_id:f.id,p_status:g,p_note:""}),ma(f.id),M(g==="printing"?a("Stampa iniziata"):f.delivery==="shipping"?a("Segnato come spedito"):a("Pronto da ritirare: il cliente è avvisato"))}catch(v){M(C(v))}u()}function $(f,g){if(g==="next")return d(f,f.status==="accepted"?"printing":"ready");const h=o.filter(m=>m.status===f.status).sort((m,l)=>m.queue_pos-l.queue_pos),v=h.indexOf(f);e(f,Math.max(0,Math.min(h.length-1,v+(g==="up"?-1:1))))}function S(f,g){const h=ea(`<h2 translate="no">${s(f.file_name)}</h2><p class="small muted">${s([f.customer_name,a(f.material)+(f.color?" "+f.color:""),"× "+f.quantity].join(" · "))}</p>
+      <label>${i("Su quale stampante")}</label><select id="jp"><option value="">—</option>${g.printers.map(m=>`<option value="${s(m.id)}" ${m.id===f.printer_id?"selected":""}>${s(J(m))}</option>`).join("")}</select>
+      <label>${i("Con quale bobina")}</label>${g.spools.length?`<select id="js"><option value="">${i("Nessuna")}</option>${g.spools.map(m=>`<option value="${s(m.id)}" ${m.id===f.spool_id?"selected":""}>${s([m.material,m.color,m.brand].filter(Boolean).join(" "))} · ${m.remaining_g} g</option>`).join("")}</select>`:`<p class="small muted">${i("Aggiungi le tue bobine in Magazzino filamenti: i grammi si scalano da soli quando il lavoro è pronto.")}</p>`}
+      <label for="jg">${i("Grammi da scalare")}</label><input id="jg" type="number" min="0" value="${f.grams??""}"><div id="jc"></div>
+      <div class="row end"><a class="btn ghost" href="#/chat/${s(f.id)}">${i("Apri la richiesta")}</a><span class="grow"></span><button class="btn ghost" data-no>${i("Annulla")}</button><button class="btn" data-ok>${i("Salva")}</button></div>`),v=()=>{const m=g.printers.find(b=>b.id===h.querySelector("#jp").value),l=Z(m,f.material,f.est_volume_cm3,f.size_z,f.quantity,g.costs,g.spools,+h.querySelector("#jg").value||null);h.querySelector("#jc").innerHTML=l?`<div class="card"><strong>${i("Costo reale stimato")}: ${_(l.total)}</strong><p class="small">${i("Materiale {0} € · corrente {1} € · usura {2} €",P(l.material),P(l.energy),P(l.wear))}</p>
+        <p class="small">${i("Tempo stimato {0} h · totale {1} €",P(l.minutes/60,1),P(l.total))}</p>${f.price!=null?`<p><strong>${i("Margine ~{0} €",P(f.price-l.total))}</strong></p>`:""}</div>`:""};v(),h.querySelector("#jp").onchange=v,h.querySelector("#jg").oninput=v,h.querySelector("[data-no]").onclick=()=>h.close(),h.querySelector("[data-ok]").onclick=async()=>{const m=h.querySelector("#jg").value;try{await r(f,{printer:h.querySelector("#jp").value||null,spool:h.querySelector("#js")?.value||null,grams:m===""?null:Math.max(0,Math.round(+m))}),h.close(),u()}catch(l){M(C(l))}}}p()}function Sa(t,o){const n=o.printers.find(r=>r.id===t.printer_id),c=o.spools.find(r=>r.id===t.spool_id),p=Z(n,t.material,t.est_volume_cm3,t.size_z,t.quantity,o.costs,o.spools,t.grams),u=t.ready_date&&t.status!=="ready"&&t.ready_date<new Date().toISOString().slice(0,10);return`<div class="card job" draggable="true" data-job="${s(t.id)}" tabindex="0">${t.urgent?`<span class="chip bad">${i("URGENTE")}</span>`:""}
+    <strong translate="no">${s(t.file_name)}</strong><div class="small muted">${s(`${t.customer_name} · ${a(t.material)}${t.color?" "+t.color:""} × ${t.quantity}`)}</div>
+    ${t.ready_date?`<div class="small${u?" bad":""}">🗓 ${s(new Date(t.ready_date+"T12:00").toLocaleDateString(B(),{weekday:"short",day:"numeric",month:"short"}))}</div>`:""}
+    ${n?`<div class="small">🖨 ${s(J(n))}</div>`:""}${c?`<div class="small">🧵 ${s([c.material,c.color].filter(Boolean).join(" "))}</div>`:""}
+    ${t.price!=null?`<div class="small"><strong>${_(t.price)}</strong>${p?" · "+i("margine ~{0} €",P(t.price-p.total)):""}</div>`:""}
+    <div class="row job-move"><button class="btn ghost small" data-mv="${s(t.id)}|up" aria-label="↑">↑</button><button class="btn ghost small" data-mv="${s(t.id)}|down" aria-label="↓">↓</button>
+      ${t.status!=="ready"?`<button class="btn ghost small" data-mv="${s(t.id)}|next">${t.status==="accepted"?i("Inizia la stampa"):t.delivery==="shipping"?i("Segna come spedita"):i("Segna come pronta")} →</button>`:""}</div></div>`}export async function agenda(){if(await H(a("Agenda delle consegne")))return;z(a("Agenda delle consegne"));const t=T();t.innerHTML=y(a("Agenda delle consegne"),k)+x();const o=(await q("my_requests",{},[])).filter(r=>r.role==="maker"),n=o.filter(r=>["accepted","printing","ready"].includes(r.status)).sort((r,e)=>(r.offer_ready_date||"9999").localeCompare(e.offer_ready_date||"9999")),c=o.filter(r=>r.status==="completed"&&G(r.updated_at)===E()),p=new Date().toISOString().slice(0,10);let u=null;t.innerHTML=`${y(a("Agenda delle consegne"),k)}<div class="narrow">
+    <div class="card"><h2>${s(F(E()))}</h2><p>${i("{0} consegne · {1} €",c.length,P(c.reduce((r,e)=>r+(+e.offer_price||0),0)))}</p>
+      <button class="btn ghost small" id="rep">🧾 ${i("Scarica il report del mese (PDF)")}</button></div>
+    <h2>${i("Da consegnare")}</h2>
+    ${n.length?n.map(r=>{const e=r.offer_ready_date||"";let d="";return e!==u&&(u=e,d=`<h3>${e?s(Pa(new Date(e+"T12:00").toLocaleDateString(B(),{weekday:"long",day:"numeric",month:"long"})))+(e<p?` <span class="bad">⚠️ ${i("in ritardo")}</span>`:""):i("Senza data")}</h3>`),d+`<a class="mrow" href="#/chat/${s(r.id)}"><span class="grow"><strong translate="no">${s(r.file_name)}</strong><br><span class="small muted">${s(`${r.other_name} · ${a(r.material)} × ${r.quantity} · ${ia(r.status)}`)}</span></span>${r.offer_price!=null?`<strong>${_(r.offer_price)}</strong>`:""}</a>`}).join(""):`<p class="muted">${i("Nessun lavoro in corso.")}</p>`}</div>`,w("rep").onclick=()=>X(a("Report del mese"),F(E()),[[a("Data"),a("Cliente"),a("Oggetto"),a("Materiale"),a("Quantità"),a("Importo €")],...c.map(r=>[I(r.updated_at),r.other_name,r.file_name,a(r.material),r.quantity,r.offer_price!=null?P(r.offer_price):""])],[[a("Consegne"),c.length],[a("Totale"),_(c.reduce((r,e)=>r+(+e.offer_price||0),0))]])}const Pa=t=>t[0].toUpperCase()+t.slice(1);function X(t,o,n,c){const p=window.open("","_blank");if(!p)return M(a("Consenti le finestre a comparsa per scaricare la ricevuta."));p.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PrintPrompt · ${s(t)}</title><style>body{font-family:system-ui,sans-serif;margin:32px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}td:last-child,th:last-child{text-align:right}.tot td{font-weight:700}</style></head>
+    <body><h1>PrintPrompt</h1><h2>${s(t)} · ${s(o)}</h2><table><tr>${n[0].map(u=>`<th>${s(u)}</th>`).join("")}</tr>${n.slice(1).map(u=>`<tr>${u.map(r=>`<td>${s(r)}</td>`).join("")}</tr>`).join("")}</table>
+    <table style="margin-top:16px;width:auto">${c.map(([u,r])=>`<tr class="tot"><td>${s(u)}</td><td>${s(r)}</td></tr>`).join("")}</table></body></html>`),p.document.close(),p.focus(),p.print()}export async function earnings(){if(sa("Guadagni",k)||await H(a("Guadagni")))return;z(a("Guadagni"));const t=T();t.innerHTML=y(a("Guadagni"),k)+x();let o,n;try{[o,n]=await Promise.all([L("my_requests").then(l=>l.filter(b=>b.role==="maker")),q("maker_public_stats",{p_maker:U()},null)])}catch(l){t.innerHTML=y(a("Guadagni"),k)+R("⚠️",a("Non riesco a caricare"),C(l));return}const c=l=>+l.offer_price||0,p=o.filter(l=>l.status==="completed"),u=E(),r=p.filter(l=>G(l.updated_at)===u).reduce((l,b)=>l+c(b),0),e=p.reduce((l,b)=>l+c(b),0),d=o.filter(l=>["accepted","printing","ready"].includes(l.status)),$=[5,4,3,2,1,0].map(l=>u-l),S=$.map(l=>p.filter(b=>G(b.updated_at)===l).reduce((b,D)=>b+c(D),0)),f=Math.max(1,...S),g=await ha().catch(()=>""),h=new Date().getFullYear(),v=await q("maker_tax_summary",{p_year:h},null),m=v?`<div class="card"><h3>🧾 ${i("Riepilogo fiscale {0}",h)}</h3>
+    <p class="small">${i("Incassato nell'app: {0} · commissioni {1} · mance {2}",_(+v.app_net),_(+v.fees),_(+v.tips))}<br>${i("Accordato fuori dall'app: {0}",_(+v.offapp_total))}<br><strong>${i("Totale dell'anno: {0}",_(+v.income))}</strong></p>
+    ${v.over_threshold?`<p class="bad small">⚠️ ${i("Hai superato 5.000 € nell'anno: oltre questa cifra la prestazione occasionale non basta più. Parlane con un commercialista per aprire la partita IVA.")}</p>`:v.near_threshold?`<p class="small">⚠️ ${i("Ti stai avvicinando a 5.000 € nell'anno, il limite della prestazione occasionale.")}</p>`:""}
+    <button class="btn ghost small" id="tax-print">${i("Stampa il riepilogo")}</button><p class="small muted">${i("Riepilogo indicativo per uso personale: per tasse e fatture rivolgiti al tuo commercialista.")}</p></div>`:"";t.innerHTML=`${y(a("Guadagni"),k)}<div class="narrow">${g}
+    ${m}<div class="card"><span class="small muted">${i("Questo mese")}</span><p class="big">${_(r)}</p><p class="small">${i("Netto stimato dopo la commissione: {0} €",P(r*(1-.12)))}</p></div>
+    <div class="card"><h3>${i("Ultimi 6 mesi")}</h3><div class="bars">${$.map((l,b)=>`<div class="bar${l===u?" on":""}"><span style="height:${S[b]>0?4+96*S[b]/f:0}%" title="${s(_(S[b]))}"></span><small>${s(new Date(Math.floor(l/12),l%12,1).toLocaleDateString(B(),{month:"short"}))}</small></div>`).join("")}</div></div>
+    <div class="tiles">${[[a("Totale"),_(e)],[a("In corso"),`${d.length} · ${_(d.reduce((l,b)=>l+c(b),0))}`],[a("Stampe consegnate"),p.length],[a("Valutazione"),n?.rating_avg?P(n.rating_avg,1)+" ★":"—"],[a("Prezzo medio"),p.length?_(e/p.length):"—"],[a("Risposta media"),n?.response_hours!=null?n.response_hours<1?a("< 1 h"):P(n.response_hours,0)+" h":"—"]].map(([l,b])=>`<div class="tile"><span class="small muted">${s(l)}</span><strong>${s(b)}</strong></div>`).join("")}</div>
+    ${p.length?`<h2>${i("Ultime stampe consegnate")}</h2><div class="list">${p.slice(0,10).map(l=>`<a class="mrow" href="#/chat/${s(l.id)}"><span class="grow"><strong translate="no">${s(l.file_name)}</strong><br><span class="small muted">${s(l.other_name)} · ${s(I(l.updated_at))}</span></span><strong>${_(c(l))}</strong></a>`).join("")}</div>`:""}
+    <p class="small muted">${i("Gli importi sono i prezzi delle tue offerte, pagati con carta o accordati in chat.")}</p></div>`,$a(),import("./extra52.js").then(l=>l.forfettarioCard(t,v)).catch(()=>{}),w("tax-print")?.addEventListener("click",()=>X(a("Riepilogo fiscale {0}",h),a("Per uso personale"),[[a("Incassato nell'app (netto)"),_(+v.app_net)],[a("Commissioni PrintPrompt"),_(+v.fees)],[a("Mance"),_(+v.tips)],[a("Ordini pagati nell'app"),v.app_orders],[a("Accordato fuori dall'app"),_(+v.offapp_total)],[a("Ordini fuori dall'app"),v.offapp_orders]],[[a("Totale dell'anno"),_(+v.income)]]))}export async function makerStats(){if(await H(a("Le tue statistiche")))return;z(a("Le tue statistiche"));const t=T();t.innerHTML=y(a("Le tue statistiche"),k)+x();let o;const n=await q("maker_conversion_stats",{p_days:90},null);try{o=await L("maker_advanced_stats")}catch(e){t.innerHTML=y(a("Le tue statistiche"),k)+`<p class="bad">${s(C(e))}</p>`;return}const c=o.offers>0?Math.floor(o.offers_accepted*100/o.offers):0,p=o.customers>0?Math.floor(o.repeat_customers*100/o.customers):0,u=Object.entries(o.by_material||{}).sort((e,d)=>d[1]-e[1]),r=Math.max(1,...u.map(e=>e[1]));t.innerHTML=`${y(a("Le tue statistiche"),k)}<div class="narrow"><div class="list">${[[a("Richieste ricevute"),o.requests],[a("Offerte accettate"),a("{0}% ({1} su {2})",c,o.offers_accepted,o.offers)],[a("Consegne"),o.completed],[a("Clienti che tornano"),a("{0}% ({1} su {2})",p,o.repeat_customers,o.customers)],[a("Prezzo medio"),o.avg_price!=null?_(o.avg_price):"—"],[a("Mese migliore"),o.best_month||"—"],[a("Rifiutate o annullate"),o.declined_or_cancelled]].map(([e,d])=>`<div class="mrow"><span class="grow">${s(e)}</span><strong>${s(d)}</strong></div>`).join("")}</div>
+    ${u.length?`<h2>${i("Consegne per materiale")}</h2>${u.map(([e,d])=>`<div class="hbar"><span>${s(a(e))}</span><span class="hbar-fill" style="width:${Math.max(4,d/r*100)}%"></span><strong>${d}</strong></div>`).join("")}`:""}
+    ${n?.zone_avg_price!=null&&n?.my_avg_price!=null?`<div class="card"><h3>📍 ${i("Tu e la tua zona")}</h3><p class="small">${i("Ultimi 90 giorni: {0} offerte fatte, {1} accettate.",n.offered,n.won)}<br>${i("Il tuo prezzo medio: {0} · media dei maker di {1}: {2}",_(+n.my_avg_price),s(n.city),_(+n.zone_avg_price))}</p></div>`:""}
+    ${c>0&&c<30?`<p>💡 ${i("Poche offerte accettate: prova il preventivo istantaneo o tariffe un po' più basse.")}</p>`:""}</div>`,import("./extra51.js").then(e=>e.topMaterialsCard(t)).catch(()=>{})}export async function books(){if(await H(a("Contabilità")))return;z(a("Contabilità"));const t=T();t.innerHTML=y(a("Contabilità"),k)+x();const o=await la();let n=E();const c=e=>{const d=Math.floor(e/12),$=e%12;return[new Date(Date.UTC(d,$,1)).toISOString().slice(0,10),new Date(Date.UTC(d,$+1,0)).toISOString().slice(0,10)]},p=e=>Z(o.printers.find(d=>d.id===e.printer_id),e.material,e.est_volume_cm3,e.size_z,e.quantity,o.costs,o.spools,e.grams)?.total??null,u=e=>"\uFEFF"+[["Data","Cliente","Oggetto","Materiale","Colore","Quantità","Consegna","Importo €","Costo stimato €","Margine €"].join(";"),...e.map(d=>{const $=p(d);return[new Date(d.completed_at).toLocaleDateString("it-IT"),Q(d.customer_name),Q(d.file_name),Q(d.material),Q(d.color),d.quantity,d.delivery==="shipping"?"Spedizione":"Ritiro",V(d.price),V($),V(d.price!=null&&$!=null?d.price-$:null)].join(";")}),["TOTALE","","","","",e.reduce((d,$)=>d+$.quantity,0),"",V(e.reduce((d,$)=>d+(+$.price||0),0)),"",""].join(";")].join(`\r
+`)+`\r
+`,r=async()=>{t.innerHTML=`${y(a("Contabilità"),k)}<div class="narrow"><div class="row"><button class="btn ghost" id="prev">‹</button><h2 class="grow" style="text-align:center">${s(F(n))}</h2><button class="btn ghost" id="next" ${n>=E()?"disabled":""}>›</button></div><div id="bk">${x()}</div></div>`,w("prev").onclick=()=>{n--,r()},w("next").onclick=()=>{n++,r()};const e=await q("maker_books",{p_from:c(n)[0],p_to:c(n)[1]},[]),d=e.reduce((m,l)=>m+(+l.price||0),0),$=e.map(p),S=$.reduce((m,l)=>m+(l||0),0),f=$.filter(m=>m==null).length,g=m=>Object.entries(e.reduce((l,b)=>(l[b[m]]=(l[b[m]]||0)+(+b.price||0),l),{})).sort((l,b)=>b[1]-l[1]),h=(m,l,b)=>`<div class="mrow"><span class="grow">${b?`<strong>${s(m)}</strong>`:s(m)}</span>${b?`<strong>${s(l)}</strong>`:s(l)}</div>`;w("bk").innerHTML=`<div class="card">${h(a("Incassi"),_(d),!0)}${h(a("Costi stimati"),"− "+_(S))}${h(a("Margine"),_(d-S),!0)}${h(a("Lavori consegnati"),e.length)}${h(a("Clienti"),new Set(e.map(m=>m.customer_name)).size)}
+      ${f?`<p class="small muted">${i("{0} lavori senza stima dei costi (manca il volume o la stampante).",f)}</p>`:""}</div>
+      ${e.length?`<h3>${i("Clienti migliori")}</h3>${g("customer_name").slice(0,3).map(([m,l])=>h(m||"—",_(l))).join("")}<h3>${i("Per materiale")}</h3>${g("material").map(([m,l])=>h(a(m),_(l))).join("")}`:""}
+      <div class="actions"><button class="btn wide" id="pdf" ${e.length?"":"disabled"}>🧾 ${i("Report del mese (PDF)")}</button><button class="btn ghost wide" id="csvm">📊 ${i("Incassi del mese (CSV per il commercialista)")}</button>
+      <button class="btn ghost wide" id="csvy">📊 ${i("Tutto l'anno {0} (CSV)",Math.floor(n/12))}</button></div>
+      <p class="small muted">${i("I costi sono stime (materiale, corrente e usura dalle tue impostazioni). Il CSV si apre con Excel o Fogli Google. Per tasse e fatture rivolgiti al tuo commercialista.")}</p>`;const v=`${Math.floor(n/12)}-${String(n%12+1).padStart(2,"0")}`;w("pdf").onclick=()=>X(a("Contabilità"),`${o.makerName} · ${F(n)}`,[[a("Data"),a("Cliente"),a("Oggetto"),a("Materiale"),a("Quantità"),a("Importo €"),a("Costi stimati")],...e.map((m,l)=>[I(m.completed_at),m.customer_name,m.file_name,a(m.material),m.quantity,m.price!=null?P(m.price):"",$[l]!=null?P($[l]):""])],[[a("Incassi"),_(d)],[a("Costi stimati"),_(S)],[a("Margine"),_(d-S)]]),w("csvm").onclick=()=>{K(new Blob([u(e)],{type:"text/csv"}),`PrintPrompt-incassi-${v}.csv`),M(a("File salvato: aprilo con Excel o mandalo al commercialista"))},w("csvy").onclick=async()=>{const m=Math.floor(n/12),l=await q("maker_books",{p_from:`${m}-01-01`,p_to:`${m}-12-31`},[]);K(new Blob([u(l)],{type:"text/csv"}),`PrintPrompt-incassi-${m}.csv`),M(a("File salvato: aprilo con Excel o mandalo al commercialista"))}};r()}export async function subcontracts(){if(await H(a("Subappalti")))return;z(a("Subappalti"));const t=T();let o="in";const n=async()=>{const c=await q("subcontract_inbox",{},[]),p=c.filter(e=>e.direction==="in"&&e.status==="pending").length,u=c.filter(e=>e.direction===o),r={pending:"In attesa",accepted:"Accettato",declined:"Rifiutato",done:"Pronto"};t.innerHTML=`${y(a("Subappalti"),k)}<div class="narrow"><div class="segs"><a class="seg${o==="in"?" on":""}" data-t="in" href="#/maker/subappalti">${i("Ricevuti")}${p?` (${p})`:""}</a><a class="seg${o==="out"?" on":""}" data-t="out" href="#/maker/subappalti">${i("Inviati")}</a></div>
+      <p class="small muted">${i("Un collega ti passa un lavoro troppo grande o urgente, o tu lo passi a lui. Si apre dalla richiesta, con il pulsante «Subappalta».")}</p>
+      ${u.length?u.map(e=>`<div class="card"><div class="row"><strong class="grow" translate="no">${s(e.file_name)}</strong>${Y(i(r[e.status]||"Ritirato"))}</div>
+        <p>${s((e.direction==="in"?a("Da {0}",e.other_name):a("A {0}",e.other_name))+" · "+a("compenso {0} €",P(e.price)))}</p>
+        <p class="small muted">${s([a(e.material),e.color,"× "+e.quantity,e.size_x!=null?`${P(e.size_x,0)} × ${P(e.size_y,0)} × ${P(e.size_z,0)} mm`:""].filter(Boolean).join(" · "))}</p>
+        ${e.note?`<p class="small" translate="no">💬 ${s(e.note)}</p>`:""}
+        ${e.direction==="in"&&e.status==="pending"?`<div class="row"><button class="btn small" data-a="${s(e.id)}|1">${i("Accetta")}</button><button class="btn ghost small" data-a="${s(e.id)}|0">${i("Rifiuta")}</button></div>`:""}
+        ${e.direction==="in"&&e.status==="accepted"?`<div class="row">${e.file_path?`<button class="btn ghost small" data-dl="${s(e.file_path)}|${s(e.file_name||"pezzo.stl")}">${i("Scarica il file")}</button>`:""}<button class="btn small" data-f="${s(e.id)}|done">${i("Pezzo pronto")}</button></div>`:""}
+        ${e.direction==="out"&&e.status==="pending"?`<button class="btn ghost small" data-f="${s(e.id)}|cancel">${i("Ritira la proposta")}</button>`:""}
+        ${e.direction==="out"?`<a class="small" href="#/chat/${s(e.request_id)}">${i("Apri la richiesta")}</a>`:""}</div>`).join(""):R("🤝",o==="in"?a("Nessuna proposta ricevuta"):a("Nessun subappalto inviato"),a("Qui compaiono i lavori passati tra maker."))}</div>`,t.querySelectorAll("[data-t]").forEach(e=>e.onclick=d=>{d.preventDefault(),o=e.dataset.t,n()}),t.querySelectorAll("[data-a]").forEach(e=>e.onclick=async()=>{const[d,$]=e.dataset.a.split("|");await A(e,()=>L("subcontract_respond",{p_id:d,p_accept:$==="1"}))!==void 0&&n()}),t.querySelectorAll("[data-f]").forEach(e=>e.onclick=async()=>{const[d,$]=e.dataset.f.split("|");await A(e,()=>L("subcontract_finish",{p_id:d,p_action:$}))!==void 0&&n()}),t.querySelectorAll("[data-dl]").forEach(e=>e.onclick=async()=>{const[d,$]=e.dataset.dl.split("|");try{const{data:S,error:f}=await j.storage.from("request-files").download(d);if(f)throw f;K(S,$),L("file_opened",{p_path:d}).catch(()=>{}),M(a("File STL salvato"))}catch(S){M(C(S))}})};t.innerHTML=y(a("Subappalti"),k)+x(),n()}export async function team(){if(O(a("Per entrare in un team serve un account gratuito.")))return;z(a("Team"));const t=T(),o=new URLSearchParams(location.hash.split("?")[1]||""),n=o.get("m"),c=o.get("r"),p=await q("team_my_makers",{},[]);if(n){const u=p.find(d=>d.maker_id===n)?.name||a("Team"),r=await q("team_requests",{p_maker:n},[]),e=c&&r.find(d=>d.id===c);if(e)return Ma(e,n);t.innerHTML=`${y(u,"#/maker/team")}<div class="narrow list">${r.length?r.map(d=>`<a class="mrow" href="#/maker/team?m=${s(n)}&r=${s(d.id)}"><span class="grow"><strong translate="no">${s(d.file_name||a("Richiesta"))}</strong><br>
+      <span class="small muted">${s(d.customer_name)} · ${s(ia(d.status))}</span>${d.last_message?`<br><span class="small" translate="no">${s(String(d.last_message).slice(0,120))}</span>`:""}</span></a>`).join(""):`<p class="muted">${i("Nessuna richiesta aperta.")}</p>`}</div>`;return}t.innerHTML=`${y(a("Team"),k)}<div class="narrow"><p class="muted">${i("Qui trovi i maker che aiuti. Per entrare in un team chiedi il codice al titolare.")}</p>
+    <div class="row"><input id="tc" class="grow" maxlength="8" placeholder="${i("Codice del team")}" style="text-transform:uppercase"><button class="btn" id="tj">${i("Entra")}</button></div>
+    <div class="list" style="margin-top:12px">${p.map(u=>`<div class="mrow"><a class="grow" href="#/maker/team?m=${s(u.maker_id)}">🖨 <strong translate="no">${s(u.name)}</strong></a><button class="btn ghost small" data-x="${s(u.maker_id)}">${i("Esci")}</button></div>`).join("")}</div></div>`,w("tc").oninput=u=>u.target.value=u.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8),w("tj").onclick=async u=>{const r=w("tc").value;if(r.length!==8)return;const e=await A(u.currentTarget,()=>L("team_join",{p_code:r}));e!==void 0&&(M(a("Ora fai parte del team di {0}",e)),team())},t.querySelectorAll("[data-x]").forEach(u=>u.onclick=async()=>{await A(u,()=>L("team_remove",{p_maker:u.dataset.x,p_user:U()}))!==void 0&&team()})}async function Ma(t,o){const n=T();n.innerHTML=`${y(t.file_name||a("Richiesta"),"#/maker/team?m="+o)}<div class="narrow"><p class="small muted">${i("Scrivi a nome del maker: in fondo al messaggio compare il tuo nome.")}</p>
+    <div class="chat" style="height:60vh"><div class="msgs" id="msgs"></div><form class="composer" id="tf"><input id="t" maxlength="900" placeholder="${i("Messaggio")}"><button class="btn">${i("Invia")}</button></form></div></div>`;const c=async()=>{const p=await q("team_messages",{p_request:t.id},[]);w("msgs")&&(w("msgs").innerHTML=p.map(u=>u.kind==="event"?`<div class="event">${s(u.body)}</div>`:`<div class="bubble ${u.from_maker?"me":"other"}"><span translate="no">${s(u.body)}</span><span class="time">${s(ta(u.created_at))}</span></div>`).join(""),w("msgs").scrollTop=w("msgs").scrollHeight)};w("tf").onsubmit=async p=>{p.preventDefault();const u=w("t").value.trim();if(u)try{await L("team_send",{p_request:t.id,p_body:u}),w("t").value="",c()}catch(r){M(C(r))}},c()}export async function apiKeys(){if(O())return;z(a("API per negozi"));const t=T(),o=await q("api_keys_list",{},null);t.innerHTML=`${y(a("API per negozi"),k)}<div class="narrow"><p class="muted">${i("Se hai un negozio online o un gestionale, può mandare le richieste di stampa ai maker da solo, con una chiave segreta. Le richieste arrivano a tuo nome e le vedi anche qui nell'app.")}</p>
+    <div class="row"><button class="btn" id="new">+ ${i("Nuova chiave")}</button><a class="btn ghost" href="../api/" target="_blank" rel="noopener">${i("Istruzioni")}</a></div>
+    ${o==null?x():o.length?`<div class="list" style="margin-top:12px">${o.map(n=>`<div class="mrow"><span class="grow"><strong translate="no">${s(n.name)}</strong><br><span class="small muted"><code>${s(n.prefix)}…</code> · ${n.last_used_at?i("ultimo uso {0}",ta(n.last_used_at)):i("mai usata")}</span></span>
+      ${n.revoked?Y(i("Revocata"),"bad"):`<button class="btn ghost small" data-rv="${s(n.id)}">${i("Revoca")}</button>`}</div>`).join("")}</div>`:R("🔐",a("Nessuna chiave"),a("Crea una chiave e incollala nel tuo negozio o gestionale."))}
+    <div class="card" style="margin-top:14px"><h3>🏠 ${i("Home Assistant")}</h3>
+      <p class="small">${i('Vedi le tue richieste, le nuove richieste da maker, le manutenzioni e le bobine come sensori di Home Assistant. Crea una chiave in questa pagina, poi in secrets.yaml scrivi: printprompt_key: "Bearer LA_TUA_CHIAVE" e incolla questo in configuration.yaml:')}</p>
+      <pre class="code" translate="no">${s(da())}</pre><button class="btn ghost small" id="ha-copy">${i("Copia la configurazione")}</button></div></div>`,w("ha-copy").onclick=async()=>{await navigator.clipboard?.writeText(da()).catch(()=>{}),M(a("Copiato"))},w("new").onclick=async()=>{const n=await pa({title:a("Nuova chiave API"),fields:[{id:"n",label:a("Nome (es. il tuo negozio)"),required:!0,max:60}],ok:a("Crea"),validate:c=>c.n.trim().length>=2?null:a("Nome (es. il tuo negozio)")});if(n)try{const c=await L("api_key_create",{p_name:n.n.trim()}),p=ea(`<h2>${i("Copia la chiave adesso")}</h2><p>${i("Per sicurezza non la vedrai più. Tienila segreta: chi la ha può mandare richieste a tuo nome.")}</p><pre class="src" translate="no">${s(c)}</pre>
+        <div class="row end"><button class="btn" data-ok>${i("Copia e chiudi")}</button></div>`);p.querySelector("[data-ok]").onclick=async()=>{await navigator.clipboard?.writeText(c).catch(()=>{}),M(a("Chiave copiata")),p.close(),apiKeys()}}catch(c){M(C(c))}},t.querySelectorAll("[data-rv]").forEach(n=>n.onclick=async()=>{await A(n,()=>L("api_key_revoke",{p_id:n.dataset.rv}))!==void 0&&apiKeys()})}export async function makerPro(){if(sa("Maker PRO",k)||O(a("Per diventare maker serve un account gratuito.")))return;z("Maker PRO");const t=T();t.innerHTML=y("Maker PRO",k)+x();const o=new URLSearchParams(location.hash.split("?")[1]||"");o.get("session")?(history.replaceState(null,"","#/maker/pro"),await W({action:"pro_confirm",session_id:o.get("session")}).then(()=>M(a("Maker Pro attivato. Grazie!"))).catch($=>M(C($)))):o.get("cancelled")&&(history.replaceState(null,"","#/maker/pro"),M(a("Pagamento annullato: non ti è stato addebitato nulla.")));const[n,c,p]=await Promise.all([q("pro_info",{},null),oa().then(()=>!!N.maker).catch(()=>!!N.maker),q("my_pro_subscription",{},null)]);if(!n){t.innerHTML=y("Maker PRO",k)+`<p class="muted">${i("Maker Pro al momento non è disponibile.")}</p>`;return}const u=n.pro_until&&new Date(n.pro_until)>new Date,r=p&&["active","trialing","past_due"].includes(p.status),e=n.price_month>0?Math.round((1-n.price_year/(n.price_month*12))*100):0,d=r?`<div class="card"><h3>${i("Il tuo abbonamento")}</h3>
+    <p>${p.plan==="year"?i("Annuale"):i("Mensile")} · ${p.status==="trialing"?i("in prova gratuita"):p.status==="past_due"?i("pagamento non riuscito: aggiorna la carta"):i("attivo")}</p>
+    <p class="small muted">${p.cancel_at_period_end?i("Disdetto: resta attivo fino al {0}, poi non si rinnova.",I(p.period_end)):i("Si rinnova da solo il {0}.",I(p.period_end))}</p>
+    <button class="btn ghost small" id="subToggle">${p.cancel_at_period_end?i("Riattiva il rinnovo"):i("Disdici il rinnovo")}</button></div>`:"";t.innerHTML=`${y("Maker PRO",k)}<div class="narrow"><div class="pro-hero"><h2>Maker <span class="pro-badge">PRO</span></h2><p>${i("Fatti trovare prima e mostra di più.")}</p></div>
+    ${[["⭐","Badge PRO accanto al tuo nome, sulla mappa, nell'elenco e nel profilo"],["🔝","In evidenza: in cima all'elenco dei maker della zona"],["🛍","Vetrina fino a 100 oggetti (invece di 20)"],["🖼","Galleria fino a 40 foto (invece di 12)"]].map(([$,S])=>`<p class="row" style="flex-wrap:nowrap"><span style="font-size:20px">${$}</span> ${i(S)}</p>`).join("")}
+    <hr>${n.enabled?c?`${u?`<div class="notice">✅ ${i("Maker Pro attivo fino al {0}",I(n.pro_until))}</div>`:""}${d}
+      ${r||_a?"":`<button class="plan card" data-plan="month"><strong>${i("Mensile")}</strong><span class="big">${i("{0} € al mese",P(n.price_month))}</span></button>
+      <button class="plan card" data-plan="year"><strong>${i("Annuale")}</strong><span class="big">${i("{0} € all'anno",P(n.price_year))}</span>${e>0?Y(i("risparmi il {0}%",e),"green"):""}</button>
+      <p class="small muted">${!n.trial_used&&n.trial_days>0?i("I primi {0} giorni sono gratis: paghi solo dopo, e puoi disdire quando vuoi.",n.trial_days):i("Paghi con carta su una pagina sicura di Stripe. Puoi disdire quando vuoi.")}</p>`}
+      ${n.note?`<p class="small">${s(n.note)}</p>`:""}`:`<p class="muted">${i("Maker Pro è per chi stampa: attiva prima il tuo profilo maker.")}</p>`:`<p class="muted">${i("Maker Pro al momento non è disponibile.")}</p>`}</div>`,t.querySelectorAll("[data-plan]").forEach($=>$.onclick=async()=>{$.disabled=!0;try{const S=await W({action:"pro_subscribe",plan:$.dataset.plan});ba(S.url)}catch(S){M(C(S)),$.disabled=!1}}),w("subToggle")?.addEventListener("click",async $=>{await A($.currentTarget,()=>W({action:p.cancel_at_period_end?"pro_resume":"pro_cancel"}))!==void 0&&makerPro()})}let ca=null;export async function makerGuides(){z(a("Guide per maker"));const t=T();ca??=await fetch(new URL("../guides.json",import.meta.url)).then(c=>c.json()).catch(()=>({}));const o=ca.makerGuides||[],n=c=>c[va]||c.en||c.it;t.innerHTML=`${y(a("Guide per maker"),k)}<div class="narrow"><p class="muted">${i("Brevi guide pratiche per stampare meglio e lavorare con i clienti. I valori sono indicativi: ogni macchina e ogni bobina sono un po' diverse.")}</p>
+    ${o.map(c=>`<details class="card"><summary><strong>${s(c.emoji)} ${s(n(c)[0])}</strong></summary><p style="white-space:pre-wrap">${s(n(c)[1])}</p></details>`).join("")}</div>`}export function makerTutorial(){z(a("Tutorial per nuovi maker"));const t=[["👤","1. Il tuo profilo","Nome, città, foto e una frase su cosa stampi meglio. I clienti scelgono chi sembra affidabile.","Modifica profilo","#/maker/profilo"],["🖨","2. La tua stampante","Aggiungi la stampante con una foto vera, materiali e colori che hai.","Aggiungi stampante","#/maker/stampante/nuova"],["💶","3. I prezzi","Calcola tariffe giuste partendo da filamento, corrente e usura: le applichi a tutte le stampanti.","Calcola tariffe","#/maker/tariffe"],["💬","4. La prima offerta",`Rispondi presto (anche solo "ci guardo stasera"), proponi prezzo e data in chat. Chi risponde entro un'ora vince più lavori.`,"Vai alle chat","#/chat"],["🛍","5. La vetrina","Metti in vetrina gli oggetti che stampi spesso: i clienti li ordinano con un tocco.","Apri la vetrina","#/maker/vetrina"],["⭐","6. Le recensioni","Manda una foto del pezzo finito e chiedi una recensione: le prime 5 fanno la differenza.","Ho capito",k]];T().innerHTML=`${y(a("Tutorial per nuovi maker"),k)}<div class="narrow">${t.map(([o,n,c,p,u])=>`<div class="card"><h3>${o} ${i(n)}</h3><p>${i(c)}</p><a class="btn ghost small" href="${u}">${i(p)}</a></div>`).join("")}</div>`}export async function customerProfile(t){if(O())return;z(a("Profilo del cliente"));const o=T();o.innerHTML=y(a("Profilo del cliente"),"#/chat/"+t)+x();const[n,c,p]=await Promise.all([q("customer_profile",{p_request:t},null),q("request_detail",{p_id:t},null),q("billing_get",{p_request:t},null)]);if(!n){o.innerHTML=y(a("Profilo del cliente"),"#/chat/"+t)+R("🙈",a("Richiesta non disponibile"));return}const u=n.member_since?new Date(n.member_since).getFullYear():null;let r=n.my_rating||0;o.innerHTML=`${y(a("Profilo del cliente"),"#/chat/"+t)}<div class="narrow">
+    <div class="row">${ua(n.name,null,!0)}<div><h1 translate="no">${s(n.name)}</h1><div>${n.rating_count?`<span class="stars">${na(Math.round(n.rating_avg))}</span> ${P(n.rating_avg,1)} (${n.rating_count})`:`<span class="muted">${i("Ancora nessuna valutazione")}</span>`}</div></div></div>
+    <p>${s([n.completed===1?a("1 stampa ricevuta"):a("{0} stampe ricevute",n.completed),n.cancelled>0?a("{0} annullate",n.cancelled):"",u?a("su PrintPrompt dal {0}",u):""].filter(Boolean).join(" · "))}</p>
+    ${p&&(p.company||p.vat_number)?`<div class="card"><h3>${i("Dati di fatturazione")}</h3>${[p.company,p.vat_number?a("P.IVA {0}",p.vat_number):"",p.address,p.sdi_pec].filter(Boolean).map(e=>`<p translate="no">${s(e)}</p>`).join("")}</div>`:""}
+    ${c&&c.role==="maker"&&c.status==="completed"?`<div class="card"><h3>${i("Com'è andata con questo cliente?")}</h3><p class="small muted">${i("Aiuta gli altri maker: puntualità al ritiro, chiarezza, cortesia.")}</p>
+      <div class="starpick" id="sp">${[1,2,3,4,5].map(e=>`<button data-n="${e}" class="${r>=e?"on":""}" aria-label="${e}">★</button>`).join("")}</div>
+      <label for="cc">${i("Commento (facoltativo)")}</label><textarea id="cc" maxlength="500" rows="2">${s(n.my_comment||"")}</textarea><button class="btn" id="save">${i("Salva valutazione")}</button></div>`:""}
+    ${n.reviews?.length?`<h2>${i("Cosa dicono i maker")}</h2>${n.reviews.map(e=>`<div class="review"><span class="stars">${na(e.rating)}</span> <strong translate="no">${s(e.maker)}</strong>${e.comment?`<p translate="no">${s(e.comment)}</p>`:""}</div>`).join("")}`:""}</div>`,w("sp")?.querySelectorAll("button").forEach(e=>e.onclick=()=>{r=+e.dataset.n,w("sp").querySelectorAll("button").forEach(d=>d.classList.toggle("on",+d.dataset.n<=r))}),w("save")?.addEventListener("click",async e=>{if(!r)return M(a("Scegli da 1 a 5 stelle."));await A(e.currentTarget,()=>L("customer_review_submit",{p_request:t,p_rating:r,p_comment:w("cc").value.trim()}),a("Valutazione salvata"))!==void 0&&customerProfile(t)})}const da=()=>`rest:
+  - resource: ${fa}/functions/v1/api/v1/status
     scan_interval: 300
     headers:
       Authorization: !secret printprompt_key

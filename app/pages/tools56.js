@@ -1,207 +1,47 @@
-// PrintPrompt web — migliorie 56: strumenti per i modelli 3D (doc "quarte 100 migliorie", gruppo 4: 67–76).
-// Tutto nel browser con il motore OpenSCAD già presente (scad.js); i generatori sono in ../gen56.js.
-import { state, t, T, esc, num, rpcOr, toast, errText, view, $, backBar, setTitle, saveBlob } from "../core.js";
-import { renderScad, modelBar, pickModelFile } from "./tools53.js";
-import { analyze } from "../stl.js";
-import * as G from "../gen56.js";
-
-const page = (title, body) => { setTitle(title); view().innerHTML = `${backBar(title, "#/strumenti")}<div class="narrow">${body}</div>`; };
-const field = (id, label, value, attrs = "") => `<label>${T(label)} <input id="${id}" value="${esc(String(value))}" ${attrs}></label>`;
-const val = (id, def) => { const n = Number(String($(id)?.value ?? "").replace(",", ".")); return Number.isFinite(n) ? n : def; };
-const out = () => $("out");
-
-// ---------------------------------------------------------------- 68 · viti e filettature
-export function threadsTool() {
-  page(t("Viti, dadi e fori filettati"), `<p class="muted">${T("Filettatura metrica ISO a passo grosso. Il gioco rende la vite più facile da avvitare: 0,2 mm va bene per quasi tutte le stampanti.")}</p>
-    <div class="card"><label>${T("Pezzo")} <select id="k"><option value="bolt">${T("Vite con testa esagonale")}</option><option value="nut">${T("Dado")}</option><option value="hole">${T("Blocco con foro filettato")}</option></select></label>
-      <label>${T("Misura")} <select id="sz">${Object.keys(G.METRIC).map((d) => `<option value="${d}"${d === "8" ? " selected" : ""}>M${d} (${T("passo {0} mm", String(G.METRIC[d]).replace(".", ","))})</option>`).join("")}</select></label>
-      ${field("L", "Lunghezza (mm)", 20, 'type="number" min="4" max="120"')}${field("c", "Gioco (mm)", 0.2, 'type="number" step="0.05" min="0" max="0.6"')}
-      <button class="btn" id="go">${T("Crea il modello")}</button></div><div id="out"></div>
-    <p class="small muted">${T("Stampa le viti in piedi, con la testa sul piatto, strato 0,12–0,16 mm. Per viti che devono reggere peso usa PETG o PA.")}</p>`);
-  $("go").onclick = () => {
-    const kind = $("k").value, size = Number($("sz").value);
-    renderScad(out(), G.threadScad({ kind, size, length: Math.min(120, Math.max(4, val("L", 20))), clearance: Math.min(0.6, Math.max(0, val("c", 0.2))) }), {}, `${kind === "nut" ? "dado" : kind === "hole" ? "foro" : "vite"}-M${size}.stl`);
-  };
-}
-
-// ---------------------------------------------------------------- 69 · ingranaggi
-export function gearsTool() {
-  page(t("Ingranaggi su misura"), `<p class="muted">${T("Conta i denti dell'ingranaggio rotto e misura il diametro esterno: il modulo è diametro ÷ (denti + 2).")}</p>
-    <div class="card">${field("z", "Numero di denti", 20, 'type="number" min="6" max="200"')}${field("m", "Modulo (mm)", 1.5, 'type="number" step="0.25" min="0.3" max="10"')}
-      ${field("d", "Diametro esterno misurato (facoltativo, calcola il modulo)", "", 'type="number" step="0.1"')}
-      ${field("h", "Spessore (mm)", 8, 'type="number" min="1" max="100"')}${field("b", "Foro centrale (mm, 0 = nessuno)", 5, 'type="number" step="0.1" min="0"')}
-      ${field("z2", "Denti dell'ingranaggio che gira con questo (facoltativo)", "", 'type="number" min="6"')}
-      <p class="small" id="info"></p><button class="btn" id="go">${T("Crea il modello")}</button></div><div id="out"></div>`);
-  const info = () => {
-    const z = val("z", 20), d = val("d", 0), z2 = val("z2", 0);
-    if (d > 0) $("m").value = String(Math.round((d / (z + 2)) * 100) / 100);
-    const m = val("m", 1.5);
-    $("info").textContent = t("Diametro esterno {0} mm · primitivo {1} mm", num(m * (z + 2), 2), num(m * z, 2)) +
-      (z2 >= 6 ? " · " + t("distanza tra i centri {0} mm", num(G.gearDistance(z, z2, m), 2)) : "");
-  };
-  ["z", "m", "d", "z2"].forEach((id) => ($(id).oninput = info)); info();
-  $("go").onclick = () => renderScad(out(), G.gearScad({ teeth: Math.round(val("z", 20)), module: val("m", 1.5), thickness: val("h", 8), bore: val("b", 5) }), {}, `ingranaggio-${Math.round(val("z", 20))}denti.stl`);
-}
-
-// ---------------------------------------------------------------- 70 · cerniere e incastri
-export function jointsTool() {
-  page(t("Cerniere e incastri a scatto"), `<p class="muted">${T("Pezzi base da unire ai tuoi progetti. Se si incastrano troppo, aumenta il gioco di 0,05 mm; se ballano, diminuiscilo.")}</p>
-    <div class="card"><label>${T("Pezzo")} <select id="k"><option value="hinge">${T("Cerniera stampata già montata")}</option><option value="snap">${T("Incastro a scatto (linguetta e sede)")}</option></select></label>
-      ${field("w", "Larghezza (mm)", 30, 'type="number" min="10" max="200"')}${field("c", "Gioco (mm)", 0.35, 'type="number" step="0.05" min="0.1" max="1"')}
-      <button class="btn" id="go">${T("Crea il modello")}</button></div><div id="out"></div>`);
-  $("go").onclick = () => renderScad(out(), G.jointScad({ kind: $("k").value, width: val("w", 30), clearance: val("c", 0.35) }), {}, $("k").value === "snap" ? "incastro.stl" : "cerniera.stl");
-}
-
-// ---------------------------------------------------------------- 71 · formine per biscotti
-export function cutterTool() {
-  page(t("Formine per biscotti"), `<p class="muted">${T("Disegna la sagoma col dito o col mouse in un solo tratto, oppure carica un SVG. Stampa in PLA o PETG adatto agli alimenti e lava a mano.")}</p>
+import{state as f,t as d,T as e,esc as x,num as w,rpcOr as C,toast as y,errText as k,view as F,$ as t,backBar as B,setTitle as E,saveBlob as L}from"../core.js";import{renderScad as $,modelBar as D,pickModelFile as M}from"./tools53.js";import{analyze as T}from"../stl.js";import*as r from"../gen56.js";const b=(l,o)=>{E(l),F().innerHTML=`${B(l,"#/strumenti")}<div class="narrow">${o}</div>`},m=(l,o,i,n="")=>`<label>${e(o)} <input id="${l}" value="${x(String(i))}" ${n}></label>`,c=(l,o)=>{const i=Number(String(t(l)?.value??"").replace(",","."));return Number.isFinite(i)?i:o},h=()=>t("out");export function threadsTool(){b(d("Viti, dadi e fori filettati"),`<p class="muted">${e("Filettatura metrica ISO a passo grosso. Il gioco rende la vite più facile da avvitare: 0,2 mm va bene per quasi tutte le stampanti.")}</p>
+    <div class="card"><label>${e("Pezzo")} <select id="k"><option value="bolt">${e("Vite con testa esagonale")}</option><option value="nut">${e("Dado")}</option><option value="hole">${e("Blocco con foro filettato")}</option></select></label>
+      <label>${e("Misura")} <select id="sz">${Object.keys(r.METRIC).map(l=>`<option value="${l}"${l==="8"?" selected":""}>M${l} (${e("passo {0} mm",String(r.METRIC[l]).replace(".",","))})</option>`).join("")}</select></label>
+      ${m("L","Lunghezza (mm)",20,'type="number" min="4" max="120"')}${m("c","Gioco (mm)",.2,'type="number" step="0.05" min="0" max="0.6"')}
+      <button class="btn" id="go">${e("Crea il modello")}</button></div><div id="out"></div>
+    <p class="small muted">${e("Stampa le viti in piedi, con la testa sul piatto, strato 0,12–0,16 mm. Per viti che devono reggere peso usa PETG o PA.")}</p>`),t("go").onclick=()=>{const l=t("k").value,o=Number(t("sz").value);$(h(),r.threadScad({kind:l,size:o,length:Math.min(120,Math.max(4,c("L",20))),clearance:Math.min(.6,Math.max(0,c("c",.2)))}),{},`${l==="nut"?"dado":l==="hole"?"foro":"vite"}-M${o}.stl`)}}export function gearsTool(){b(d("Ingranaggi su misura"),`<p class="muted">${e("Conta i denti dell'ingranaggio rotto e misura il diametro esterno: il modulo è diametro ÷ (denti + 2).")}</p>
+    <div class="card">${m("z","Numero di denti",20,'type="number" min="6" max="200"')}${m("m","Modulo (mm)",1.5,'type="number" step="0.25" min="0.3" max="10"')}
+      ${m("d","Diametro esterno misurato (facoltativo, calcola il modulo)","",'type="number" step="0.1"')}
+      ${m("h","Spessore (mm)",8,'type="number" min="1" max="100"')}${m("b","Foro centrale (mm, 0 = nessuno)",5,'type="number" step="0.1" min="0"')}
+      ${m("z2","Denti dell'ingranaggio che gira con questo (facoltativo)","",'type="number" min="6"')}
+      <p class="small" id="info"></p><button class="btn" id="go">${e("Crea il modello")}</button></div><div id="out"></div>`);const l=()=>{const o=c("z",20),i=c("d",0),n=c("z2",0);i>0&&(t("m").value=String(Math.round(i/(o+2)*100)/100));const p=c("m",1.5);t("info").textContent=d("Diametro esterno {0} mm · primitivo {1} mm",w(p*(o+2),2),w(p*o,2))+(n>=6?" · "+d("distanza tra i centri {0} mm",w(r.gearDistance(o,n,p),2)):"")};["z","m","d","z2"].forEach(o=>t(o).oninput=l),l(),t("go").onclick=()=>$(h(),r.gearScad({teeth:Math.round(c("z",20)),module:c("m",1.5),thickness:c("h",8),bore:c("b",5)}),{},`ingranaggio-${Math.round(c("z",20))}denti.stl`)}export function jointsTool(){b(d("Cerniere e incastri a scatto"),`<p class="muted">${e("Pezzi base da unire ai tuoi progetti. Se si incastrano troppo, aumenta il gioco di 0,05 mm; se ballano, diminuiscilo.")}</p>
+    <div class="card"><label>${e("Pezzo")} <select id="k"><option value="hinge">${e("Cerniera stampata già montata")}</option><option value="snap">${e("Incastro a scatto (linguetta e sede)")}</option></select></label>
+      ${m("w","Larghezza (mm)",30,'type="number" min="10" max="200"')}${m("c","Gioco (mm)",.35,'type="number" step="0.05" min="0.1" max="1"')}
+      <button class="btn" id="go">${e("Crea il modello")}</button></div><div id="out"></div>`),t("go").onclick=()=>$(h(),r.jointScad({kind:t("k").value,width:c("w",30),clearance:c("c",.35)}),{},t("k").value==="snap"?"incastro.stl":"cerniera.stl")}export function cutterTool(){b(d("Formine per biscotti"),`<p class="muted">${e("Disegna la sagoma col dito o col mouse in un solo tratto, oppure carica un SVG. Stampa in PLA o PETG adatto agli alimenti e lava a mano.")}</p>
     <div class="card"><canvas id="cv" width="600" height="600" style="width:100%;aspect-ratio:1;background:#fff;border-radius:12px;touch-action:none"></canvas>
-      <div class="row wrap"><button class="btn ghost small" id="clr">${T("Cancella")}</button><button class="btn ghost small" id="svg">📂 ${T("Usa un file SVG")}</button></div>
-      ${field("w", "Larghezza della formina (mm)", 70, 'type="number" min="20" max="200"')}${field("h", "Altezza (mm)", 12, 'type="number" min="6" max="30"')}
-      <button class="btn" id="go">${T("Crea il modello")}</button></div><div id="out"></div>`);
-  const cv = $("cv"), g = cv.getContext("2d");
-  let pts = [], svg = null, down = false;
-  const xy = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 600, ((e.clientY - r.top) / r.height) * 600]; };
-  const draw = () => { g.clearRect(0, 0, 600, 600); g.lineWidth = 4; g.strokeStyle = "#E0245E"; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (pts.length > 2) g.closePath(); g.stroke(); };
-  cv.onpointerdown = (e) => { down = true; svg = null; pts = [xy(e)]; cv.setPointerCapture(e.pointerId); draw(); };
-  cv.onpointermove = (e) => { if (down) { pts.push(xy(e)); draw(); } };
-  cv.onpointerup = () => { down = false; };
-  $("clr").onclick = () => { pts = []; svg = null; draw(); };
-  $("svg").onclick = async () => {
-    const { pickFile } = await import("../core.js");
-    const f = await pickFile(".svg,image/svg+xml");
-    if (!f) return;
-    svg = new Uint8Array(await f.arrayBuffer()); pts = []; draw();
-    g.font = "28px sans-serif"; g.fillStyle = "#333"; g.fillText("SVG: " + f.name.slice(0, 30), 20, 300);
-  };
-  $("go").onclick = () => {
-    const width = val("w", 70), height = val("h", 12);
-    if (svg) return renderScad(out(), G.cutterScad({ width, height }), { "logo.svg": svg }, "formina.stl");
-    const mm = G.sketchToMm(pts, width);
-    if (mm.length < 3) return toast(t("Disegna prima la sagoma."));
-    renderScad(out(), G.cutterScad({ width, height, points: mm }), {}, "formina.stl");
-  };
-}
-
-// ---------------------------------------------------------------- 72 · Braille
-export function brailleTool() {
-  page(t("Targhette in Braille"), `<p class="muted">${T("Lettere, numeri e punteggiatura di base (Braille a 6 punti). Fai controllare la targhetta da chi legge il Braille prima di stamparne tante.")}</p>
-    <div class="card"><label>${T("Testo (massimo 6 righe)")} <textarea id="tx" maxlength="240">Bagno</textarea></label>
-      <label class="check"><input type="checkbox" id="pr" checked> ${T("Scritta normale piccola sotto i punti")}</label>
+      <div class="row wrap"><button class="btn ghost small" id="clr">${e("Cancella")}</button><button class="btn ghost small" id="svg">📂 ${e("Usa un file SVG")}</button></div>
+      ${m("w","Larghezza della formina (mm)",70,'type="number" min="20" max="200"')}${m("h","Altezza (mm)",12,'type="number" min="6" max="30"')}
+      <button class="btn" id="go">${e("Crea il modello")}</button></div><div id="out"></div>`);const l=t("cv"),o=l.getContext("2d");let i=[],n=null,p=!1;const u=a=>{const s=l.getBoundingClientRect();return[(a.clientX-s.left)/s.width*600,(a.clientY-s.top)/s.height*600]},v=()=>{o.clearRect(0,0,600,600),o.lineWidth=4,o.strokeStyle="#E0245E",o.beginPath(),i.forEach(([a,s],g)=>g?o.lineTo(a,s):o.moveTo(a,s)),i.length>2&&o.closePath(),o.stroke()};l.onpointerdown=a=>{p=!0,n=null,i=[u(a)],l.setPointerCapture(a.pointerId),v()},l.onpointermove=a=>{p&&(i.push(u(a)),v())},l.onpointerup=()=>{p=!1},t("clr").onclick=()=>{i=[],n=null,v()},t("svg").onclick=async()=>{const{pickFile:a}=await import("../core.js"),s=await a(".svg,image/svg+xml");s&&(n=new Uint8Array(await s.arrayBuffer()),i=[],v(),o.font="28px sans-serif",o.fillStyle="#333",o.fillText("SVG: "+s.name.slice(0,30),20,300))},t("go").onclick=()=>{const a=c("w",70),s=c("h",12);if(n)return $(h(),r.cutterScad({width:a,height:s}),{"logo.svg":n},"formina.stl");const g=r.sketchToMm(i,a);if(g.length<3)return y(d("Disegna prima la sagoma."));$(h(),r.cutterScad({width:a,height:s,points:g}),{},"formina.stl")}}export function brailleTool(){b(d("Targhette in Braille"),`<p class="muted">${e("Lettere, numeri e punteggiatura di base (Braille a 6 punti). Fai controllare la targhetta da chi legge il Braille prima di stamparne tante.")}</p>
+    <div class="card"><label>${e("Testo (massimo 6 righe)")} <textarea id="tx" maxlength="240">Bagno</textarea></label>
+      <label class="check"><input type="checkbox" id="pr" checked> ${e("Scritta normale piccola sotto i punti")}</label>
       <p id="pv" style="font-size:28px;letter-spacing:4px"></p>
-      <button class="btn" id="go">${T("Crea il modello")}</button></div><div id="out"></div>
-    <p class="small muted">${T("Misure standard: punti da 1,5 mm alti 0,6 mm, 2,5 mm tra i punti, 6,2 mm tra le celle. Stampa piatta con strato da 0,12 mm.")}</p>`);
-  const pv = () => {
-    $("pv").textContent = G.brailleCells($("tx").value).map((row) => row.map((c) => String.fromCodePoint(0x2800 + c.reduce((s, d) => s | (1 << (d - 1)), 0))).join("")).join("\n");
-  };
-  $("tx").oninput = pv; pv();
-  $("go").onclick = () => renderScad(out(), G.brailleScad({ text: $("tx").value, printed: $("pr").checked }), {}, "braille.stl");
-}
-
-// ---------------------------------------------------------------- 73 · QR in rilievo
-export function qrTool() {
-  page(t("QR code in rilievo"), `<div class="card"><label>${T("Tipo")} <select id="k"><option value="url">${T("Indirizzo web o testo")}</option><option value="wifi">Wi-Fi</option></select></label>
-      <div id="u">${field("tx", "Indirizzo o testo", "https://printpromptapp.com")}</div>
-      <div id="w" hidden>${field("ss", "Nome della rete", "")}${field("pw", "Password", "", 'type="password" autocomplete="off"')}</div>
-      ${field("s", "Lato (mm)", 60, 'type="number" min="25" max="200"')}
-      <label class="check"><input type="checkbox" id="ho" checked> ${T("Occhiello per appenderlo")}</label>
-      <button class="btn" id="go">${T("Crea il modello")}</button></div><div id="out"></div>
-    <p class="small muted">${T("Per leggerlo bene: QR scuro su base chiara (cambio di filamento all'altezza della base) e almeno 40 mm di lato. La password del Wi-Fi resta nel tuo browser.")}</p>`);
-  $("k").onchange = () => { const w = $("k").value === "wifi"; $("w").hidden = !w; $("u").hidden = w; };
-  $("go").onclick = async () => {
-    const text = $("k").value === "wifi" ? G.wifiText($("ss").value.trim(), $("pw").value) : $("tx").value.trim();
-    if (!text) return toast(t("Scrivi cosa deve contenere il QR."));
-    const { qrcode } = await import("../vendor/qrcode.mjs");
-    qrcode.stringToBytes = (s) => Array.from(new TextEncoder().encode(s));
-    const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make();
-    const n = q.getModuleCount();
-    const m = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => q.isDark(y, x)));
-    renderScad(out(), G.qrScad(m, { size: Math.max(25, val("s", 60)), hole: $("ho").checked }), {}, "qr.stl");
-  };
-}
-
-// ---------------------------------------------------------------- 67 · svuotamento per la resina
-export function hollowTool() {
-  page(t("Svuota per la resina"), `<p class="muted">${T("Rende cavo il pezzo e aggiunge i fori per far uscire la resina: meno resina e meno costo. Va bene per forme piene e tondeggianti (statuine, busti, sfere); per pezzi sottili o con braccia lunghe usa lo svuotamento dello slicer.")}</p>
-    <div class="card"><div class="row wrap"><button class="btn" id="open">📂 ${T("Apri un modello")}</button>${state.stl?.pos ? `<button class="btn ghost" id="cur">${T("Usa il modello caricato")}</button>` : ""}</div>
+      <button class="btn" id="go">${e("Crea il modello")}</button></div><div id="out"></div>
+    <p class="small muted">${e("Misure standard: punti da 1,5 mm alti 0,6 mm, 2,5 mm tra i punti, 6,2 mm tra le celle. Stampa piatta con strato da 0,12 mm.")}</p>`);const l=()=>{t("pv").textContent=r.brailleCells(t("tx").value).map(o=>o.map(i=>String.fromCodePoint(10240+i.reduce((n,p)=>n|1<<p-1,0))).join("")).join(`
+`)};t("tx").oninput=l,l(),t("go").onclick=()=>$(h(),r.brailleScad({text:t("tx").value,printed:t("pr").checked}),{},"braille.stl")}export function qrTool(){b(d("QR code in rilievo"),`<div class="card"><label>${e("Tipo")} <select id="k"><option value="url">${e("Indirizzo web o testo")}</option><option value="wifi">Wi-Fi</option></select></label>
+      <div id="u">${m("tx","Indirizzo o testo","https://printpromptapp.com")}</div>
+      <div id="w" hidden>${m("ss","Nome della rete","")}${m("pw","Password","",'type="password" autocomplete="off"')}</div>
+      ${m("s","Lato (mm)",60,'type="number" min="25" max="200"')}
+      <label class="check"><input type="checkbox" id="ho" checked> ${e("Occhiello per appenderlo")}</label>
+      <button class="btn" id="go">${e("Crea il modello")}</button></div><div id="out"></div>
+    <p class="small muted">${e("Per leggerlo bene: QR scuro su base chiara (cambio di filamento all'altezza della base) e almeno 40 mm di lato. La password del Wi-Fi resta nel tuo browser.")}</p>`),t("k").onchange=()=>{const l=t("k").value==="wifi";t("w").hidden=!l,t("u").hidden=l},t("go").onclick=async()=>{const l=t("k").value==="wifi"?r.wifiText(t("ss").value.trim(),t("pw").value):t("tx").value.trim();if(!l)return y(d("Scrivi cosa deve contenere il QR."));const{qrcode:o}=await import("../vendor/qrcode.mjs");o.stringToBytes=u=>Array.from(new TextEncoder().encode(u));const i=o(0,"M");i.addData(l,"Byte"),i.make();const n=i.getModuleCount(),p=Array.from({length:n},(u,v)=>Array.from({length:n},(a,s)=>i.isDark(v,s)));$(h(),r.qrScad(p,{size:Math.max(25,c("s",60)),hole:t("ho").checked}),{},"qr.stl")}}export function hollowTool(){b(d("Svuota per la resina"),`<p class="muted">${e("Rende cavo il pezzo e aggiunge i fori per far uscire la resina: meno resina e meno costo. Va bene per forme piene e tondeggianti (statuine, busti, sfere); per pezzi sottili o con braccia lunghe usa lo svuotamento dello slicer.")}</p>
+    <div class="card"><div class="row wrap"><button class="btn" id="open">📂 ${e("Apri un modello")}</button>${f.stl?.pos?`<button class="btn ghost" id="cur">${e("Usa il modello caricato")}</button>`:""}</div>
       <p class="small" id="nm"></p>
-      ${field("w", "Spessore delle pareti (mm)", 2, 'type="number" step="0.5" min="1" max="6"')}${field("n", "Fori di drenaggio", 2, 'type="number" min="1" max="6"')}${field("d", "Diametro dei fori (mm)", 3, 'type="number" step="0.5" min="1.5" max="8"')}
-      <p class="small" id="sv"></p><button class="btn" id="go" disabled>${T("Svuota")}</button></div><div id="out"></div>`);
-  let model = null;
-  const set = (m) => {
-    model = m; $("go").disabled = false; $("nm").textContent = m.name;
-    const a = analyze(m.pos);
-    $("sv").textContent = t("Volume pieno {0} cm³ · resina risparmiata ≈ {1} ml", num(a.cm3, 1), num(G.hollowSaving(a, a.cm3, val("w", 2)), 1));
-  };
-  $("open").onclick = async () => { try { const m = await pickModelFile(); if (m) set(m); } catch (e) { toast(errText(e)); } };
-  $("cur")?.addEventListener("click", () => set({ name: state.stl.name, pos: state.stl.pos }));
-  $("go").onclick = async () => {
-    const { writeStl } = await import("../stl.js");
-    const a = analyze(model.pos);
-    const box = { x: a.x, y: a.y, z: a.z, cx: (a.min[0] + a.max[0]) / 2, cy: (a.min[1] + a.max[1]) / 2, cz: (a.min[2] + a.max[2]) / 2 };
-    const stl = new Uint8Array(await new Blob([writeStl(model.pos, "model")]).arrayBuffer());
-    renderScad(out(), G.hollowScad(box, { wall: val("w", 2), holes: Math.round(val("n", 2)), holeD: val("d", 3) }), { "model.stl": stl }, model.name.replace(/\.\w+$/, "") + "-cavo.stl");
-  };
-}
-
-// ---------------------------------------------------------------- 74 · riempimento consigliato
-const USES = [["decor", "Decorativo, da guardare"], ["spare", "Ricambio di casa"], ["mech", "Pezzo meccanico sotto sforzo"], ["outdoor", "Da tenere all'aperto"], ["flex", "Morbido, flessibile"]];
-export function infillTool() {
-  page(t("Riempimento consigliato"), `<div class="card"><label>${T("A cosa serve il pezzo?")} <select id="u">${USES.map(([k, l]) => `<option value="${k}">${T(l)}</option>`).join("")}</select></label>
-      <label>${T("Materiale")} <select id="m">${["PLA", "PETG", "ASA", "ABS", "TPU", "PA"].map((m) => `<option>${m}</option>`).join("")}</select></label></div>
-    <div class="card" id="res"></div>`);
-  const show = () => {
-    const a = G.infillAdvice($("u").value, $("m").value);
-    $("res").innerHTML = `<table class="calc"><tr><td>${T("Riempimento")}</td><td><strong>${a.infill}%</strong> (${esc(a.pattern)})</td></tr>
-      <tr><td>${T("Pareti")}</td><td><strong>${a.walls}</strong></td></tr><tr><td>${T("Strati sopra e sotto")}</td><td><strong>${a.top}</strong></td></tr>
-      <tr><td>${T("Altezza strato")}</td><td><strong>${String(a.layer).replace(".", ",")} mm</strong></td></tr></table>
-      <p class="small">${T(a.why)}</p>${a.note ? `<p class="small bad">⚠️ ${T(a.note)}</p>` : ""}
-      <a class="btn ghost small" href="#/strumenti/3mf?u=${esc($("u").value)}&m=${esc($("m").value)}">🎨 ${T("Prepara il 3MF con queste impostazioni")}</a>`;
-  };
-  $("u").onchange = show; $("m").onchange = show; show();
-}
-
-// ---------------------------------------------------------------- 75 + 76 · 3MF con impostazioni e un colore per parte
-export async function threeMfTool() {
-  const q = new URLSearchParams(location.hash.split("?")[1] || "");
-  page(t("3MF con impostazioni e colori"), `<p class="muted">${T("Il file 3MF si apre in PrusaSlicer, OrcaSlicer o Bambu Studio già appoggiato sul piatto, con materiale, strato e riempimento. Se il modello ha più parti staccate, scegli un colore per ciascuna.")}</p>
-    <div class="card"><div class="row wrap"><button class="btn" id="open">📂 ${T("Apri un modello")}</button>${state.stl?.pos ? `<button class="btn ghost" id="cur">${T("Usa il modello caricato")}</button>` : ""}</div>
+      ${m("w","Spessore delle pareti (mm)",2,'type="number" step="0.5" min="1" max="6"')}${m("n","Fori di drenaggio",2,'type="number" min="1" max="6"')}${m("d","Diametro dei fori (mm)",3,'type="number" step="0.5" min="1.5" max="8"')}
+      <p class="small" id="sv"></p><button class="btn" id="go" disabled>${e("Svuota")}</button></div><div id="out"></div>`);let l=null;const o=i=>{l=i,t("go").disabled=!1,t("nm").textContent=i.name;const n=T(i.pos);t("sv").textContent=d("Volume pieno {0} cm³ · resina risparmiata ≈ {1} ml",w(n.cm3,1),w(r.hollowSaving(n,n.cm3,c("w",2)),1))};t("open").onclick=async()=>{try{const i=await M();i&&o(i)}catch(i){y(k(i))}},t("cur")?.addEventListener("click",()=>o({name:f.stl.name,pos:f.stl.pos})),t("go").onclick=async()=>{const{writeStl:i}=await import("../stl.js"),n=T(l.pos),p={x:n.x,y:n.y,z:n.z,cx:(n.min[0]+n.max[0])/2,cy:(n.min[1]+n.max[1])/2,cz:(n.min[2]+n.max[2])/2},u=new Uint8Array(await new Blob([i(l.pos,"model")]).arrayBuffer());$(h(),r.hollowScad(p,{wall:c("w",2),holes:Math.round(c("n",2)),holeD:c("d",3)}),{"model.stl":u},l.name.replace(/\.\w+$/,"")+"-cavo.stl")}}const P=[["decor","Decorativo, da guardare"],["spare","Ricambio di casa"],["mech","Pezzo meccanico sotto sforzo"],["outdoor","Da tenere all'aperto"],["flex","Morbido, flessibile"]];export function infillTool(){b(d("Riempimento consigliato"),`<div class="card"><label>${e("A cosa serve il pezzo?")} <select id="u">${P.map(([o,i])=>`<option value="${o}">${e(i)}</option>`).join("")}</select></label>
+      <label>${e("Materiale")} <select id="m">${["PLA","PETG","ASA","ABS","TPU","PA"].map(o=>`<option>${o}</option>`).join("")}</select></label></div>
+    <div class="card" id="res"></div>`);const l=()=>{const o=r.infillAdvice(t("u").value,t("m").value);t("res").innerHTML=`<table class="calc"><tr><td>${e("Riempimento")}</td><td><strong>${o.infill}%</strong> (${x(o.pattern)})</td></tr>
+      <tr><td>${e("Pareti")}</td><td><strong>${o.walls}</strong></td></tr><tr><td>${e("Strati sopra e sotto")}</td><td><strong>${o.top}</strong></td></tr>
+      <tr><td>${e("Altezza strato")}</td><td><strong>${String(o.layer).replace(".",",")} mm</strong></td></tr></table>
+      <p class="small">${e(o.why)}</p>${o.note?`<p class="small bad">⚠️ ${e(o.note)}</p>`:""}
+      <a class="btn ghost small" href="#/strumenti/3mf?u=${x(t("u").value)}&m=${x(t("m").value)}">🎨 ${e("Prepara il 3MF con queste impostazioni")}</a>`};t("u").onchange=l,t("m").onchange=l,l()}export async function threeMfTool(){const l=new URLSearchParams(location.hash.split("?")[1]||"");b(d("3MF con impostazioni e colori"),`<p class="muted">${e("Il file 3MF si apre in PrusaSlicer, OrcaSlicer o Bambu Studio già appoggiato sul piatto, con materiale, strato e riempimento. Se il modello ha più parti staccate, scegli un colore per ciascuna.")}</p>
+    <div class="card"><div class="row wrap"><button class="btn" id="open">📂 ${e("Apri un modello")}</button>${f.stl?.pos?`<button class="btn ghost" id="cur">${e("Usa il modello caricato")}</button>`:""}</div>
       <p class="small" id="nm"></p><div id="parts"></div><p class="small" id="ex"></p></div>
-    <div class="card"><label>${T("A cosa serve il pezzo?")} <select id="u">${USES.map(([k, l]) => `<option value="${k}"${q.get("u") === k ? " selected" : ""}>${T(l)}</option>`).join("")}</select></label>
-      <label>${T("Materiale")} <select id="m">${["PLA", "PETG", "ASA", "ABS", "TPU", "PA"].map((m) => `<option${q.get("m") === m ? " selected" : ""}>${m}</option>`).join("")}</select></label>
-      <label>${T("Piatto della stampante (mm)")} <select id="bed"><option value="220">220 × 220</option><option value="256">256 × 256 (Bambu)</option><option value="250">250 × 210 (Prusa MK4)</option><option value="180">180 × 180</option><option value="350">350 × 350</option></select></label>
-      <button class="btn" id="go" disabled>⬇️ ${T("Scarica il 3MF")}</button></div><div id="pv"></div>`);
-  let name = "modello", parts = [];
-  const fee = Number(await rpcOr("pp_public_flag56", { p_key: "color_change_fee" }, null)) || 0.5;
-  const showParts = () => {
-    $("parts").innerHTML = parts.length > 1 ? parts.map((p, i) => `<div class="row"><input type="color" data-i="${i}" value="${esc(p.color)}" style="width:48px;height:36px;padding:0">
-      <input data-n="${i}" value="${esc(p.name)}" maxlength="40" class="grow"><span class="small muted">${(p.pos.length / 9).toLocaleString()} ${T("triangoli")}</span></div>`).join("")
-      : `<p class="small muted">${T("Il modello è un pezzo unico: un solo colore.")}</p>`;
-    $("parts").querySelectorAll("[data-i]").forEach((el) => (el.oninput = () => { parts[el.dataset.i].color = el.value; extra(); }));
-    $("parts").querySelectorAll("[data-n]").forEach((el) => (el.oninput = () => { parts[el.dataset.n].name = el.value; }));
-    extra();
-  };
-  const extra = () => {
-    const e = G.colorsExtra(parts.map((p) => p.color), fee, 1);
-    $("ex").textContent = parts.length > 1 ? (e > 0 ? t("Cambi colore: circa {0} € in più a pezzo (lo conferma il maker)", num(e, 2)) : t("Un solo colore: nessun costo in più")) : "";
-  };
-  const set = (m) => {
-    name = m.name.replace(/\.\w+$/, "");
-    const split = G.splitParts(m.pos);
-    const palette = ["#E0245E", "#1D9BF0", "#FFD400", "#00BA7C", "#7856FF", "#FFFFFF", "#333333"];
-    parts = split.map((pos, i) => ({ pos, name: t("Parte {0}", i + 1), color: palette[i % palette.length] }));
-    $("nm").textContent = t("{0}: {1} parti", m.name, parts.length);
-    $("go").disabled = false; showParts();
-    modelBar($("pv"), m.pos, name + ".stl");
-  };
-  $("open").onclick = async () => { try { const m = await pickModelFile(); if (m) set(m); } catch (e) { toast(errText(e)); } };
-  $("cur")?.addEventListener("click", () => set({ name: state.stl.name, pos: state.stl.pos }));
-  $("go").onclick = async () => {
-    const a = G.infillAdvice($("u").value, $("m").value), b = Number($("bed").value);
-    const files = G.threeMfFiles(parts, { ...a, material: $("m").value, bed: b === 250 ? [250, 210] : [b, b] });
-    const { zip } = await import("../slicer.js");
-    saveBlob(await zip(files), name + ".3mf");
-    state.partColors56 = parts.length > 1 ? parts.map((p, i) => ({ part: i + 1, name: p.name, color: p.color })) : null;
-    toast(t("3MF pronto"));
-  };
-}
+    <div class="card"><label>${e("A cosa serve il pezzo?")} <select id="u">${P.map(([a,s])=>`<option value="${a}"${l.get("u")===a?" selected":""}>${e(s)}</option>`).join("")}</select></label>
+      <label>${e("Materiale")} <select id="m">${["PLA","PETG","ASA","ABS","TPU","PA"].map(a=>`<option${l.get("m")===a?" selected":""}>${a}</option>`).join("")}</select></label>
+      <label>${e("Piatto della stampante (mm)")} <select id="bed"><option value="220">220 × 220</option><option value="256">256 × 256 (Bambu)</option><option value="250">250 × 210 (Prusa MK4)</option><option value="180">180 × 180</option><option value="350">350 × 350</option></select></label>
+      <button class="btn" id="go" disabled>⬇️ ${e("Scarica il 3MF")}</button></div><div id="pv"></div>`);let o="modello",i=[];const n=Number(await C("pp_public_flag56",{p_key:"color_change_fee"},null))||.5,p=()=>{t("parts").innerHTML=i.length>1?i.map((a,s)=>`<div class="row"><input type="color" data-i="${s}" value="${x(a.color)}" style="width:48px;height:36px;padding:0">
+      <input data-n="${s}" value="${x(a.name)}" maxlength="40" class="grow"><span class="small muted">${(a.pos.length/9).toLocaleString()} ${e("triangoli")}</span></div>`).join(""):`<p class="small muted">${e("Il modello è un pezzo unico: un solo colore.")}</p>`,t("parts").querySelectorAll("[data-i]").forEach(a=>a.oninput=()=>{i[a.dataset.i].color=a.value,u()}),t("parts").querySelectorAll("[data-n]").forEach(a=>a.oninput=()=>{i[a.dataset.n].name=a.value}),u()},u=()=>{const a=r.colorsExtra(i.map(s=>s.color),n,1);t("ex").textContent=i.length>1?a>0?d("Cambi colore: circa {0} € in più a pezzo (lo conferma il maker)",w(a,2)):d("Un solo colore: nessun costo in più"):""},v=a=>{o=a.name.replace(/\.\w+$/,"");const s=r.splitParts(a.pos),g=["#E0245E","#1D9BF0","#FFD400","#00BA7C","#7856FF","#FFFFFF","#333333"];i=s.map((S,z)=>({pos:S,name:d("Parte {0}",z+1),color:g[z%g.length]})),t("nm").textContent=d("{0}: {1} parti",a.name,i.length),t("go").disabled=!1,p(),D(t("pv"),a.pos,o+".stl")};t("open").onclick=async()=>{try{const a=await M();a&&v(a)}catch(a){y(k(a))}},t("cur")?.addEventListener("click",()=>v({name:f.stl.name,pos:f.stl.pos})),t("go").onclick=async()=>{const a=r.infillAdvice(t("u").value,t("m").value),s=Number(t("bed").value),g=r.threeMfFiles(i,{...a,material:t("m").value,bed:s===250?[250,210]:[s,s]}),{zip:S}=await import("../slicer.js");L(await S(g),o+".3mf"),f.partColors56=i.length>1?i.map((z,A)=>({part:A+1,name:z.name,color:z.color})):null,y(d("3MF pronto"))}}

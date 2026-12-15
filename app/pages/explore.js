@@ -1,696 +1,184 @@
-// PrintPrompt web — 113 · Esplora: mappa e elenco dei maker con filtri, pagina del maker, vetrina,
-// confronto, catalogo delle stampanti. Stesse funzioni del database dell'app (MapScreen, MakerDetailScreen…).
-import {
-  sb, state, t, T, esc, u, view, $, rpc, rpcOr, q, toast, errText, isGuest, myId, setTitle, backBar, empty, loading, chip,
-  confirmBox, formBox, dialog, wire, act, avatar, photo, fmtDay, fmtTime, euro, num, km, stars, needAccount, share, every,
-  hasRoute, parseDecimal, fmtMinutes, PLAY_URL, onLeave, locale,
-} from "../core.js";
-import { quote, MATERIALS, PRICING, shipCost } from "../estimate.js";
-import { loadStlFile, size as sizeLabel } from "../stl.js";
-import { MODEL_ACCEPT } from "../formats.js";
-import { embedDialog } from "../embed.js";
-import { ic } from "../icons.js";
-
-const ITALY = [12.5, 42.5];
-const skeleton = (n) => `<div aria-busy="true" aria-label="${esc(t("Carico…"))}">` + Array.from({ length: n }, () => `<div class="skel" aria-hidden="true"><i class="a"></i><div class="grow"><i class="l"></i><i class="m"></i></div></div>`).join("") + "</div>";
-const fav = { async get(id) { if (isGuest()) return false; const r = await sb.from("favorite_makers").select("maker_id").eq("user_id", myId()).eq("maker_id", id).maybeSingle(); return !!r.data; } };
-const compareIds = () => { try { return JSON.parse(localStorage.getItem("pp_compare") || "[]"); } catch (_) { return []; } };
-const setCompare = (ids) => { try { localStorage.setItem("pp_compare", JSON.stringify(ids.slice(-4))); } catch (_) {} };
-const hoursText = (h) => (h ? `${(h.days || []).map((d) => new Date(2024, 0, d).toLocaleDateString(locale(), { weekday: "short" })).join(" ")} ${h.from}–${h.to}` : "");
-const respText = (hours) => hours == null ? "" : hours < 1 ? t("meno di un'ora") : hours < 1.5 ? t("circa 1 ora") : hours < 24 ? t("circa {0} ore", Math.round(hours)) : hours < 36 ? t("circa 1 giorno") : t("circa {0} giorni", Math.round(hours / 24));
-
-/** Segnala un contenuto (profilo, foto, recensione, richiesta), come ReportDialog nell'app. */
-export async function reportDialog(type, targetId) {
-  if (needAccount(t("Per segnalare serve un account gratuito."))) return;
-  const reasons = [["spam", t("Spam o pubblicità")], ["fake", t("Profilo falso o truffa")], ["offensive", t("Contenuto offensivo")], ["inappropriate", t("Foto inappropriata")], ["other", t("Altro")]];
-  const r = await formBox({ title: t("Segnala"), text: t("Ci arriva in forma anonima: controlliamo e, se serve, interveniamo."),
-    fields: [{ id: "reason", type: "select", value: "spam", options: reasons }, { id: "details", label: t("Dettagli (facoltativi)"), type: "textarea", max: 500 }], ok: t("Invia segnalazione") });
-  if (!r) return;
-  try { await rpc("report_submit", { p_type: type, p_target: targetId, p_reason: r.reason, p_details: r.details || "" }); toast(t("Segnalazione inviata: grazie!")); } catch (e) { toast(errText(e)); }
-}
-
-// ================================================================ Esplora
-export async function explore() {
-  setTitle("");
-  const params = new URLSearchParams(location.hash.split("?")[1] || "");
-  const f = { tech: null, mat: params.get("mat") || null, pickup: false, shipping: false, now: false, sort: "near", within: null, open: false, printer: "", color: "", heat: false, access: false, lang: "" };
-  const v = view();
-  const shortcuts = [["#/aperte/nuova", "megaphone", "Richiesta aperta"], ["#/calcola", "calc", "Calcola prezzo"], ["#/catalogo", "printer", "Stampanti"],
-    ["#/preferiti", "heart", "Preferiti"], ["#/pagamenti", "card", "Pagamenti"], ["#/modelli", "box", "I miei modelli"], ["#/invita", "gift", "Invita amici"], ["#/maker/profilo", "wrench", "Diventa maker"]]
-    .filter(([h]) => hasRoute(h));
-  v.innerHTML = `
+import{sb as q,state as X,t as s,T as e,esc as r,u as Me,view as N,$ as c,rpc as O,rpcOr as x,q as L,toast as k,errText as I,isGuest as Y,myId as V,setTitle as G,backBar as J,empty as Q,loading as ie,chip as P,formBox as ce,dialog as ve,wire as Le,avatar as Z,photo as j,fmtDay as ee,euro as A,num as _,km as fe,stars as Pe,needAccount as K,share as $e,every as Te,hasRoute as pe,parseDecimal as oe,fmtMinutes as _e,PLAY_URL as je,onLeave as De,locale as be}from"../core.js";import{quote as ye,MATERIALS as Re,PRICING as Ae,shipCost as Ie}from"../estimate.js";import{loadStlFile as ke,size as ae}from"../stl.js";import{MODEL_ACCEPT as we}from"../formats.js";import{embedDialog as Ne}from"../embed.js";import{ic as U}from"../icons.js";const Ee=[12.5,42.5],He=o=>`<div aria-busy="true" aria-label="${r(s("Carico…"))}">`+Array.from({length:o},()=>'<div class="skel" aria-hidden="true"><i class="a"></i><div class="grow"><i class="l"></i><i class="m"></i></div></div>').join("")+"</div>",Oe={async get(o){return Y()?!1:!!(await q.from("favorite_makers").select("maker_id").eq("user_id",V()).eq("maker_id",o).maybeSingle()).data}},de=()=>{try{return JSON.parse(localStorage.getItem("pp_compare")||"[]")}catch{return[]}},qe=o=>{try{localStorage.setItem("pp_compare",JSON.stringify(o.slice(-4)))}catch{}},Fe=o=>o?`${(o.days||[]).map(a=>new Date(2024,0,a).toLocaleDateString(be(),{weekday:"short"})).join(" ")} ${o.from}–${o.to}`:"",xe=o=>o==null?"":o<1?s("meno di un'ora"):o<1.5?s("circa 1 ora"):o<24?s("circa {0} ore",Math.round(o)):o<36?s("circa 1 giorno"):s("circa {0} giorni",Math.round(o/24));export async function reportDialog(o,a){if(K(s("Per segnalare serve un account gratuito.")))return;const t=[["spam",s("Spam o pubblicità")],["fake",s("Profilo falso o truffa")],["offensive",s("Contenuto offensivo")],["inappropriate",s("Foto inappropriata")],["other",s("Altro")]],g=await ce({title:s("Segnala"),text:s("Ci arriva in forma anonima: controlliamo e, se serve, interveniamo."),fields:[{id:"reason",type:"select",value:"spam",options:t},{id:"details",label:s("Dettagli (facoltativi)"),type:"textarea",max:500}],ok:s("Invia segnalazione")});if(g)try{await O("report_submit",{p_type:o,p_target:a,p_reason:g.reason,p_details:g.details||""}),k(s("Segnalazione inviata: grazie!"))}catch(p){k(I(p))}}export async function explore(){G("");const o=new URLSearchParams(location.hash.split("?")[1]||""),a={tech:null,mat:o.get("mat")||null,pickup:!1,shipping:!1,now:!1,sort:"near",within:null,open:!1,printer:"",color:"",heat:!1,access:!1,lang:""},t=N(),g=[["#/aperte/nuova","megaphone","Richiesta aperta"],["#/calcola","calc","Calcola prezzo"],["#/catalogo","printer","Stampanti"],["#/preferiti","heart","Preferiti"],["#/pagamenti","card","Pagamenti"],["#/modelli","box","I miei modelli"],["#/invita","gift","Invita amici"],["#/maker/profilo","wrench","Diventa maker"]].filter(([l])=>pe(l));t.innerHTML=`
     <div class="explore">
     <div class="ex-float">
-      <h1 class="sr-only">${T("Dove vuoi stampare?")}</h1>
-      <form class="ex-search" id="place" role="search">${ic("search", 20)}<input type="search" id="pq" placeholder="${T("Dove vuoi stampare?")}" aria-label="${T("Città o indirizzo")}">
-        <button type="button" class="btn round" id="near" aria-label="${T("Vicino a me")}" title="${T("Vicino a me")}">${ic("locate", 18)}</button></form>
+      <h1 class="sr-only">${e("Dove vuoi stampare?")}</h1>
+      <form class="ex-search" id="place" role="search">${U("search",20)}<input type="search" id="pq" placeholder="${e("Dove vuoi stampare?")}" aria-label="${e("Città o indirizzo")}">
+        <button type="button" class="btn round" id="near" aria-label="${e("Vicino a me")}" title="${e("Vicino a me")}">${U("locate",18)}</button></form>
       <div class="ex-chips" id="fbar">
-        <label class="chip"><input type="radio" name="tech" value="" checked> ${T("Tutti")}</label>
-        <label class="chip"><input type="radio" name="tech" value="FDM"> ${T("Filamento")}</label>
-        <label class="chip"><input type="radio" name="tech" value="Resina"> ${T("Resina")}</label>
-        <button type="button" class="fbtn" id="ftoggle" aria-expanded="false" aria-controls="fpanel">${ic("filter", 16)} ${T("Filtri")}</button>
+        <label class="chip"><input type="radio" name="tech" value="" checked> ${e("Tutti")}</label>
+        <label class="chip"><input type="radio" name="tech" value="FDM"> ${e("Filamento")}</label>
+        <label class="chip"><input type="radio" name="tech" value="Resina"> ${e("Resina")}</label>
+        <button type="button" class="fbtn" id="ftoggle" aria-expanded="false" aria-controls="fpanel">${U("filter",16)} ${e("Filtri")}</button>
       </div>
       <div class="fpanel" id="fpanel" hidden>
-        <select id="mat" aria-label="${T("Materiale")}" style="width:auto"><option value="">${T("Qualsiasi materiale")}</option>${MATERIALS.ALL.map((m) => `<option ${f.mat === m ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
+        <select id="mat" aria-label="${e("Materiale")}" style="width:auto"><option value="">${e("Qualsiasi materiale")}</option>${Re.ALL.map(l=>`<option ${a.mat===l?"selected":""}>${r(l)}</option>`).join("")}</select>
         <div class="row">
-          <label class="chip"><input type="checkbox" id="fp"> ${T("Ritiro di persona")}</label>
-          <label class="chip"><input type="checkbox" id="fs"> ${T("Spedizione")}</label>
-          <label class="chip"><input type="checkbox" id="fn"> ${T("Disponibili ora")}</label>
+          <label class="chip"><input type="checkbox" id="fp"> ${e("Ritiro di persona")}</label>
+          <label class="chip"><input type="checkbox" id="fs"> ${e("Spedizione")}</label>
+          <label class="chip"><input type="checkbox" id="fn"> ${e("Disponibili ora")}</label>
         </div>
-        <p class="lbl">${T("Ordina per")}</p>
-        <div class="row" id="sorts">${[["near", "Più vicini"], ["price", "Prezzo"], ["rating", "Voto"], ["resp", "Rispondono prima"], ["value", "Qualità/prezzo"]].map(([k, l]) => `<label class="chip"><input type="radio" name="sort" value="${k}" ${k === "near" ? "checked" : ""}> ${T(l)}</label>`).join("")}</div>
-        <div class="row"><button type="button" class="btn ghost small" id="more">${T("Altri filtri")}</button>
-          <button type="button" class="btn ghost small" id="reset">${T("Azzera")}</button></div>
+        <p class="lbl">${e("Ordina per")}</p>
+        <div class="row" id="sorts">${[["near","Più vicini"],["price","Prezzo"],["rating","Voto"],["resp","Rispondono prima"],["value","Qualità/prezzo"]].map(([l,m])=>`<label class="chip"><input type="radio" name="sort" value="${l}" ${l==="near"?"checked":""}> ${e(m)}</label>`).join("")}</div>
+        <div class="row"><button type="button" class="btn ghost small" id="more">${e("Altri filtri")}</button>
+          <button type="button" class="btn ghost small" id="reset">${e("Azzera")}</button></div>
       </div>
     </div>
     <div id="map"></div>
     <section class="ex-sheet" aria-labelledby="count">
       <div class="handle" aria-hidden="true"></div>
       <div id="ongoing"></div>
-      <div class="ex-head"><h2 class="grow" id="count">${T("Cerco i maker…")}</h2></div>
-      <div class="ex-cta"><button type="button" class="btn ink" id="upstl">${ic("upload", 20)} ${T("Carica STL")}</button>
-        <a class="btn ai" href="#/crea">${ic("sparkle", 20)} ${T("Crea con l'AI")}</a></div>
+      <div class="ex-head"><h2 class="grow" id="count">${e("Cerco i maker…")}</h2></div>
+      <div class="ex-cta"><button type="button" class="btn ink" id="upstl">${U("upload",20)} ${e("Carica STL")}</button>
+        <a class="btn ai" href="#/crea">${U("sparkle",20)} ${e("Crea con l'AI")}</a></div>
       <div class="list" id="makers"></div>
-      ${shortcuts.length ? `<h2 class="sub">${T("Suggerimenti")}</h2><div class="shortcuts">${shortcuts.map(([h, i, l]) => `<a class="shortcut" href="${h}">${ic(i, 20)}${T(l)}</a>`).join("")}</div>` : ""}
-      <div class="banner">${ic("phone", 20)}<span class="grow">${T("L'app Android ha anche avvisi sul telefono, widget e collegamento alla stampante.")}</span><a class="btn small" href="${PLAY_URL}" target="_blank" rel="noopener">${T("Scarica l'app")}</a></div>
+      ${g.length?`<h2 class="sub">${e("Suggerimenti")}</h2><div class="shortcuts">${g.map(([l,m,u])=>`<a class="shortcut" href="${l}">${U(m,20)}${e(u)}</a>`).join("")}</div>`:""}
+      <div class="banner">${U("phone",20)}<span class="grow">${e("L'app Android ha anche avvisi sul telefono, widget e collegamento alla stampante.")}</span><a class="btn small" href="${je}" target="_blank" rel="noopener">${e("Scarica l'app")}</a></div>
     </section>
-    </div>`;
-  ongoingCard().catch(() => {});
-  let map = null;
-  try {
-    map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/liberty", center: ITALY, zoom: 5 });
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
-    onLeave(() => map.remove());
-  } catch (_) { $("map").innerHTML = `<p class="center muted">${T("Mappa non disponibile")}</p>`; }
-  let markers = [], list = [], live = {}, resp = {}, extra = {}, ex53 = {}, sites53 = [], center = { lat: +(params.get("lat") || 42.5), lng: +(params.get("lng") || 12.5) }, radius = +(params.get("r") || 900);
-  if (params.get("lat") && map) map.jumpTo({ center: [center.lng, center.lat], zoom: radius > 200 ? 6 : 10 });
-
-  async function load() {
-    $("count").textContent = t("Cerco i maker…");
-    if (!list.length) $("makers").innerHTML = skeleton(3);
-    try {
-      list = await rpc("nearby_makers", { p_lat: center.lat, p_lng: center.lng, p_radius_km: radius,
-        p_technology: f.tech || null, p_material: f.mat || null, p_pickup: f.pickup || null, p_shipping: f.shipping || null });
-    } catch (e) { $("count").textContent = errText(e); return; }
-    const ids = list.map((m) => m.id);
-    const [lv, rm] = await Promise.all([rpcOr("makers_live", { p_ids: ids }, []), rpcOr("makers_response_minutes", { p_ids: ids }, [])]);
-    live = Object.fromEntries(lv.map((x) => [x.id, x]));
-    resp = Object.fromEntries(rm.map((x) => [x.maker_id, +x.minutes]));
-    // Migliorie 53: sede accessibile, lingue, in evidenza (44, 45, 62) e altre sedi dei maker (57)
-    await import("./extra53.js").then((x) => x.exploreData53(ids, center.lat, center.lng, radius)).then((d) => { ex53 = d.ex; sites53 = d.sites; }).catch(() => {});
-    if (f.open || f.within || f.printer || f.color) await loadExtra(ids);
-    render();
-  }
-  async function loadExtra(ids) {
-    const few = ids.slice(0, 60);
-    const [mk, pr, fl, qu] = await Promise.all([
-      f.open ? q(sb.from("makers").select("id,hours").in("id", few)).catch(() => []) : [],
-      f.printer ? q(sb.from("maker_printers").select("maker_id,nickname,model:printer_models(brand,model)").in("maker_id", few).eq("active", true)).catch(() => []) : [],
-      f.color ? q(sb.from("filament_stock").select("maker_id,color").in("maker_id", few).gt("grams", 0)).catch(() => []) : [],
-      f.within ? Promise.all(few.slice(0, 30).map((id) => rpcOr("maker_queue", { p_maker: id }, 0).then((n) => [id, n]))) : [],
-    ]);
-    extra = {};
-    for (const id of few) extra[id] = { hours: mk.find((x) => x.id === id)?.hours, printers: pr.filter((x) => x.maker_id === id), colors: fl.filter((x) => x.maker_id === id).map((x) => x.color), queue: (qu.find((x) => x[0] === id) || [])[1] };
-  }
-  const openNow = (h) => { if (!h) return false; const d = new Date(); const wd = ((d.getDay() + 6) % 7) + 1; return (h.days || []).includes(wd) && d.getHours() >= h.from && d.getHours() < h.to; };
-  function filtered() {
-    let out = list.filter((m) => !f.now || live[m.id]?.available);
-    if (f.open) out = out.filter((m) => openNow(extra[m.id]?.hours));
-    if (f.printer) out = out.filter((m) => (extra[m.id]?.printers || []).some((p) => `${p.nickname} ${p.model?.brand} ${p.model?.model}`.toLowerCase().includes(f.printer.toLowerCase())));
-    if (f.color) out = out.filter((m) => (extra[m.id]?.colors || []).some((c) => (c || "").toLowerCase().includes(f.color.toLowerCase())));
-    if (f.within) out = out.filter((m) => { const qd = extra[m.id]?.queue; return qd == null || 1 + qd + (f.shipping ? 2 : 0) <= f.within; });
-    if (f.access) out = out.filter((m) => ex53[m.id]?.accessible);
-    if (f.lang) out = out.filter((m) => (ex53[m.id]?.languages || []).includes(f.lang));
-    const by = {
-      near: (a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9),
-      price: (a, b) => (a.min_hourly_rate ?? 1e9) - (b.min_hourly_rate ?? 1e9),
-      rating: (a, b) => (b.rating_avg ?? 0) - (a.rating_avg ?? 0) || (b.rating_count ?? 0) - (a.rating_count ?? 0),
-      resp: (a, b) => (resp[a.id] ?? 1e9) - (resp[b.id] ?? 1e9),
-      value: (a, b) => ((b.rating_avg ?? 3) / (b.min_hourly_rate || 1)) - ((a.rating_avg ?? 3) / (a.min_hourly_rate || 1)),
-    };
-    out.sort(by[f.sort]);
-    return [...out.filter((m) => ex53[m.id]?.featured), ...out.filter((m) => !ex53[m.id]?.featured)];   // 62 · in evidenza per primi
-  }
-  function render() {
-    const out = filtered();
-    $("count").textContent = out.length === 1 ? t("1 maker nella zona della mappa") : t("{0} maker nella zona della mappa", out.length);
-    $("makers").innerHTML = out.length ? out.map((m) => makerRow(m, live[m.id], resp[m.id])).join("")
-      : empty(ic("map", 44), list.length ? t("Nessun maker con questi filtri in questa zona") : t("Nessun maker in questa zona: allarga la mappa"), t("Apri un maker: nella sua pagina carichi il file e vedi subito prezzo e tempi."));
-    if (!map) return;
-    markers.forEach((mk) => mk.remove());
-    markers = out.map((m) => {
-      const el = document.createElement("a");
-      el.href = `#/m/${m.id}`;
-      el.title = m.display_name;
-      el.className = "pin" + (live[m.id]?.available ? " on" : "") + (ex53[m.id]?.featured ? " featured" : "");
-      return new maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat]).addTo(map);
-    });
-    const shown = new Set(out.map((m) => m.id));
-    for (const s of sites53.filter((s) => shown.has(s.maker_id))) {
-      const el = document.createElement("a");
-      el.href = `#/m/${s.maker_id}`;
-      el.title = `${s.maker_name} · ${s.name}`;
-      el.className = "pin site";
-      markers.push(new maplibregl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(map));
-    }
-    for (const m of out.filter((m) => ex53[m.id]?.featured)) {
-      $("makers").querySelector(`a[href="#/m/${m.id}"]`)?.insertAdjacentHTML("afterbegin", `<span class="chip featured-chip">⭐ ${T("In evidenza")}</span>`);
-    }
-    const src = map.getSource?.("pp-makers");
-    const data = { type: "FeatureCollection", features: out.map((m) => ({ type: "Feature", geometry: { type: "Point", coordinates: [m.lng, m.lat] } })) };
-    if (src) src.setData(data);
-    else if (f.heat && map.isStyleLoaded()) {
-      map.addSource("pp-makers", { type: "geojson", data });
-      map.addLayer({ id: "pp-heat", type: "heatmap", source: "pp-makers", paint: { "heatmap-radius": 40, "heatmap-opacity": 0.6 } });
-    }
-    if (map.getLayer?.("pp-heat")) map.setLayoutProperty("pp-heat", "visibility", f.heat ? "visible" : "none");
-  }
-  // filtri
-  v.querySelectorAll("input[name=tech]").forEach((r) => (r.onchange = () => { f.tech = r.value || null; load(); }));
-  $("mat").onchange = (e) => { f.mat = e.target.value || null; load(); };
-  $("fp").onchange = (e) => { f.pickup = e.target.checked; load(); };
-  $("fs").onchange = (e) => { f.shipping = e.target.checked; load(); };
-  $("fn").onchange = (e) => { f.now = e.target.checked; render(); };
-  v.querySelectorAll("input[name=sort]").forEach((r) => (r.onchange = () => { f.sort = r.value; render(); }));
-  $("reset").onclick = () => explore();
-  $("more").onclick = async () => {
-    const r = await formBox({ title: t("Altri filtri"), fields: [
-      { id: "within", label: t("Pronto entro"), type: "select", value: f.within || "", options: [["", t("Quando vuole")], ...[2, 3, 5, 7].map((d) => [d, t("{0} giorni", d)])],
-        hint: t("Stima in base ai lavori in coda e ai giorni pieni del maker (+2 giorni se spedito).") },
-      { id: "open", label: t("Aperto ora"), type: "checkbox", value: f.open },
-      { id: "printer", label: t("Stampante"), value: f.printer, placeholder: t("Es. Bambu X1C, Prusa MK4"), max: 60 },
-      { id: "color", label: t("Colore del filamento"), value: f.color, placeholder: t("Es. rosso, nero, trasparente"), max: 40 },
-      { id: "access", label: t("Sede accessibile (ritiro senza barriere)"), type: "checkbox", value: f.access },
-      { id: "lang", label: t("Lingua parlata"), type: "select", value: f.lang, options: [["", t("Qualsiasi")], ["en", "English"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"], ["pt", "Português"], ["ro", "Română"], ["ar", "العربية"], ["zh", "中文"], ["uk", "Українська"]] },
-      { id: "heat", label: t("Mappa di calore") + " · " + t("Colora le zone con più maker"), type: "checkbox", value: f.heat },
-      { id: "save", label: t("Salva questa ricerca"), type: "checkbox", value: false, hint: t("Ti avvisiamo quando un nuovo maker in questa zona corrisponde ai filtri (tecnologia, materiale, ritiro o spedizione).") },
-      { id: "label", label: t("Nome (es. Resina ad Arezzo)"), max: 60 }], ok: t("Fatto") });
-    if (!r) return;
-    Object.assign(f, { within: +r.within || null, open: r.open, printer: r.printer, color: r.color, heat: r.heat, access: r.access, lang: r.lang });
-    if (r.save) {
-      if (isGuest()) toast(t("Per salvare le ricerche serve un account gratuito."));
-      else if (radius > 500) toast(t("Sposta prima la mappa sulla zona che ti interessa."));
-      else {
-        try { await rpc("saved_search_create", { p_label: r.label || t("La mia ricerca"), p_lat: center.lat, p_lng: center.lng, p_radius: radius, p_technology: f.tech, p_material: f.mat, p_pickup: f.pickup || null, p_shipping: f.shipping || null }); toast(t("Ricerca salvata: ti avvisiamo dei nuovi maker")); }
-        catch (e) { toast(errText(e)); }
-      }
-    }
-    if (f.heat && map && !map.getSource("pp-makers") && map.isStyleLoaded()) render();
-    await load();
-  };
-  $("ftoggle").onclick = (e) => { const p = $("fpanel"); p.hidden = !p.hidden; e.currentTarget.setAttribute("aria-expanded", String(!p.hidden)); };
-  // Carica STL: il file resta in state.stl e si usa aprendo un maker (come in Crea con l'AI)
-  $("upstl").onclick = () => {
-    const i = document.createElement("input"); i.type = "file"; i.accept = MODEL_ACCEPT;
-    i.onchange = async () => {
-      if (!i.files[0]) return;
-      try {
-        const s = await loadStlFile(i.files[0]);
-        state.stl = { name: s.name, file: s.file || i.files[0], original: s.original || null, from: s.from || "", parts: s.parts || 1, pos: s.pos, modified: false, unit: "mm", scale: 100, tiny: Math.max(s.info.x, s.info.y, s.info.z) < 5 };
-        toast(t("Modello pronto: scegli un maker per vedere prezzo e tempi"));
-        $("makers")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } catch (e) { toast(errText(e)); }
-    };
-    i.click();
-  };
-  // posizione e ricerca del posto
-  const go = (lat, lng, r, zoom) => { center = { lat, lng }; radius = r; map?.flyTo({ center: [lng, lat], zoom }); load(); };
-  $("near").onclick = () => {
-    if (!navigator.geolocation) return toast(t("Il browser non dà la posizione."));
-    toast(t("Cerco la tua posizione…"));
-    navigator.geolocation.getCurrentPosition((p) => go(p.coords.latitude, p.coords.longitude, 60, 11), () => toast(t("Posizione non concessa: uso tutta Italia.")));
-  };
-  $("place").onsubmit = async (ev) => {
-    ev.preventDefault();
-    const qq = $("pq").value.trim();
-    if (!qq) return;
-    toast(t("Cerco \"{0}\"…", qq));
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it,sm,va,ch,es&q=${encodeURIComponent(qq)}`, { headers: { "Accept-Language": document.documentElement.lang } }).then((r) => r.json());
-      if (!res[0]) return toast(t("Non trovo \"{0}\": prova con città e provincia.", qq));
-      go(+res[0].lat, +res[0].lon, 40, 11);
-    } catch (_) { toast(t("Non trovo \"{0}\": prova con città e provincia.", qq)); }
-  };
-  if (map) {
-    map.on("moveend", () => {
-      const c = map.getCenter(), b = map.getBounds();
-      const r = Math.min(900, Math.max(5, (b.getNorth() - b.getSouth()) * 111 / 2 * 1.3));
-      if (Math.abs(c.lat - center.lat) + Math.abs(c.lng - center.lng) > 0.05 || Math.abs(r - radius) > radius * 0.4) { center = { lat: c.lat, lng: c.lng }; radius = r; load(); }
-    });
-    map.on("load", () => { if (f.heat) render(); });
-  }
-  await load();
-}
-
-function makerRow(m, lv, respMin) {
-  const rating = m.rating_count ? `★ ${num(m.rating_avg, 1)} (${m.rating_count})` : t("Nuovo");
-  const bits = [m.city, m.distance_km != null && m.distance_km < 800 ? km(m.distance_km) : null, rating,
-    m.min_hourly_rate != null ? t("da {0} €/h", num(m.min_hourly_rate, 2)) : null,
-    respMin != null ? t("risponde di solito in {0}", respText(respMin / 60)) : null].filter(Boolean);
-  return `<a class="maker" href="#/m/${esc(m.id)}">${avatar(m.display_name, m.avatar)}
-    <div class="grow"><strong translate="no">${esc(m.display_name)}</strong>${m.verified ? " " + chip("✓", "dark") : ""}${lv?.available ? " " + chip("● " + T("Disponibile ora"), "green") : ""}
-    <div class="muted small">${esc(bits.join(" · "))}</div>
-    ${m.materials?.length ? `<div class="small">${esc(m.materials.slice(0, 6).join(", "))}</div>` : ""}</div></a>`;
-}
-
-async function ongoingCard() {
-  if (isGuest()) return;
-  const reqs = await rpcOr("my_requests", {}, []);
-  const r = reqs.find((x) => x.role === "customer" && ["accepted", "printing", "ready"].includes(x.status));
-  if (!r) return;
-  const steps = ["sent", "offered", "accepted", "printing", "ready", "completed"];
-  $("ongoing").innerHTML = `<a class="card row" href="#/chat/${esc(r.id)}" style="text-decoration:none"><span style="font-size:28px">🧊</span><span class="grow">
-    <strong translate="no">${esc(r.file_name)}</strong><br><span class="small muted">${esc(r.other_name)} · ${T("fase {0} di {1}", steps.indexOf(r.status) + 1, steps.length)}</span>
-    <progress max="${steps.length}" value="${steps.indexOf(r.status) + 1}"></progress></span></a>`;
-}
-
-// ================================================================ Cerca un oggetto
-export async function searchObjects() {
-  setTitle(t("Cerca un oggetto"));
-  const qs = new URLSearchParams(location.hash.split("?")[1] || "").get("q") || "";
-  view().innerHTML = `<h1>${T("Cerca un oggetto")}</h1>
-    <p class="muted">${T("Cerchiamo nelle vetrine, nelle foto dei lavori e nelle descrizioni dei maker.")}</p>
-    <form class="searchbar" id="f"><input type="search" id="q" placeholder="${T("Es. portachiavi, ricambio lavatrice, vaso")}" required minlength="2" value="${esc(qs)}">
-    <button class="btn">${T("Cerca")}</button></form><div id="ps-box"></div><div class="list" id="res" style="margin-top:14px"></div>`;
-  const run = async () => {
-    const res = $("res");
-    res.innerHTML = loading(t("Cerco…"));
-    let lat = 42.5, lng = 12.5, r = 900;
-    try {
-      const hits = await rpc("search_objects", { p_query: $("q").value, p_lat: lat, p_lng: lng, p_radius_km: r });
-      res.innerHTML = hits.length ? hits.map((h) => `<a class="maker" href="#/m/${esc(h.maker_id)}">
-        ${h.photo_path ? `<img class="avatar" style="border-radius:10px" src="${esc(photo(h.photo_path))}" alt="">` : avatar(h.display_name, h.avatar_path)}
-        <div class="grow"><strong translate="no">${esc(h.title || h.display_name)}</strong>
-        <div class="muted small"><span translate="no">${esc([h.display_name, h.city].filter(Boolean).join(" · "))}</span> · ${h.match === "shop" ? T("In vetrina") : h.match === "gallery" ? T("Già stampato") : T("Nella descrizione")}</div></div>
-        ${h.price != null ? `<strong>${euro(h.price)}</strong>` : ""}</a>`).join("")
-        : empty("🔎", t("Nessun maker trovato. Prova con altre parole."));
-    } catch (e) { res.innerHTML = `<p>${esc(errText(e))}</p>`; }
-  };
-  $("f").onsubmit = (ev) => { ev.preventDefault(); run(); };
-  import("./extra55.js").then((x) => x.searchSuggest55($("q"))).catch(() => {});   // 41
-  import("../aiphoto.js").then((a) => a.photoSearchButton($("ps-box"), (w) => { $("q").value = w; run(); })).catch(() => {});   // 127 · 40
-  if (qs) run();
-}
-
-// ================================================================ Pagina del maker
-export async function handlePage(h) {
-  const id = await rpcOr("maker_by_handle", { p_handle: h.toLowerCase() }, null);
-  if (!id || typeof id !== "string") { view().innerHTML = empty("🔗", t("Nessun maker con il link /{0}.", h)); return; }
-  await makerPage(id);
-}
-
-export async function makerPage(id) {
-  id = id.toLowerCase();
-  const v = view();
-  v.innerHTML = loading(t("Carico il profilo…"));
-  const { data: m } = await sb.from("makers").select("*").eq("id", id).maybeSingle();
-  if (!m) { v.innerHTML = empty("🙈", t("Profilo non disponibile"), t("Questo maker non è più visibile su PrintPrompt.")); return; }
-  const mine = myId() === id;
-  setTitle(m.display_name);
-  const [stats, badges, printers, shop, reviews, gallery, pairs, services, loyalty, queue, level, follow, colors, busy, criteria, rphotos, rvideos, similar, isFav] = await Promise.all([
-    rpcOr("maker_public_stats", { p_maker: id }, {}), rpcOr("maker_badges", { p_maker: id }, []),
-    q(sb.from("maker_printers").select("*,model:printer_models(*)").eq("maker_id", id).eq("active", true)).catch(() => []),
-    q(sb.from("shop_items").select("*").eq("maker_id", id).eq("active", true).order("created_at", { ascending: false })).catch(() => []),
-    rpcOr("maker_reviews", { p_maker: id, p_limit: 30 }, []),
-    q(sb.from("maker_gallery").select("photo_path, caption").eq("maker_id", id).order("created_at", { ascending: false }).limit(24)).catch(() => []),
-    q(sb.from("finish_pairs").select("before_path, after_path, caption").eq("maker_id", id)).catch(() => []),
-    q(sb.from("maker_services").select("name, price, per_piece").eq("maker_id", id)).catch(() => []),
-    isGuest() || mine ? null : rpcOr("loyalty_status", { p_maker: id }, null),
-    rpcOr("maker_queue", { p_maker: id }, null), rpcOr("maker_level", { p_maker: id }, null),
-    rpcOr("follow_state", { p_maker: id }, null),
-    q(sb.from("filament_stock").select("material,color,grams").eq("maker_id", id).gt("grams", 0)).catch(() => []),
-    q(sb.from("maker_busy_days").select("day").eq("maker_id", id)).catch(() => []),
-    rpcOr("maker_criteria", { p_maker: id }, null), rpcOr("maker_review_photos", { p_maker: id }, []), rpcOr("maker_review_videos", { p_maker: id }, []),
-    rpcOr("similar_makers", { p_maker: id }, []), fav.get(id),
-  ]);
-  const badgeText = { fast: "Risponde in fretta", top: "Top maker", pro50: "50+ stampe consegnate", pro10: "10+ stampe consegnate", new: "Nuovo su PrintPrompt" };
-  const today = new Date().toISOString().slice(0, 10);
-  const awayNow = m.away_to && m.away_to >= today && (!m.away_from || m.away_from <= today);
-  const awaySoon = m.away_from && m.away_from > today;
-  const flashOn = m.flash_pct > 0 && m.flash_until && new Date(m.flash_until) > new Date();
-  const pro = m.pro_until && new Date(m.pro_until) > new Date();
-  const busySet = new Set(busy.map((b) => b.day));
-  const next14 = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d.toISOString().slice(0, 10); });
-  const startIn = (() => { const qd = (queue || 0); let i = 0, free = 0; while (i < 60) { const d = new Date(); d.setDate(d.getDate() + i); if (!busySet.has(d.toISOString().slice(0, 10))) { if (free >= Math.ceil(qd / 2)) return i; free++; } i++; } return i; })();
-  const reviewsShown = reviews.filter((r) => !r.hidden || state.me?.is_admin || r.mine);
-  const verifiedLine = m.verified ? `<span class="chip dark">✓ ${T("Maker verificato")}</span>` : "";
-  v.innerHTML = `
-    <div class="row" style="gap:16px;margin-top:8px">${avatar(m.display_name, m.avatar_path, true)}
-      <div class="grow"><h1 translate="no">${esc(m.display_name)}${pro ? ' <span class="chip dark">PRO</span>' : ""}</h1>
-      <div class="muted">${esc([m.city, stats?.rating_count ? `★ ${num(stats.rating_avg, 1)} (${stats.rating_count})` : t("Nuovo su PrintPrompt"),
-        stats?.completed_count ? (stats.completed_count === 1 ? t("1 stampa consegnata") : t("{0} stampe consegnate", stats.completed_count)) : null].filter(Boolean).join(" · "))}</div>
-      ${stats?.response_hours != null ? `<div class="small muted">${T("risponde di solito in {0}", respText(stats.response_hours))}</div>` : ""}
-      <div class="small muted" id="dstats" data-m="${esc(m.id)}"></div>
-      ${stats?.member_since ? `<div class="small muted">${T("su PrintPrompt da {0}", fmtDay(stats.member_since))}</div>` : ""}
-      ${level?.level ? `<div class="small">${T("Maker {0}", t(level.level))} · ${level.done === 1 ? T("1 lavoro consegnato") : T("{0} lavori consegnati", level.done || 0)}</div>` : ""}</div>
+    </div>`,Ve().catch(()=>{});let p=null;try{p=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:Ee,zoom:5}),p.addControl(new maplibregl.NavigationControl({showCompass:!1})),De(()=>p.remove())}catch{c("map").innerHTML=`<p class="center muted">${e("Mappa non disponibile")}</p>`}let i=[],d=[],v={},$={},b={},D={},T=[],w={lat:+(o.get("lat")||42.5),lng:+(o.get("lng")||12.5)},z=+(o.get("r")||900);o.get("lat")&&p&&p.jumpTo({center:[w.lng,w.lat],zoom:z>200?6:10});async function C(){c("count").textContent=s("Cerco i maker…"),d.length||(c("makers").innerHTML=He(3));try{d=await O("nearby_makers",{p_lat:w.lat,p_lng:w.lng,p_radius_km:z,p_technology:a.tech||null,p_material:a.mat||null,p_pickup:a.pickup||null,p_shipping:a.shipping||null})}catch(h){c("count").textContent=I(h);return}const l=d.map(h=>h.id),[m,u]=await Promise.all([x("makers_live",{p_ids:l},[]),x("makers_response_minutes",{p_ids:l},[])]);v=Object.fromEntries(m.map(h=>[h.id,h])),$=Object.fromEntries(u.map(h=>[h.maker_id,+h.minutes])),await import("./extra53.js").then(h=>h.exploreData53(l,w.lat,w.lng,z)).then(h=>{D=h.ex,T=h.sites}).catch(()=>{}),(a.open||a.within||a.printer||a.color)&&await F(l),H()}async function F(l){const m=l.slice(0,60),[u,h,f,M]=await Promise.all([a.open?L(q.from("makers").select("id,hours").in("id",m)).catch(()=>[]):[],a.printer?L(q.from("maker_printers").select("maker_id,nickname,model:printer_models(brand,model)").in("maker_id",m).eq("active",!0)).catch(()=>[]):[],a.color?L(q.from("filament_stock").select("maker_id,color").in("maker_id",m).gt("grams",0)).catch(()=>[]):[],a.within?Promise.all(m.slice(0,30).map(E=>x("maker_queue",{p_maker:E},0).then(R=>[E,R]))):[]]);b={};for(const E of m)b[E]={hours:u.find(R=>R.id===E)?.hours,printers:h.filter(R=>R.maker_id===E),colors:f.filter(R=>R.maker_id===E).map(R=>R.color),queue:(M.find(R=>R[0]===E)||[])[1]}}const te=l=>{if(!l)return!1;const m=new Date,u=(m.getDay()+6)%7+1;return(l.days||[]).includes(u)&&m.getHours()>=l.from&&m.getHours()<l.to};function ne(){let l=d.filter(u=>!a.now||v[u.id]?.available);a.open&&(l=l.filter(u=>te(b[u.id]?.hours))),a.printer&&(l=l.filter(u=>(b[u.id]?.printers||[]).some(h=>`${h.nickname} ${h.model?.brand} ${h.model?.model}`.toLowerCase().includes(a.printer.toLowerCase())))),a.color&&(l=l.filter(u=>(b[u.id]?.colors||[]).some(h=>(h||"").toLowerCase().includes(a.color.toLowerCase())))),a.within&&(l=l.filter(u=>{const h=b[u.id]?.queue;return h==null||1+h+(a.shipping?2:0)<=a.within})),a.access&&(l=l.filter(u=>D[u.id]?.accessible)),a.lang&&(l=l.filter(u=>(D[u.id]?.languages||[]).includes(a.lang)));const m={near:(u,h)=>(u.distance_km??1e9)-(h.distance_km??1e9),price:(u,h)=>(u.min_hourly_rate??1e9)-(h.min_hourly_rate??1e9),rating:(u,h)=>(h.rating_avg??0)-(u.rating_avg??0)||(h.rating_count??0)-(u.rating_count??0),resp:(u,h)=>($[u.id]??1e9)-($[h.id]??1e9),value:(u,h)=>(h.rating_avg??3)/(h.min_hourly_rate||1)-(u.rating_avg??3)/(u.min_hourly_rate||1)};return l.sort(m[a.sort]),[...l.filter(u=>D[u.id]?.featured),...l.filter(u=>!D[u.id]?.featured)]}function H(){const l=ne();if(c("count").textContent=l.length===1?s("1 maker nella zona della mappa"):s("{0} maker nella zona della mappa",l.length),c("makers").innerHTML=l.length?l.map(f=>Be(f,v[f.id],$[f.id])).join(""):Q(U("map",44),d.length?s("Nessun maker con questi filtri in questa zona"):s("Nessun maker in questa zona: allarga la mappa"),s("Apri un maker: nella sua pagina carichi il file e vedi subito prezzo e tempi.")),!p)return;i.forEach(f=>f.remove()),i=l.map(f=>{const M=document.createElement("a");return M.href=`#/m/${f.id}`,M.title=f.display_name,M.className="pin"+(v[f.id]?.available?" on":"")+(D[f.id]?.featured?" featured":""),new maplibregl.Marker({element:M}).setLngLat([f.lng,f.lat]).addTo(p)});const m=new Set(l.map(f=>f.id));for(const f of T.filter(M=>m.has(M.maker_id))){const M=document.createElement("a");M.href=`#/m/${f.maker_id}`,M.title=`${f.maker_name} · ${f.name}`,M.className="pin site",i.push(new maplibregl.Marker({element:M}).setLngLat([f.lng,f.lat]).addTo(p))}for(const f of l.filter(M=>D[M.id]?.featured))c("makers").querySelector(`a[href="#/m/${f.id}"]`)?.insertAdjacentHTML("afterbegin",`<span class="chip featured-chip">⭐ ${e("In evidenza")}</span>`);const u=p.getSource?.("pp-makers"),h={type:"FeatureCollection",features:l.map(f=>({type:"Feature",geometry:{type:"Point",coordinates:[f.lng,f.lat]}}))};u?u.setData(h):a.heat&&p.isStyleLoaded()&&(p.addSource("pp-makers",{type:"geojson",data:h}),p.addLayer({id:"pp-heat",type:"heatmap",source:"pp-makers",paint:{"heatmap-radius":40,"heatmap-opacity":.6}})),p.getLayer?.("pp-heat")&&p.setLayoutProperty("pp-heat","visibility",a.heat?"visible":"none")}t.querySelectorAll("input[name=tech]").forEach(l=>l.onchange=()=>{a.tech=l.value||null,C()}),c("mat").onchange=l=>{a.mat=l.target.value||null,C()},c("fp").onchange=l=>{a.pickup=l.target.checked,C()},c("fs").onchange=l=>{a.shipping=l.target.checked,C()},c("fn").onchange=l=>{a.now=l.target.checked,H()},t.querySelectorAll("input[name=sort]").forEach(l=>l.onchange=()=>{a.sort=l.value,H()}),c("reset").onclick=()=>explore(),c("more").onclick=async()=>{const l=await ce({title:s("Altri filtri"),fields:[{id:"within",label:s("Pronto entro"),type:"select",value:a.within||"",options:[["",s("Quando vuole")],...[2,3,5,7].map(m=>[m,s("{0} giorni",m)])],hint:s("Stima in base ai lavori in coda e ai giorni pieni del maker (+2 giorni se spedito).")},{id:"open",label:s("Aperto ora"),type:"checkbox",value:a.open},{id:"printer",label:s("Stampante"),value:a.printer,placeholder:s("Es. Bambu X1C, Prusa MK4"),max:60},{id:"color",label:s("Colore del filamento"),value:a.color,placeholder:s("Es. rosso, nero, trasparente"),max:40},{id:"access",label:s("Sede accessibile (ritiro senza barriere)"),type:"checkbox",value:a.access},{id:"lang",label:s("Lingua parlata"),type:"select",value:a.lang,options:[["",s("Qualsiasi")],["en","English"],["es","Español"],["fr","Français"],["de","Deutsch"],["pt","Português"],["ro","Română"],["ar","العربية"],["zh","中文"],["uk","Українська"]]},{id:"heat",label:s("Mappa di calore")+" · "+s("Colora le zone con più maker"),type:"checkbox",value:a.heat},{id:"save",label:s("Salva questa ricerca"),type:"checkbox",value:!1,hint:s("Ti avvisiamo quando un nuovo maker in questa zona corrisponde ai filtri (tecnologia, materiale, ritiro o spedizione).")},{id:"label",label:s("Nome (es. Resina ad Arezzo)"),max:60}],ok:s("Fatto")});if(l){if(Object.assign(a,{within:+l.within||null,open:l.open,printer:l.printer,color:l.color,heat:l.heat,access:l.access,lang:l.lang}),l.save)if(Y())k(s("Per salvare le ricerche serve un account gratuito."));else if(z>500)k(s("Sposta prima la mappa sulla zona che ti interessa."));else try{await O("saved_search_create",{p_label:l.label||s("La mia ricerca"),p_lat:w.lat,p_lng:w.lng,p_radius:z,p_technology:a.tech,p_material:a.mat,p_pickup:a.pickup||null,p_shipping:a.shipping||null}),k(s("Ricerca salvata: ti avvisiamo dei nuovi maker"))}catch(m){k(I(m))}a.heat&&p&&!p.getSource("pp-makers")&&p.isStyleLoaded()&&H(),await C()}},c("ftoggle").onclick=l=>{const m=c("fpanel");m.hidden=!m.hidden,l.currentTarget.setAttribute("aria-expanded",String(!m.hidden))},c("upstl").onclick=()=>{const l=document.createElement("input");l.type="file",l.accept=we,l.onchange=async()=>{if(l.files[0])try{const m=await ke(l.files[0]);X.stl={name:m.name,file:m.file||l.files[0],original:m.original||null,from:m.from||"",parts:m.parts||1,pos:m.pos,modified:!1,unit:"mm",scale:100,tiny:Math.max(m.info.x,m.info.y,m.info.z)<5},k(s("Modello pronto: scegli un maker per vedere prezzo e tempi")),c("makers")?.scrollIntoView({behavior:"smooth",block:"start"})}catch(m){k(I(m))}},l.click()};const W=(l,m,u,h)=>{w={lat:l,lng:m},z=u,p?.flyTo({center:[m,l],zoom:h}),C()};c("near").onclick=()=>{if(!navigator.geolocation)return k(s("Il browser non dà la posizione."));k(s("Cerco la tua posizione…")),navigator.geolocation.getCurrentPosition(l=>W(l.coords.latitude,l.coords.longitude,60,11),()=>k(s("Posizione non concessa: uso tutta Italia.")))},c("place").onsubmit=async l=>{l.preventDefault();const m=c("pq").value.trim();if(m){k(s('Cerco "{0}"…',m));try{const u=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it,sm,va,ch,es&q=${encodeURIComponent(m)}`,{headers:{"Accept-Language":document.documentElement.lang}}).then(h=>h.json());if(!u[0])return k(s('Non trovo "{0}": prova con città e provincia.',m));W(+u[0].lat,+u[0].lon,40,11)}catch{k(s('Non trovo "{0}": prova con città e provincia.',m))}}},p&&(p.on("moveend",()=>{const l=p.getCenter(),m=p.getBounds(),u=Math.min(900,Math.max(5,(m.getNorth()-m.getSouth())*111/2*1.3));(Math.abs(l.lat-w.lat)+Math.abs(l.lng-w.lng)>.05||Math.abs(u-z)>z*.4)&&(w={lat:l.lat,lng:l.lng},z=u,C())}),p.on("load",()=>{a.heat&&H()})),await C()}function Be(o,a,t){const g=o.rating_count?`★ ${_(o.rating_avg,1)} (${o.rating_count})`:s("Nuovo"),p=[o.city,o.distance_km!=null&&o.distance_km<800?fe(o.distance_km):null,g,o.min_hourly_rate!=null?s("da {0} €/h",_(o.min_hourly_rate,2)):null,t!=null?s("risponde di solito in {0}",xe(t/60)):null].filter(Boolean);return`<a class="maker" href="#/m/${r(o.id)}">${Z(o.display_name,o.avatar)}
+    <div class="grow"><strong translate="no">${r(o.display_name)}</strong>${o.verified?" "+P("✓","dark"):""}${a?.available?" "+P("● "+e("Disponibile ora"),"green"):""}
+    <div class="muted small">${r(p.join(" · "))}</div>
+    ${o.materials?.length?`<div class="small">${r(o.materials.slice(0,6).join(", "))}</div>`:""}</div></a>`}async function Ve(){if(Y())return;const a=(await x("my_requests",{},[])).find(g=>g.role==="customer"&&["accepted","printing","ready"].includes(g.status));if(!a)return;const t=["sent","offered","accepted","printing","ready","completed"];c("ongoing").innerHTML=`<a class="card row" href="#/chat/${r(a.id)}" style="text-decoration:none"><span style="font-size:28px">🧊</span><span class="grow">
+    <strong translate="no">${r(a.file_name)}</strong><br><span class="small muted">${r(a.other_name)} · ${e("fase {0} di {1}",t.indexOf(a.status)+1,t.length)}</span>
+    <progress max="${t.length}" value="${t.indexOf(a.status)+1}"></progress></span></a>`}export async function searchObjects(){G(s("Cerca un oggetto"));const o=new URLSearchParams(location.hash.split("?")[1]||"").get("q")||"";N().innerHTML=`<h1>${e("Cerca un oggetto")}</h1>
+    <p class="muted">${e("Cerchiamo nelle vetrine, nelle foto dei lavori e nelle descrizioni dei maker.")}</p>
+    <form class="searchbar" id="f"><input type="search" id="q" placeholder="${e("Es. portachiavi, ricambio lavatrice, vaso")}" required minlength="2" value="${r(o)}">
+    <button class="btn">${e("Cerca")}</button></form><div id="ps-box"></div><div class="list" id="res" style="margin-top:14px"></div>`;const a=async()=>{const t=c("res");t.innerHTML=ie(s("Cerco…"));let g=42.5,p=12.5,i=900;try{const d=await O("search_objects",{p_query:c("q").value,p_lat:g,p_lng:p,p_radius_km:i});t.innerHTML=d.length?d.map(v=>`<a class="maker" href="#/m/${r(v.maker_id)}">
+        ${v.photo_path?`<img class="avatar" style="border-radius:10px" src="${r(j(v.photo_path))}" alt="">`:Z(v.display_name,v.avatar_path)}
+        <div class="grow"><strong translate="no">${r(v.title||v.display_name)}</strong>
+        <div class="muted small"><span translate="no">${r([v.display_name,v.city].filter(Boolean).join(" · "))}</span> · ${v.match==="shop"?e("In vetrina"):v.match==="gallery"?e("Già stampato"):e("Nella descrizione")}</div></div>
+        ${v.price!=null?`<strong>${A(v.price)}</strong>`:""}</a>`).join(""):Q("🔎",s("Nessun maker trovato. Prova con altre parole."))}catch(d){t.innerHTML=`<p>${r(I(d))}</p>`}};c("f").onsubmit=t=>{t.preventDefault(),a()},import("./extra55.js").then(t=>t.searchSuggest55(c("q"))).catch(()=>{}),import("../aiphoto.js").then(t=>t.photoSearchButton(c("ps-box"),g=>{c("q").value=g,a()})).catch(()=>{}),o&&a()}export async function handlePage(o){const a=await x("maker_by_handle",{p_handle:o.toLowerCase()},null);if(!a||typeof a!="string"){N().innerHTML=Q("🔗",s("Nessun maker con il link /{0}.",o));return}await makerPage(a)}export async function makerPage(o){o=o.toLowerCase();const a=N();a.innerHTML=ie(s("Carico il profilo…"));const{data:t}=await q.from("makers").select("*").eq("id",o).maybeSingle();if(!t){a.innerHTML=Q("🙈",s("Profilo non disponibile"),s("Questo maker non è più visibile su PrintPrompt."));return}const g=V()===o;G(t.display_name);const[p,i,d,v,$,b,D,T,w,z,C,F,te,ne,H,W,l,m,u]=await Promise.all([x("maker_public_stats",{p_maker:o},{}),x("maker_badges",{p_maker:o},[]),L(q.from("maker_printers").select("*,model:printer_models(*)").eq("maker_id",o).eq("active",!0)).catch(()=>[]),L(q.from("shop_items").select("*").eq("maker_id",o).eq("active",!0).order("created_at",{ascending:!1})).catch(()=>[]),x("maker_reviews",{p_maker:o,p_limit:30},[]),L(q.from("maker_gallery").select("photo_path, caption").eq("maker_id",o).order("created_at",{ascending:!1}).limit(24)).catch(()=>[]),L(q.from("finish_pairs").select("before_path, after_path, caption").eq("maker_id",o)).catch(()=>[]),L(q.from("maker_services").select("name, price, per_piece").eq("maker_id",o)).catch(()=>[]),Y()||g?null:x("loyalty_status",{p_maker:o},null),x("maker_queue",{p_maker:o},null),x("maker_level",{p_maker:o},null),x("follow_state",{p_maker:o},null),L(q.from("filament_stock").select("material,color,grams").eq("maker_id",o).gt("grams",0)).catch(()=>[]),L(q.from("maker_busy_days").select("day").eq("maker_id",o)).catch(()=>[]),x("maker_criteria",{p_maker:o},null),x("maker_review_photos",{p_maker:o},[]),x("maker_review_videos",{p_maker:o},[]),x("similar_makers",{p_maker:o},[]),Oe.get(o)]),h={fast:"Risponde in fretta",top:"Top maker",pro50:"50+ stampe consegnate",pro10:"10+ stampe consegnate",new:"Nuovo su PrintPrompt"},f=new Date().toISOString().slice(0,10),M=t.away_to&&t.away_to>=f&&(!t.away_from||t.away_from<=f),E=t.away_from&&t.away_from>f,R=t.flash_pct>0&&t.flash_until&&new Date(t.flash_until)>new Date,ze=t.pro_until&&new Date(t.pro_until)>new Date,se=new Set(ne.map(n=>n.day)),Se=[...Array(14)].map((n,y)=>{const S=new Date;return S.setDate(S.getDate()+y),S.toISOString().slice(0,10)}),le=(()=>{const n=z||0;let y=0,S=0;for(;y<60;){const B=new Date;if(B.setDate(B.getDate()+y),!se.has(B.toISOString().slice(0,10))){if(S>=Math.ceil(n/2))return y;S++}y++}return y})(),me=$.filter(n=>!n.hidden||X.me?.is_admin||n.mine),Ce=t.verified?`<span class="chip dark">✓ ${e("Maker verificato")}</span>`:"";if(a.innerHTML=`
+    <div class="row" style="gap:16px;margin-top:8px">${Z(t.display_name,t.avatar_path,!0)}
+      <div class="grow"><h1 translate="no">${r(t.display_name)}${ze?' <span class="chip dark">PRO</span>':""}</h1>
+      <div class="muted">${r([t.city,p?.rating_count?`★ ${_(p.rating_avg,1)} (${p.rating_count})`:s("Nuovo su PrintPrompt"),p?.completed_count?p.completed_count===1?s("1 stampa consegnata"):s("{0} stampe consegnate",p.completed_count):null].filter(Boolean).join(" · "))}</div>
+      ${p?.response_hours!=null?`<div class="small muted">${e("risponde di solito in {0}",xe(p.response_hours))}</div>`:""}
+      <div class="small muted" id="dstats" data-m="${r(t.id)}"></div>
+      ${p?.member_since?`<div class="small muted">${e("su PrintPrompt da {0}",ee(p.member_since))}</div>`:""}
+      ${C?.level?`<div class="small">${e("Maker {0}",s(C.level))} · ${C.done===1?e("1 lavoro consegnato"):e("{0} lavori consegnati",C.done||0)}</div>`:""}</div>
       <div class="col">
-        <button class="btn ghost small" id="fav" aria-label="${isFav ? T("Togli dai preferiti") : T("Aggiungi ai preferiti")}">${isFav ? "♥" : "♡"}</button>
-        <button class="btn ghost small" id="share" aria-label="${T("Condividi il profilo")}">↗</button>
-        <button class="btn ghost small" id="more" aria-label="${T("Altre azioni")}">⋮</button></div></div>
-    <div class="row" style="margin:12px 0">${verifiedLine}
-      ${(badges || []).map((b) => badgeText[b] ? chip(T(badgeText[b])) : "").join("")}
-      ${m.eco ? chip("🌱 " + T("Usa filamento riciclato o compostabile"), "green") : ""}
-      ${m.first_order_pct > 0 ? chip("🎁 " + T("−{0}% sulla prima stampa", m.first_order_pct), "dark") : ""}
-      ${m.qty_discount_pct > 0 ? chip(T("−{0}% da {1} pezzi in su", m.qty_discount_pct, m.qty_discount_min || 5)) : ""}
-      ${m.edu_discount_pct > 0 ? chip("🎓 " + T("−{0}% per scuole e FabLab verificati", m.edu_discount_pct)) : ""}
-      ${m.offers_pickup ? chip(T("Ritiro di persona")) : ""}${m.offers_shipping ? chip(T("Spedizione")) : ""}
-      ${queue != null ? chip(queue === 0 ? T("Nessun lavoro in coda") : queue === 1 ? T("1 lavoro in coda") : T("{0} lavori in coda", queue)) : ""}</div>
-    ${follow ? `<div class="row"><button class="btn ghost small" id="follow">${follow.following ? T("Segui già") : T("Segui")}</button>
-      <span class="small muted">${follow.followers === 1 ? T("1 persona lo segue") : T("{0} persone lo seguono", follow.followers || 0)}</span></div>` : ""}
-    ${!m.active ? `<div class="notice">${mine ? T("Sei in pausa: gli altri non ti trovano sulla mappa finché non torni disponibile.") : T("Questo maker al momento è in pausa e non accetta nuove richieste.")}</div>` : ""}
-    ${awayNow ? `<div class="notice">🌴 ${T("In ferie: rientra il {0}. Puoi scrivergli: le richieste partono al rientro.", fmtDay(m.away_to))}${m.away_message ? `<br><span translate="no">${esc(m.away_message)}</span>` : ""}</div>`
-      : awaySoon ? `<div class="notice">🌴 ${T("In ferie dal {0} al {1}: se ti serve prima, scrivigli ora.", fmtDay(m.away_from), fmtDay(m.away_to))}</div>` : ""}
-    ${m.min_price > 0 ? `<p class="small">${T("Ordine minimo {0} €", num(m.min_price))}</p>` : ""}
-    ${m.hours ? `<p class="small">🕘 ${T("Risponde di solito: {0}", hoursText(m.hours))}</p>` : ""}
-    ${m.warranty_days > 2 || m.urgent_pct > 0 ? `<p class="small">${[m.warranty_days > 2 ? T("Garanzia {0} giorni", m.warranty_days) : "", m.urgent_pct > 0 ? T("Accetta urgenze (+{0}%)", m.urgent_pct) : ""].filter(Boolean).join(" · ")}</p>` : ""}
-    ${flashOn ? `<div class="card flash"><strong>🔥 ${esc(m.flash_label || t("Offerta a tempo"))} · −${m.flash_pct}%</strong><br><span class="small" id="flash-left"></span></div>` : ""}
-    ${m.loyalty_every > 1 && m.loyalty_pct > 0 ? `<p>🎯 ${T("Fedeltà: ogni {0} stampe, la {0}ª con −{1}%", m.loyalty_every, m.loyalty_pct)}${loyalty?.eligible ? " · <strong>" + T("La tua prossima stampa con lui è quella scontata!") + "</strong>" : loyalty?.done != null ? " · " + T("Sei a {0} su {1}", loyalty.done % m.loyalty_every, m.loyalty_every) : ""}</p>` : ""}
-    ${m.gift_enabled ? `<p>🎁 ${Number(m.gift_price) > 0 ? T("Confezione regalo con biglietto: +{0} €", num(m.gift_price)) : T("Confezione regalo con biglietto gratis")}</p>` : ""}
-    ${services.length ? `<p>🧰 ${T("Servizi extra: {0}", services.map((s) => `${s.name} ${euro(s.price)}${s.per_piece ? t("/pezzo") : ""}`).join(" · "))}</p>` : ""}
-    ${colors.length ? `<p class="small">🎨 ${T("Colori disponibili ora")}: <span translate="no">${esc([...new Set(colors.map((c) => `${c.material} ${c.color}`))].join(", "))}</span></p>` : ""}
-    ${m.material_prices && Object.keys(m.material_prices).length ? `<p class="small">${T("Listino: {0}", Object.entries(m.material_prices).map(([k, val]) => `${k} ${num(val, 2)} €/g`).join(" · "))}</p>` : ""}
-    ${m.bio ? `<p translate="no">${esc(m.bio)}</p>` : ""}
-    <div class="card"><strong>${startIn === 0 ? T("Può iniziare il tuo lavoro oggi (stima)") : startIn === 1 ? T("Può iniziare il tuo lavoro domani (stima)") : T("Può iniziare il tuo lavoro tra circa {0} giorni (stima)", startIn)}</strong>
-      <div class="days" style="margin-top:8px">${next14.map((d) => `<span class="day${busySet.has(d) ? " on" : ""}">${esc(new Date(d + "T12:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric" }))}</span>`).join("")}</div>
-      ${busySet.size ? `<p class="small muted">${T("In rosso i giorni pieni")}</p>` : ""}</div>
+        <button class="btn ghost small" id="fav" aria-label="${u?e("Togli dai preferiti"):e("Aggiungi ai preferiti")}">${u?"♥":"♡"}</button>
+        <button class="btn ghost small" id="share" aria-label="${e("Condividi il profilo")}">↗</button>
+        <button class="btn ghost small" id="more" aria-label="${e("Altre azioni")}">⋮</button></div></div>
+    <div class="row" style="margin:12px 0">${Ce}
+      ${(i||[]).map(n=>h[n]?P(e(h[n])):"").join("")}
+      ${t.eco?P("🌱 "+e("Usa filamento riciclato o compostabile"),"green"):""}
+      ${t.first_order_pct>0?P("🎁 "+e("−{0}% sulla prima stampa",t.first_order_pct),"dark"):""}
+      ${t.qty_discount_pct>0?P(e("−{0}% da {1} pezzi in su",t.qty_discount_pct,t.qty_discount_min||5)):""}
+      ${t.edu_discount_pct>0?P("🎓 "+e("−{0}% per scuole e FabLab verificati",t.edu_discount_pct)):""}
+      ${t.offers_pickup?P(e("Ritiro di persona")):""}${t.offers_shipping?P(e("Spedizione")):""}
+      ${z!=null?P(z===0?e("Nessun lavoro in coda"):z===1?e("1 lavoro in coda"):e("{0} lavori in coda",z)):""}</div>
+    ${F?`<div class="row"><button class="btn ghost small" id="follow">${F.following?e("Segui già"):e("Segui")}</button>
+      <span class="small muted">${F.followers===1?e("1 persona lo segue"):e("{0} persone lo seguono",F.followers||0)}</span></div>`:""}
+    ${t.active?"":`<div class="notice">${g?e("Sei in pausa: gli altri non ti trovano sulla mappa finché non torni disponibile."):e("Questo maker al momento è in pausa e non accetta nuove richieste.")}</div>`}
+    ${M?`<div class="notice">🌴 ${e("In ferie: rientra il {0}. Puoi scrivergli: le richieste partono al rientro.",ee(t.away_to))}${t.away_message?`<br><span translate="no">${r(t.away_message)}</span>`:""}</div>`:E?`<div class="notice">🌴 ${e("In ferie dal {0} al {1}: se ti serve prima, scrivigli ora.",ee(t.away_from),ee(t.away_to))}</div>`:""}
+    ${t.min_price>0?`<p class="small">${e("Ordine minimo {0} €",_(t.min_price))}</p>`:""}
+    ${t.hours?`<p class="small">🕘 ${e("Risponde di solito: {0}",Fe(t.hours))}</p>`:""}
+    ${t.warranty_days>2||t.urgent_pct>0?`<p class="small">${[t.warranty_days>2?e("Garanzia {0} giorni",t.warranty_days):"",t.urgent_pct>0?e("Accetta urgenze (+{0}%)",t.urgent_pct):""].filter(Boolean).join(" · ")}</p>`:""}
+    ${R?`<div class="card flash"><strong>🔥 ${r(t.flash_label||s("Offerta a tempo"))} · −${t.flash_pct}%</strong><br><span class="small" id="flash-left"></span></div>`:""}
+    ${t.loyalty_every>1&&t.loyalty_pct>0?`<p>🎯 ${e("Fedeltà: ogni {0} stampe, la {0}ª con −{1}%",t.loyalty_every,t.loyalty_pct)}${w?.eligible?" · <strong>"+e("La tua prossima stampa con lui è quella scontata!")+"</strong>":w?.done!=null?" · "+e("Sei a {0} su {1}",w.done%t.loyalty_every,t.loyalty_every):""}</p>`:""}
+    ${t.gift_enabled?`<p>🎁 ${Number(t.gift_price)>0?e("Confezione regalo con biglietto: +{0} €",_(t.gift_price)):e("Confezione regalo con biglietto gratis")}</p>`:""}
+    ${T.length?`<p>🧰 ${e("Servizi extra: {0}",T.map(n=>`${n.name} ${A(n.price)}${n.per_piece?s("/pezzo"):""}`).join(" · "))}</p>`:""}
+    ${te.length?`<p class="small">🎨 ${e("Colori disponibili ora")}: <span translate="no">${r([...new Set(te.map(n=>`${n.material} ${n.color}`))].join(", "))}</span></p>`:""}
+    ${t.material_prices&&Object.keys(t.material_prices).length?`<p class="small">${e("Listino: {0}",Object.entries(t.material_prices).map(([n,y])=>`${n} ${_(y,2)} €/g`).join(" · "))}</p>`:""}
+    ${t.bio?`<p translate="no">${r(t.bio)}</p>`:""}
+    <div class="card"><strong>${le===0?e("Può iniziare il tuo lavoro oggi (stima)"):le===1?e("Può iniziare il tuo lavoro domani (stima)"):e("Può iniziare il tuo lavoro tra circa {0} giorni (stima)",le)}</strong>
+      <div class="days" style="margin-top:8px">${Se.map(n=>`<span class="day${se.has(n)?" on":""}">${r(new Date(n+"T12:00").toLocaleDateString(be(),{weekday:"short",day:"numeric"}))}</span>`).join("")}</div>
+      ${se.size?`<p class="small muted">${e("In rosso i giorni pieni")}</p>`:""}</div>
     <div class="row sticky-actions">
-      ${mine ? `<span class="chip">${T("Questo è il tuo profilo")}</span><button class="btn ghost" id="embed">🔗 ${T("Pulsante per il tuo sito")}</button>` : m.active && printers.length ? `<a class="btn" href="#/nuova/${esc(id)}">📤 ${T("Richiedi una stampa")}</a><button class="btn ghost" id="ask">💬 ${T("Scrivi al maker")}</button>` : `<span class="chip">${T("Il maker è in pausa")}</span>`}
-      <button class="btn ghost" id="cmp">${compareIds().includes(id) ? "✓ " : ""}${T("Confronta")}</button>
-      <button class="btn ghost" id="col">📁 ${T("Collezione")}</button></div>
-    ${shop.length ? `<h2>${T("Vetrina")}</h2><div class="shop">${shop.map((it) => `<a class="item" href="#/o/${esc(it.id)}">
-        ${it.photo_path ? `<img src="${esc(photo(it.photo_path))}" alt="" loading="lazy">` : `<div class="ph"></div>`}
-        <div><strong translate="no">${esc(it.title)}</strong><br>${euro(it.price)}</div></a>`).join("")}</div>` : ""}
-    ${pairs.length ? `<h2>${T("Rifiniture: prima e dopo")}</h2><div class="row" style="overflow-x:auto;flex-wrap:nowrap;gap:12px;padding-bottom:6px">${pairs.map((x) => `
+      ${g?`<span class="chip">${e("Questo è il tuo profilo")}</span><button class="btn ghost" id="embed">🔗 ${e("Pulsante per il tuo sito")}</button>`:t.active&&d.length?`<a class="btn" href="#/nuova/${r(o)}">📤 ${e("Richiedi una stampa")}</a><button class="btn ghost" id="ask">💬 ${e("Scrivi al maker")}</button>`:`<span class="chip">${e("Il maker è in pausa")}</span>`}
+      <button class="btn ghost" id="cmp">${de().includes(o)?"✓ ":""}${e("Confronta")}</button>
+      <button class="btn ghost" id="col">📁 ${e("Collezione")}</button></div>
+    ${v.length?`<h2>${e("Vetrina")}</h2><div class="shop">${v.map(n=>`<a class="item" href="#/o/${r(n.id)}">
+        ${n.photo_path?`<img src="${r(j(n.photo_path))}" alt="" loading="lazy">`:'<div class="ph"></div>'}
+        <div><strong translate="no">${r(n.title)}</strong><br>${A(n.price)}</div></a>`).join("")}</div>`:""}
+    ${D.length?`<h2>${e("Rifiniture: prima e dopo")}</h2><div class="row" style="overflow-x:auto;flex-wrap:nowrap;gap:12px;padding-bottom:6px">${D.map(n=>`
       <figure class="ba" style="margin:0;flex:none;width:260px"><div style="position:relative;width:260px;height:260px;border-radius:12px;overflow:hidden;background:#eee">
-        <img src="${esc(photo(x.after_path))}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
-        <img src="${esc(photo(x.before_path))}" alt="" loading="lazy" class="ba-before" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 50% 0 0)"></div>
-        <input type="range" min="0" max="100" value="50" style="width:100%">${x.caption ? `<figcaption class="small muted" translate="no">${esc(x.caption)}</figcaption>` : ""}</figure>`).join("")}</div>` : ""}
-    ${gallery.length ? `<h2>${T("I suoi lavori")}</h2><div class="photos">${gallery.map((g) => `<img src="${esc(photo(g.photo_path))}" alt="${esc(g.caption || "")}" loading="lazy" data-zoom="${esc(photo(g.photo_path))}">`).join("")}</div>` : ""}
-    <h2>${printers.length === 1 ? T("1 stampante") : T("{0} stampanti", printers.length)}</h2>
-    ${printers.length ? `<div class="list">${printers.map((p) => `<div class="maker">${p.photo_path ? `<img class="avatar" style="border-radius:10px" src="${esc(photo(p.photo_path))}" alt="${T("Foto della stampante")}" data-zoom="${esc(photo(p.photo_path))}">` : `<div class="avatar">🖨️</div>`}
-      <div class="grow"><strong translate="no">${esc(p.nickname || (p.model ? p.model.brand + " " + p.model.model : p.model_id))}</strong>${p.model?.status === "pending" ? " " + chip(T("Modello in attesa di verifica"), "warn") : ""}
-      <div class="small muted">${esc((p.materials || []).join(", "))}${p.colors ? " · " + T("Colori: {0}", p.colors) : ""}</div>
-      <div class="small">${T("{0} €/ora · {1} €/g", num(p.hourly_rate), num(p.gram_rate, 3))}</div></div>
-      ${p.model_id && hasRoute("#/stampante/x") ? `<a class="btn ghost small" href="#/stampante/${esc(p.model_id)}">${T("Scheda tecnica ›")}</a>` : ""}</div>`).join("")}</div>` : `<p class="muted">${T("Nessuna stampante disponibile al momento.")}</p>`}
-    ${printers.length ? quoteCardHtml(printers, m) : ""}
-    ${Array.isArray(m.faq) && m.faq.length ? `<h2>${T("Domande frequenti")}</h2>${m.faq.map((x) => `<details class="review"><summary><strong translate="no">${esc(x.q)}</strong></summary><p translate="no">${esc(x.a)}</p></details>`).join("")}` : ""}
-    <h2>${T("Recensioni")}</h2>
-    ${criteria?.count ? `<div class="row">${[["quality", "Qualità"], ["punctuality", "Puntualità"], ["communication", "Comunicazione"]].map(([k, l]) => criteria[k] != null ? chip(`${T(l)} ★ ${num(criteria[k], 1)}`) : "").join("")}</div>` : ""}
-    ${rphotos.length ? `<h3>${T("Foto dei clienti")}</h3><div class="photos">${rphotos.map((p) => `<img src="${esc(photo(p.photo_path))}" alt="${T("Foto del cliente")}" loading="lazy" data-zoom="${esc(photo(p.photo_path))}">`).join("")}</div>` : ""}
-    ${rvideos.length ? `<h3>${T("Video dei clienti")}</h3><div class="photos">${rvideos.map((x) => `<video src="${esc(photo(x.video_path, "review-videos"))}" controls preload="none" style="width:200px;border-radius:12px"></video>`).join("")}</div>` : ""}
-    ${reviewsShown.length ? reviewsShown.map((r) => `<div class="review" data-rid="${esc(r.request_id || "")}"><span class="stars">${stars(r.rating)}</span>
-      <strong translate="no"> ${esc(r.author || t("Cliente"))}</strong> <span class="muted small">${esc(fmtDay(r.created_at))}${r.material ? " · " + T("Stampa in {0}", r.material) : ""}</span>${r.hidden ? " " + chip(T("Nascosta")) : ""}
-      ${r.comment ? `<p translate="no">${esc(r.comment)}</p>` : ""}${r.reply ? `<p class="small muted">${T("Risposta di {0}", m.display_name)}: <span translate="no">${esc(r.reply)}</span></p>` : ""}
-      <div class="row">${mine && !r.reply ? `<button class="btn ghost small" data-act="reply" data-id="${esc(r.request_id)}">${T("Rispondi alla recensione")}</button>` : ""}
-      ${state.me?.is_admin ? `<button class="btn ghost small" data-act="hide" data-id="${esc(r.request_id)}|${r.hidden ? 0 : 1}">${r.hidden ? T("Mostra") : T("Nascondi")}</button>` : ""}
-      ${!isGuest() && !mine ? `<button class="btn ghost small" data-act="reportReview" data-id="${esc(r.request_id)}">${T("Segnala")}</button>` : ""}</div></div>`).join("")
-      : `<p class="muted">${T("Ancora nessuna recensione.")}</p>`}
-    ${similar.length ? `<h2>${T("Maker simili vicini")}</h2><div class="list">${similar.slice(0, 6).map((s) => `<a class="maker" href="#/m/${esc(s.id)}">${avatar(s.display_name, s.avatar)}
-      <span class="grow"><strong translate="no">${esc(s.display_name)}</strong><br><span class="small muted">${esc([s.city, km(s.distance_km), s.rating_count ? `★ ${num(s.rating_avg, 1)}` : ""].filter(Boolean).join(" · "))}</span></span></a>`).join("")}</div>` : ""}`;
-
-  // interazioni
-  if (flashOn) {
-    const tick = () => {
-      const el = $("flash-left"); if (!el) return;
-      const s = Math.max(0, (new Date(m.flash_until) - new Date()) / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), mi = Math.floor((s % 3600) / 60);
-      el.textContent = t("Finisce tra {0}: lo sconto è già nella stima della richiesta.", d ? `${d} g ${h} h` : h ? `${h} h ${mi} min` : `${mi} min`);
-    };
-    tick(); every(30000, tick);
-  }
-  v.querySelectorAll(".ba").forEach((b) => { const r = b.querySelector("input"), im = b.querySelector(".ba-before"); r.oninput = () => (im.style.clipPath = `inset(0 ${100 - r.value}% 0 0)`); });
-  v.querySelectorAll("[data-zoom]").forEach((img) => (img.onclick = () => dialog(`<img src="${esc(img.dataset.zoom)}" alt="" style="width:100%;border-radius:12px"><div class="row end"><button class="btn" data-close-dialog>${T("Chiudi")}</button></div>`, { wide: true })));
-  $("fav").onclick = async () => {
-    if (needAccount(t("Per salvare i maker preferiti serve un account gratuito."))) return;
-    const on = $("fav").textContent === "♡";
-    try {
-      if (on) await q(sb.from("favorite_makers").insert({ user_id: myId(), maker_id: id }));
-      else await q(sb.from("favorite_makers").delete().eq("user_id", myId()).eq("maker_id", id));
-      $("fav").textContent = on ? "♥" : "♡";
-      toast(on ? t("Aggiunto ai preferiti") : t("Tolto dai preferiti"));
-    } catch (e) { toast(errText(e)); }
-  };
-  $("share").onclick = () => share(t("{0} su PrintPrompt", m.display_name), m.handle ? `${location.origin}/${m.handle}` : `${location.origin}/m/?id=${id}`);
-  $("more").onclick = () => reportDialog("maker", id);
-  if ($("embed")) $("embed").onclick = () => embedDialog(id, m.handle);
-  $("cmp").onclick = () => {
-    const ids = compareIds();
-    const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-    setCompare(next);
-    if (next.length >= 2 && hasRoute("#/confronta")) location.hash = "#/confronta"; else { toast(t("Aggiunto al confronto: aprine un altro")); makerPage(id); }
-  };
-  $("col").onclick = async () => (await import("./lists.js")).addToCollection("maker", id);
-  const ask = $("ask");
-  if (ask) ask.onclick = async () => {
-    if (needAccount(t("Per scrivere ai maker serve un account gratuito."))) return;
-    try { const rid = await rpc("start_inquiry", { p_maker: id }); location.hash = `#/chat/${rid}`; } catch (e) { toast(errText(e)); }
-  };
-  const fb = $("follow");
-  if (fb) fb.onclick = async () => {
-    if (needAccount(t("Per seguire un maker serve un account gratuito."))) return;
-    try { await rpc("follow_set", { p_maker: id, p_on: !follow.following, p_notify: true }); if (!follow.following) toast(t("Ti avvisiamo quando mette oggetti nuovi in vetrina")); makerPage(id); } catch (e) { toast(errText(e)); }
-  };
-  import("./extra51.js").then((x) => x.markVerified(v, id)).catch(() => {});
-  import("./extra52.js").then((x) => x.makerTrust52(v, id)).catch(() => {});
-  import("./extra53.js").then((x) => x.makerExtras53(v, id)).then(() => import("./extra55.js")).then((x) => x.makerExtras55(v, id)).catch(() => {});
-  wire(v, {
-    reply: async (rid) => {
-      const r = await formBox({ title: t("Rispondi alla recensione"), text: t("La risposta è pubblica e compare sotto la recensione nel tuo profilo."), fields: [{ id: "x", label: t("La tua risposta"), type: "textarea", max: 600, required: true }], ok: t("Pubblica") });
-      if (!r) return;
-      try { await rpc("review_reply", { p_request: rid, p_reply: r.x }); toast(t("Risposta pubblicata")); makerPage(id); } catch (e) { toast(errText(e)); }
-    },
-    hide: async (key) => { const [rid, h] = key.split("|"); try { await rpc("admin_set_review_hidden", { p_request: rid, p_hidden: h === "1" }); makerPage(id); } catch (e) { toast(errText(e)); } },
-    reportReview: (rid) => reportDialog("review", rid),
-  });
-  wireQuote(printers, m);
-}
-
-// Stima del prezzo nella pagina del maker (QuoteCard): con il file STL o con volume e altezza
-function quoteCardHtml(printers, m) {
-  return `<div class="card" id="quote"><h2>${T("Stima il prezzo")}</h2>
-    <div class="row"><button class="btn ghost small" id="qfile">📎 ${T("Carica file STL")}</button><span class="small muted" id="qinfo">${T("Riferimento: un portachiavi ≈ 5 cm³, una tazza ≈ 150 cm³. Per una stima precisa carica il file STL qui sopra.")}</span></div>
-    <label for="qp">${T("Stampante")}</label><select id="qp">${printers.map((p) => `<option value="${esc(p.id)}">${esc(p.nickname || (p.model ? p.model.brand + " " + p.model.model : p.model_id))}</option>`).join("")}</select>
-    <label for="qm">${T("Materiale")}</label><select id="qm"></select>
-    <button class="btn ghost small" id="qphoto">📷 ${T("Stima da una foto")}</button>
-    <div class="row"><label>${T("Volume del pezzo: {0} cm³", "")}<input id="qv" inputmode="decimal" value="20" style="width:120px"></label>
-      <label>${T("Altezza del pezzo: {0} mm", "")}<input id="qh" inputmode="decimal" value="40" style="width:120px"></label>
-      <label>${T("Quantità")}<input id="qq" type="number" min="1" max="50" value="1" style="width:90px"></label></div>
-    <div class="row">${m.offers_pickup ? `<label class="chip"><input type="radio" name="qd" value="pickup" checked> ${T("Ritiro di persona")}</label>` : ""}
-      ${m.offers_shipping ? `<label class="chip"><input type="radio" name="qd" value="shipping" ${m.offers_pickup ? "" : "checked"}> ${T("Spedizione")}</label>` : ""}</div>
-    <div id="qres"></div></div>`;
-}
-function wireQuote(printers, m) {
-  if (!$("quote")) return;
-  let fit = null;
-  const fill = () => {
-    const p = printers.find((x) => x.id === $("qp").value);
-    $("qm").innerHTML = (p?.materials || []).map((x) => `<option>${esc(x)}</option>`).join("");
-    calc();
-  };
-  const calc = () => {
-    const p = printers.find((x) => x.id === $("qp").value);
-    const vol = parseDecimal($("qv").value), h = parseDecimal($("qh").value);
-    const shipping = document.querySelector("input[name=qd]:checked")?.value === "shipping";
-    const r = p && vol > 0 && quote({ model: p.model, hourlyRate: Number(p.hourly_rate), gramRate: Number(p.gram_rate), material: $("qm").value, volumeCm3: vol, heightMm: h || 0, quantity: +$("qq").value || 1, shipping,
-      shipFn: (goods) => { const side = Math.cbrt(vol) * 10; return shipCost(m.ship_rates, fit?.x ?? side, fit?.y ?? side, fit?.z ?? (h || side), +$("qq").value || 1, goods); } });
-    const fitLine = fit && p?.model?.build_x ? (() => { const d = [fit.x, fit.y, fit.z].sort((a, b) => b - a), b = [p.model.build_x, p.model.build_y, p.model.build_z].sort((a, c) => c - a);
-      return d[0] <= b[0] && d[1] <= b[1] && d[2] <= b[2] ? `<p class="small">✓ ${T("Il tuo modello entra ({0})", sizeLabel(fit.x, fit.y, fit.z))}</p>` : `<p class="small bad">${T("Non entra: il pezzo misura {0}, il piano è {1}. Riduci la scala o dividilo in parti.", sizeLabel(fit.x, fit.y, fit.z), sizeLabel(p.model.build_x, p.model.build_y, p.model.build_z))}</p>`; })() : "";
-    $("qres").innerHTML = fitLine + (!r ? `<p class="muted">${T("Per questa stampante mancano i dati per stimare il tempo.")}</p>` : `
-      <p class="big">${euro(r.total)}</p><p>${shipping ? T("Pronto in ~{0} gg · a casa tua in ~{1} gg lavorativi", r.readyInDays, r.deliveryInDays) : T("Pronto da ritirare in ~{0} gg lavorativi", r.readyInDays)}</p>
-      <details><summary>${T("Come si calcola il prezzo?")}</summary><table class="calc">
-        <tr><td>${T("Materiale ({0} g × {1} €)", num(r.grams, 0), num(p.gram_rate, 3))}</td><td>${euro(r.materialCost)}</td></tr>
-        <tr><td>${T("Stampa ({0} × {1} €/h)", fmtMinutes(r.minutes), num(p.hourly_rate))}</td><td>${euro(r.machineCost)}</td></tr>
-        <tr><td>${T("Preparazione")}</td><td>${euro(r.setupFee)}</td></tr><tr><th>${T("Al maker")}</th><th>${euro(r.subtotal)}</th></tr>
-        <tr><td>${T("Servizio PrintPrompt ({0}%)", Math.round(PRICING.COMMISSION * 100))}</td><td>${euro(r.commission)}</td></tr>
-        ${shipping ? `<tr><td>${T("Spedizione (Italia)")}</td><td>${r.shipping ? euro(r.shipping) : T("gratis")}</td></tr>` : ""}<tr><th>${T("Totale stimato")}</th><th>${euro(r.total)}</th></tr></table>
-        <p class="small muted">${T("Stima indicativa. Il prezzo finale lo conferma il maker dopo aver visto il modello.")}</p></details>`);
-  };
-  $("qp").onchange = fill;
-  ["qm", "qv", "qh", "qq"].forEach((x) => $(x).addEventListener("input", calc));
-  document.querySelectorAll("input[name=qd]").forEach((r) => (r.onchange = calc));
-  // 127 · 1: misure stimate dall'AI da una foto con una moneta
-  $("qphoto").onclick = async () => (await import("../aiphoto.js")).photoQuoteDialog((r) => {
-    fit = { x: r.size_x_mm, y: r.size_y_mm, z: r.size_z_mm };
-    $("qv").value = String(Math.max(1, Math.round(r.volume_cm3))); $("qh").value = String(Math.max(1, Math.round(r.size_z_mm)));
-    $("qinfo").textContent = t("Dalla foto: {0} · {1}", r.object, sizeLabel(r.size_x_mm, r.size_y_mm, r.size_z_mm));
-    calc();
-  });
-  $("qfile").onclick = () => {
-    const i = document.createElement("input"); i.type = "file"; i.accept = MODEL_ACCEPT;
-    i.onchange = async () => {
-      try {
-        const s = await loadStlFile(i.files[0]);
-        fit = s.info;
-        state.stl = { name: s.name, file: s.file || i.files[0], original: s.original || null, from: s.from || "", parts: s.parts || 1, pos: s.pos, modified: false, unit: "mm", scale: 100, tiny: Math.max(s.info.x, s.info.y, s.info.z) < 5 };
-        $("qv").value = num(s.info.cm3, 1); $("qh").value = num(s.info.z, 0);
-        $("qinfo").textContent = t("Pezzo dal tuo file: {0} cm³ · {1}", num(s.info.cm3, 1), sizeLabel(s.info.x, s.info.y, s.info.z));
-        calc();
-      } catch (e) { toast(errText(e)); }
-    };
-    i.click();
-  };
-  fill();
-}
-
-// ================================================================ Oggetto della vetrina
-export async function itemPage(id) {
-  const { data: it } = await sb.from("shop_items").select("*").eq("id", id.toLowerCase()).maybeSingle();
-  if (!it) { view().innerHTML = empty("📦", t("Questo oggetto non è più disponibile.")); return; }
-  const { data: m } = await sb.from("makers").select("id, display_name, city, avatar_path").eq("id", it.maker_id).maybeSingle();
-  const saved = isGuest() ? null : (await sb.from("shop_favorites").select("item_id").eq("user_id", myId()).eq("item_id", it.id).maybeSingle()).data;
-  setTitle(it.title);
-  const pics = [it.photo_path, ...(it.photos || [])].filter(Boolean);
-  view().innerHTML = `
-    ${pics.length ? `<div class="photos">${pics.map((p) => `<img src="${esc(photo(p))}" alt="" style="width:300px;height:240px">`).join("")}</div>` : ""}
-    <h1 translate="no">${esc(it.title)}</h1><p class="big">${euro(it.price)}</p>
-    ${it.description ? `<p translate="no">${esc(it.description)}</p>` : ""}
-    ${it.bundle_items ? `<p>📦 ${T("Contiene: {0}", it.bundle_items)}</p>` : ""}
-    ${it.material ? `<p class="muted">${T("Materiale: {0}", it.material)}</p>` : ""}
-    ${m ? `<a class="maker" href="#/m/${esc(m.id)}" style="margin:12px 0">${avatar(m.display_name, m.avatar_path)}
-      <div class="grow"><strong translate="no">${esc(m.display_name)}</strong><div class="muted small">${esc(m.city || "")} · ${T("vedi la vetrina")}</div></div></a>` : ""}
-    <div class="row"><button class="btn" id="buy" ${it.active ? "" : "disabled"}>${it.active ? T("Ordina") : T("Non disponibile")}</button>
-      <button class="btn ghost" id="save">${saved ? "♥" : "♡"} ${T("Salva")}</button><button class="btn ghost" id="col">📁 ${T("Collezione")}</button>
-      <button class="btn ghost" id="share">${T("Condividi")}</button></div>`;
-  $("buy").onclick = () => orderDialog(it);
-  import("./extra53.js").then((x) => x.itemExtras53(view(), it)).then(() => import("./extra54.js")).then((x) => x.itemExtras54(view(), it)).catch(() => {});
-  $("share").onclick = () => share(it.title, location.href);
-  $("col").onclick = async () => (await import("./lists.js")).addToCollection("item", it.id);
-  $("save").onclick = async () => {
-    if (needAccount()) return;
-    const on = $("save").textContent.startsWith("♡");
-    try {
-      if (on) await q(sb.from("shop_favorites").insert({ user_id: myId(), item_id: it.id, saved_price: it.price }));
-      else await q(sb.from("shop_favorites").delete().eq("user_id", myId()).eq("item_id", it.id));
-      $("save").textContent = (on ? "♥ " : "♡ ") + t("Salva");
-      toast(on ? t("Salvato: ti avvisiamo se il prezzo scende") : t("Tolto dai salvati"));
-    } catch (e) { toast(errText(e)); }
-  };
-}
-export function orderDialog(it) {
-  const variants = Array.isArray(it.variants) ? it.variants : [];
-  const d = dialog(`${[it.photo_path, ...(it.photos || [])].filter(Boolean).length ? `<div class="photos">${[it.photo_path, ...(it.photos || [])].filter(Boolean).map((p) => `<img src="${esc(photo(p))}" alt="" style="width:220px;height:180px">`).join("")}</div>` : ""}
-    <h2 translate="no">${esc(it.title)}</h2>${it.description ? `<p translate="no">${esc(it.description)}</p>` : ""}
-    ${variants.length ? `<label>${T("Variante")}</label><select id="v">${variants.map((x, i) => `<option value="${i}">${esc(x.name)}${x.extra > 0 ? " +" + euro(x.extra) : ""}</option>`).join("")}</select>` : ""}
-    <label>${T("Quantità")}</label><input type="number" id="qty" min="1" max="50" value="1"><p><strong id="tot"></strong></p>
-    <p class="small muted">${T("Il maker riceve l'ordine con il prezzo già pronto: lo confermi in chat.")}</p>
-    <button class="btn ghost small" id="grp">👥 ${T("Ordine di gruppo (sconto quantità insieme ad amici)")}</button>
-    <div class="row end"><button class="btn ghost" id="no">${T("Annulla")}</button><button class="btn" id="ok">${T("Ordina")}</button></div>`);
-  const unit = () => Number(it.price) + Number(variants[d.querySelector("#v")?.value ?? -1]?.extra || 0);
-  const upd = () => (d.querySelector("#tot").textContent = t("Totale: {0}", euro(unit() * Math.max(1, Number(d.querySelector("#qty").value) || 1))));
-  upd();
-  d.querySelector("#qty").oninput = upd;
-  d.querySelector("#v")?.addEventListener("change", upd);
-  d.querySelector("#no").onclick = () => d.close();
-  d.querySelector("#grp").onclick = async () => {
-    const x = variants[d.querySelector("#v")?.value ?? -1];
-    d.close();
-    (await import("./order.js")).startGroup(it.id, Math.min(50, Math.max(1, Number(d.querySelector("#qty").value) || 1)), x?.name ?? null);
-  };
-  d.querySelector("#ok").onclick = async () => {
-    if (needAccount(t("Per ordinare serve un account gratuito."))) return d.close();
-    try {
-      const x = variants[d.querySelector("#v")?.value ?? -1];
-      const rid = await rpc("shop_order", { p_item: it.id, p_quantity: Math.min(50, Math.max(1, Number(d.querySelector("#qty").value) || 1)), p_variant: x?.name ?? null });
-      d.close();
-      location.hash = `#/chat/${rid}`;
-    } catch (e) { toast(errText(e)); }
-  };
-}
-
-// ================================================================ Confronto
-export async function compare() {
-  setTitle(t("Confronto"));
-  const ids = compareIds();
-  const v = view();
-  if (ids.length < 2) { v.innerHTML = backBar(t("Confronto"), "#/") + empty("⚖️", t("Scegli almeno due maker"), t("Nella pagina di un maker tocca \"Confronta\".")); return; }
-  v.innerHTML = backBar(t("Confronto"), "#/") + loading();
-  const rows = await Promise.all(ids.map(async (id) => {
-    const [mk, st, pr, cr, rm] = await Promise.all([
-      sb.from("makers").select("*").eq("id", id).maybeSingle().then((r) => r.data),
-      rpcOr("maker_public_stats", { p_maker: id }, {}),
-      q(sb.from("maker_printers").select("hourly_rate,materials").eq("maker_id", id).eq("active", true)).catch(() => []),
-      rpcOr("maker_criteria", { p_maker: id }, null), rpcOr("makers_response_minutes", { p_ids: [id] }, []),
-    ]);
-    return { id, mk, st, pr, cr, resp: rm[0]?.minutes };
-  }));
-  const ok = rows.filter((r) => r.mk);
-  const line = (label, f) => `<tr><th>${T(label)}</th>${ok.map((r) => `<td>${f(r)}</td>`).join("")}</tr>`;
-  v.innerHTML = `${backBar(t("Confronto"), "#/")}<div style="overflow-x:auto"><table class="calc compare">
-    <tr><th></th>${ok.map((r) => `<th><a href="#/m/${esc(r.id)}" translate="no">${esc(r.mk.display_name)}</a></th>`).join("")}</tr>
-    ${line("Città", (r) => u(r.mk.city || ""))}
-    ${line("Voto", (r) => (r.st?.rating_count ? `★ ${num(r.st.rating_avg, 1)} (${r.st.rating_count})` : T("nessuno")))}
-    ${line("Stampe consegnate", (r) => r.st?.completed_count ?? 0)}
-    ${line("Risponde in", (r) => (r.resp == null ? "–" : r.resp < 60 ? T("meno di 1 h") : T("circa {0} h", Math.round(r.resp / 60))))}
-    ${line("Prezzo da", (r) => (r.pr.length ? `${num(Math.min(...r.pr.map((p) => +p.hourly_rate)))} €/h` : "–"))}
-    ${line("Stampanti", (r) => r.pr.length)}
-    ${line("Materiali", (r) => esc([...new Set(r.pr.flatMap((p) => p.materials || []))].join(", ")))}
-    ${line("Consegna", (r) => [r.mk.offers_pickup ? T("ritiro") : "", r.mk.offers_shipping ? T("spedizione") : ""].filter(Boolean).join(", "))}
-    ${line("Qualità", (r) => (r.cr?.quality != null ? `★ ${num(r.cr.quality, 1)}` : "–"))}
-    ${line("Puntualità", (r) => (r.cr?.punctuality != null ? `★ ${num(r.cr.punctuality, 1)}` : "–"))}
-    ${line("Sconto prima stampa", (r) => (r.mk.first_order_pct ? `−${r.mk.first_order_pct}%` : "–"))}
-    ${line("Verificato", (r) => (r.mk.verified ? "✓" : "–"))}
-    <tr><th></th>${ok.map((r) => `<td><a class="btn small" href="#/m/${esc(r.id)}">${T("Profilo")}</a></td>`).join("")}</tr></table></div>
-    <button class="btn ghost" id="clear">${T("Svuota il confronto")}</button>`;
-  $("clear").onclick = () => { setCompare([]); location.hash = "#/"; };
-}
-
-// ================================================================ Catalogo stampanti
-export async function catalog() {
-  setTitle(t("Catalogo stampanti"));
-  const v = view();
-  v.innerHTML = backBar(t("Catalogo stampanti"), "#/") + loading();
-  const all = await q(sb.from("printer_models").select("*").order("brand").order("model")).catch(() => []);
-  const visible = all.filter((p) => p.status === "approved" || p.created_by === myId() || state.me?.is_admin);
-  const brands = [...new Set(visible.map((p) => p.brand))].sort();
-  v.innerHTML = `${backBar(t("Catalogo stampanti"), "#/")}
-    <div class="row"><input id="cq" class="grow" type="search" placeholder="${T("Cerca marca o modello")}"><select id="cb" style="width:auto"><option value="">${T("Tutte le marche")}</option>${brands.map((b) => `<option>${esc(b)}</option>`).join("")}</select></div>
-    <h2 id="cc"></h2><div class="list" id="cl"></div>`;
-  const draw = () => {
-    const qq = $("cq").value.trim().toLowerCase(), b = $("cb").value;
-    const list = visible.filter((p) => (!b || p.brand === b) && (!qq || `${p.brand} ${p.model}`.toLowerCase().includes(qq)));
-    $("cc").textContent = list.length === 1 ? t("1 stampante") : t("{0} stampanti", list.length);
-    $("cl").innerHTML = list.length ? list.map((p) => `<a class="maker" href="#/stampante/${esc(p.id)}">${p.image_url ? `<img class="avatar" style="border-radius:10px" src="${esc(photo(p.image_url, "catalog-photos"))}" alt="">` : `<div class="avatar">🖨️</div>`}
-      <span class="grow"><strong>${esc(p.brand + " " + p.model)}</strong><br><span class="small muted">${esc(p.technology === "Resina" ? t("Resina") : t("Filamento (FDM)"))} · ${num(p.build_x, 0)}×${num(p.build_y, 0)}×${num(p.build_z, 0)} mm</span></span>
-      ${p.status === "pending" ? chip(T("In attesa"), "warn") : p.status === "rejected" ? chip(T("Rifiutata"), "bad") : ""}</a>`).join("")
-      : empty("🔎", t("Nessuna stampante trovata"), t("Prova con un'altra parola o togli i filtri."));
-  };
-  $("cq").oninput = draw; $("cb").onchange = draw;
-  draw();
-}
-
-export async function printerModel(id) {
-  const { data: p } = await sb.from("printer_models").select("*").eq("id", id).maybeSingle();
-  if (!p) { view().innerHTML = backBar(t("Stampante"), "#/catalogo") + empty("🖨️", t("Stampante non trovata"), t("Potrebbe essere stata rimossa dal catalogo.")); return; }
-  setTitle(p.brand + " " + p.model);
-  const resin = p.technology === "Resina";
-  const row = (l, val) => (val == null || val === "" ? "" : `<tr><td>${T(l)}</td><td>${esc(val)}</td></tr>`);
-  view().innerHTML = `${backBar(p.brand + " " + p.model, "#/catalogo")}
-    ${p.image_url ? `<img src="${esc(photo(p.image_url, "catalog-photos"))}" alt="" style="max-width:100%;max-height:320px;border-radius:14px">${p.image_credit ? `<p class="small muted">${esc(p.image_credit)}</p>` : ""}` : ""}
-    ${p.status === "pending" ? `<div class="notice">${T("In attesa di verifica: gli altri utenti la vedranno dopo l'approvazione.")}</div>` : ""}
-    ${p.description ? `<p>${esc(p.description)}</p>` : ""}
-    <table class="calc">${row("Tecnologia", resin ? t("Resina") : t("Filamento (FDM)"))}${row("Cinematica", p.kinematics)}
-      ${row("Volume di stampa", `${num(p.build_x, 0)} × ${num(p.build_y, 0)} × ${num(p.build_z, 0)} mm`)}
-      ${row("Velocità massima", p.max_speed_mm_s ? p.max_speed_mm_s + " mm/s" : null)}${row("Velocità verticale", p.max_z_speed_mm_h ? p.max_z_speed_mm_h + " mm/h" : null)}
-      ${row("Ugello", p.max_nozzle_c ? t("fino a {0} °C", p.max_nozzle_c) : null)}${row("Camera", p.enclosure)}${row("Multicolore", p.multicolor)}</table>
-    <h2>${T("Materiali")}</h2><div class="row">${(p.materials || []).map((x) => chip(esc(t(x)))).join("")}</div>
-    <div class="card"><h2>${T("Stima del tempo di stampa")}</h2>
-      <div class="row"><label>${T("Volume del pezzo: {0} cm³", "")}<input id="ev" inputmode="decimal" value="20" style="width:110px"></label>
-      <label>${T("Altezza del pezzo: {0} mm", "")}<input id="eh" inputmode="decimal" value="40" style="width:110px"></label></div><p id="er"></p>
-      <p class="small muted">${resin ? T("Stima indicativa: pezzo pieno, supporti 10%, 6 min di preparazione.") : T("Stima indicativa: pareti 30%, riempimento 15%, supporti 10%, 6 min di preparazione.")}</p></div>
-    ${p.source_url ? `<p class="small">${T("Fonte dei dati: {0}", "")}<a href="${esc(p.source_url)}" target="_blank" rel="noopener">${esc(new URL(p.source_url).host)}</a></p>` : ""}`;
-  const calc = () => {
-    const r = quote({ model: p, hourlyRate: 0, gramRate: 0, material: resin ? "Resina standard" : "PLA", volumeCm3: parseDecimal($("ev").value) || 0, heightMm: parseDecimal($("eh").value) || 0 });
-    $("er").innerHTML = r ? `<strong>${fmtMinutes(r.minutes)}</strong> · ${num(r.grams, 0)} g${resin ? " " + T("di resina") : ""}` : T("Dati insufficienti per stimare questa stampante.");
-  };
-  $("ev").oninput = calc; $("eh").oninput = calc;
-  calc();
-}
-
-// 12 · Tempi di consegna reali: "di solito consegna in N giorni" (dagli ultimi 12 mesi)
-new MutationObserver(() => {
-  const el = document.getElementById("dstats");
-  if (!el || el.dataset.done) return;
-  el.dataset.done = "1";
-  rpcOr("maker_delivery_stats", { p_maker: el.dataset.m }, null).then((x) => {
-    if (x?.median_days != null) el.textContent = "🚚 " + t("di solito consegna in {0} giorni (su {1} lavori)", num(Math.max(1, +x.median_days), 0), x.count);
-  });
-}).observe(document.body, { childList: true, subtree: true });
+        <img src="${r(j(n.after_path))}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+        <img src="${r(j(n.before_path))}" alt="" loading="lazy" class="ba-before" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 50% 0 0)"></div>
+        <input type="range" min="0" max="100" value="50" style="width:100%">${n.caption?`<figcaption class="small muted" translate="no">${r(n.caption)}</figcaption>`:""}</figure>`).join("")}</div>`:""}
+    ${b.length?`<h2>${e("I suoi lavori")}</h2><div class="photos">${b.map(n=>`<img src="${r(j(n.photo_path))}" alt="${r(n.caption||"")}" loading="lazy" data-zoom="${r(j(n.photo_path))}">`).join("")}</div>`:""}
+    <h2>${d.length===1?e("1 stampante"):e("{0} stampanti",d.length)}</h2>
+    ${d.length?`<div class="list">${d.map(n=>`<div class="maker">${n.photo_path?`<img class="avatar" style="border-radius:10px" src="${r(j(n.photo_path))}" alt="${e("Foto della stampante")}" data-zoom="${r(j(n.photo_path))}">`:'<div class="avatar">🖨️</div>'}
+      <div class="grow"><strong translate="no">${r(n.nickname||(n.model?n.model.brand+" "+n.model.model:n.model_id))}</strong>${n.model?.status==="pending"?" "+P(e("Modello in attesa di verifica"),"warn"):""}
+      <div class="small muted">${r((n.materials||[]).join(", "))}${n.colors?" · "+e("Colori: {0}",n.colors):""}</div>
+      <div class="small">${e("{0} €/ora · {1} €/g",_(n.hourly_rate),_(n.gram_rate,3))}</div></div>
+      ${n.model_id&&pe("#/stampante/x")?`<a class="btn ghost small" href="#/stampante/${r(n.model_id)}">${e("Scheda tecnica ›")}</a>`:""}</div>`).join("")}</div>`:`<p class="muted">${e("Nessuna stampante disponibile al momento.")}</p>`}
+    ${d.length?Qe(d,t):""}
+    ${Array.isArray(t.faq)&&t.faq.length?`<h2>${e("Domande frequenti")}</h2>${t.faq.map(n=>`<details class="review"><summary><strong translate="no">${r(n.q)}</strong></summary><p translate="no">${r(n.a)}</p></details>`).join("")}`:""}
+    <h2>${e("Recensioni")}</h2>
+    ${H?.count?`<div class="row">${[["quality","Qualità"],["punctuality","Puntualità"],["communication","Comunicazione"]].map(([n,y])=>H[n]!=null?P(`${e(y)} ★ ${_(H[n],1)}`):"").join("")}</div>`:""}
+    ${W.length?`<h3>${e("Foto dei clienti")}</h3><div class="photos">${W.map(n=>`<img src="${r(j(n.photo_path))}" alt="${e("Foto del cliente")}" loading="lazy" data-zoom="${r(j(n.photo_path))}">`).join("")}</div>`:""}
+    ${l.length?`<h3>${e("Video dei clienti")}</h3><div class="photos">${l.map(n=>`<video src="${r(j(n.video_path,"review-videos"))}" controls preload="none" style="width:200px;border-radius:12px"></video>`).join("")}</div>`:""}
+    ${me.length?me.map(n=>`<div class="review" data-rid="${r(n.request_id||"")}"><span class="stars">${Pe(n.rating)}</span>
+      <strong translate="no"> ${r(n.author||s("Cliente"))}</strong> <span class="muted small">${r(ee(n.created_at))}${n.material?" · "+e("Stampa in {0}",n.material):""}</span>${n.hidden?" "+P(e("Nascosta")):""}
+      ${n.comment?`<p translate="no">${r(n.comment)}</p>`:""}${n.reply?`<p class="small muted">${e("Risposta di {0}",t.display_name)}: <span translate="no">${r(n.reply)}</span></p>`:""}
+      <div class="row">${g&&!n.reply?`<button class="btn ghost small" data-act="reply" data-id="${r(n.request_id)}">${e("Rispondi alla recensione")}</button>`:""}
+      ${X.me?.is_admin?`<button class="btn ghost small" data-act="hide" data-id="${r(n.request_id)}|${n.hidden?0:1}">${n.hidden?e("Mostra"):e("Nascondi")}</button>`:""}
+      ${!Y()&&!g?`<button class="btn ghost small" data-act="reportReview" data-id="${r(n.request_id)}">${e("Segnala")}</button>`:""}</div></div>`).join(""):`<p class="muted">${e("Ancora nessuna recensione.")}</p>`}
+    ${m.length?`<h2>${e("Maker simili vicini")}</h2><div class="list">${m.slice(0,6).map(n=>`<a class="maker" href="#/m/${r(n.id)}">${Z(n.display_name,n.avatar)}
+      <span class="grow"><strong translate="no">${r(n.display_name)}</strong><br><span class="small muted">${r([n.city,fe(n.distance_km),n.rating_count?`★ ${_(n.rating_avg,1)}`:""].filter(Boolean).join(" · "))}</span></span></a>`).join("")}</div>`:""}`,R){const n=()=>{const y=c("flash-left");if(!y)return;const S=Math.max(0,(new Date(t.flash_until)-new Date)/1e3),B=Math.floor(S/86400),re=Math.floor(S%86400/3600),ge=Math.floor(S%3600/60);y.textContent=s("Finisce tra {0}: lo sconto è già nella stima della richiesta.",B?`${B} g ${re} h`:re?`${re} h ${ge} min`:`${ge} min`)};n(),Te(3e4,n)}a.querySelectorAll(".ba").forEach(n=>{const y=n.querySelector("input"),S=n.querySelector(".ba-before");y.oninput=()=>S.style.clipPath=`inset(0 ${100-y.value}% 0 0)`}),a.querySelectorAll("[data-zoom]").forEach(n=>n.onclick=()=>ve(`<img src="${r(n.dataset.zoom)}" alt="" style="width:100%;border-radius:12px"><div class="row end"><button class="btn" data-close-dialog>${e("Chiudi")}</button></div>`,{wide:!0})),c("fav").onclick=async()=>{if(K(s("Per salvare i maker preferiti serve un account gratuito.")))return;const n=c("fav").textContent==="♡";try{n?await L(q.from("favorite_makers").insert({user_id:V(),maker_id:o})):await L(q.from("favorite_makers").delete().eq("user_id",V()).eq("maker_id",o)),c("fav").textContent=n?"♥":"♡",k(n?s("Aggiunto ai preferiti"):s("Tolto dai preferiti"))}catch(y){k(I(y))}},c("share").onclick=()=>$e(s("{0} su PrintPrompt",t.display_name),t.handle?`${location.origin}/${t.handle}`:`${location.origin}/m/?id=${o}`),c("more").onclick=()=>reportDialog("maker",o),c("embed")&&(c("embed").onclick=()=>Ne(o,t.handle)),c("cmp").onclick=()=>{const n=de(),y=n.includes(o)?n.filter(S=>S!==o):[...n,o];qe(y),y.length>=2&&pe("#/confronta")?location.hash="#/confronta":(k(s("Aggiunto al confronto: aprine un altro")),makerPage(o))},c("col").onclick=async()=>(await import("./lists.js")).addToCollection("maker",o);const ue=c("ask");ue&&(ue.onclick=async()=>{if(!K(s("Per scrivere ai maker serve un account gratuito.")))try{const n=await O("start_inquiry",{p_maker:o});location.hash=`#/chat/${n}`}catch(n){k(I(n))}});const he=c("follow");he&&(he.onclick=async()=>{if(!K(s("Per seguire un maker serve un account gratuito.")))try{await O("follow_set",{p_maker:o,p_on:!F.following,p_notify:!0}),F.following||k(s("Ti avvisiamo quando mette oggetti nuovi in vetrina")),makerPage(o)}catch(n){k(I(n))}}),import("./extra51.js").then(n=>n.markVerified(a,o)).catch(()=>{}),import("./extra52.js").then(n=>n.makerTrust52(a,o)).catch(()=>{}),import("./extra53.js").then(n=>n.makerExtras53(a,o)).then(()=>import("./extra55.js")).then(n=>n.makerExtras55(a,o)).catch(()=>{}),Le(a,{reply:async n=>{const y=await ce({title:s("Rispondi alla recensione"),text:s("La risposta è pubblica e compare sotto la recensione nel tuo profilo."),fields:[{id:"x",label:s("La tua risposta"),type:"textarea",max:600,required:!0}],ok:s("Pubblica")});if(y)try{await O("review_reply",{p_request:n,p_reply:y.x}),k(s("Risposta pubblicata")),makerPage(o)}catch(S){k(I(S))}},hide:async n=>{const[y,S]=n.split("|");try{await O("admin_set_review_hidden",{p_request:y,p_hidden:S==="1"}),makerPage(o)}catch(B){k(I(B))}},reportReview:n=>reportDialog("review",n)}),Ue(d,t)}function Qe(o,a){return`<div class="card" id="quote"><h2>${e("Stima il prezzo")}</h2>
+    <div class="row"><button class="btn ghost small" id="qfile">📎 ${e("Carica file STL")}</button><span class="small muted" id="qinfo">${e("Riferimento: un portachiavi ≈ 5 cm³, una tazza ≈ 150 cm³. Per una stima precisa carica il file STL qui sopra.")}</span></div>
+    <label for="qp">${e("Stampante")}</label><select id="qp">${o.map(t=>`<option value="${r(t.id)}">${r(t.nickname||(t.model?t.model.brand+" "+t.model.model:t.model_id))}</option>`).join("")}</select>
+    <label for="qm">${e("Materiale")}</label><select id="qm"></select>
+    <button class="btn ghost small" id="qphoto">📷 ${e("Stima da una foto")}</button>
+    <div class="row"><label>${e("Volume del pezzo: {0} cm³","")}<input id="qv" inputmode="decimal" value="20" style="width:120px"></label>
+      <label>${e("Altezza del pezzo: {0} mm","")}<input id="qh" inputmode="decimal" value="40" style="width:120px"></label>
+      <label>${e("Quantità")}<input id="qq" type="number" min="1" max="50" value="1" style="width:90px"></label></div>
+    <div class="row">${a.offers_pickup?`<label class="chip"><input type="radio" name="qd" value="pickup" checked> ${e("Ritiro di persona")}</label>`:""}
+      ${a.offers_shipping?`<label class="chip"><input type="radio" name="qd" value="shipping" ${a.offers_pickup?"":"checked"}> ${e("Spedizione")}</label>`:""}</div>
+    <div id="qres"></div></div>`}function Ue(o,a){if(!c("quote"))return;let t=null;const g=()=>{const i=o.find(d=>d.id===c("qp").value);c("qm").innerHTML=(i?.materials||[]).map(d=>`<option>${r(d)}</option>`).join(""),p()},p=()=>{const i=o.find(T=>T.id===c("qp").value),d=oe(c("qv").value),v=oe(c("qh").value),$=document.querySelector("input[name=qd]:checked")?.value==="shipping",b=i&&d>0&&ye({model:i.model,hourlyRate:Number(i.hourly_rate),gramRate:Number(i.gram_rate),material:c("qm").value,volumeCm3:d,heightMm:v||0,quantity:+c("qq").value||1,shipping:$,shipFn:T=>{const w=Math.cbrt(d)*10;return Ie(a.ship_rates,t?.x??w,t?.y??w,t?.z??(v||w),+c("qq").value||1,T)}}),D=t&&i?.model?.build_x?(()=>{const T=[t.x,t.y,t.z].sort((z,C)=>C-z),w=[i.model.build_x,i.model.build_y,i.model.build_z].sort((z,C)=>C-z);return T[0]<=w[0]&&T[1]<=w[1]&&T[2]<=w[2]?`<p class="small">✓ ${e("Il tuo modello entra ({0})",ae(t.x,t.y,t.z))}</p>`:`<p class="small bad">${e("Non entra: il pezzo misura {0}, il piano è {1}. Riduci la scala o dividilo in parti.",ae(t.x,t.y,t.z),ae(i.model.build_x,i.model.build_y,i.model.build_z))}</p>`})():"";c("qres").innerHTML=D+(b?`
+      <p class="big">${A(b.total)}</p><p>${$?e("Pronto in ~{0} gg · a casa tua in ~{1} gg lavorativi",b.readyInDays,b.deliveryInDays):e("Pronto da ritirare in ~{0} gg lavorativi",b.readyInDays)}</p>
+      <details><summary>${e("Come si calcola il prezzo?")}</summary><table class="calc">
+        <tr><td>${e("Materiale ({0} g × {1} €)",_(b.grams,0),_(i.gram_rate,3))}</td><td>${A(b.materialCost)}</td></tr>
+        <tr><td>${e("Stampa ({0} × {1} €/h)",_e(b.minutes),_(i.hourly_rate))}</td><td>${A(b.machineCost)}</td></tr>
+        <tr><td>${e("Preparazione")}</td><td>${A(b.setupFee)}</td></tr><tr><th>${e("Al maker")}</th><th>${A(b.subtotal)}</th></tr>
+        <tr><td>${e("Servizio PrintPrompt ({0}%)",Math.round(Ae.COMMISSION*100))}</td><td>${A(b.commission)}</td></tr>
+        ${$?`<tr><td>${e("Spedizione (Italia)")}</td><td>${b.shipping?A(b.shipping):e("gratis")}</td></tr>`:""}<tr><th>${e("Totale stimato")}</th><th>${A(b.total)}</th></tr></table>
+        <p class="small muted">${e("Stima indicativa. Il prezzo finale lo conferma il maker dopo aver visto il modello.")}</p></details>`:`<p class="muted">${e("Per questa stampante mancano i dati per stimare il tempo.")}</p>`)};c("qp").onchange=g,["qm","qv","qh","qq"].forEach(i=>c(i).addEventListener("input",p)),document.querySelectorAll("input[name=qd]").forEach(i=>i.onchange=p),c("qphoto").onclick=async()=>(await import("../aiphoto.js")).photoQuoteDialog(i=>{t={x:i.size_x_mm,y:i.size_y_mm,z:i.size_z_mm},c("qv").value=String(Math.max(1,Math.round(i.volume_cm3))),c("qh").value=String(Math.max(1,Math.round(i.size_z_mm))),c("qinfo").textContent=s("Dalla foto: {0} · {1}",i.object,ae(i.size_x_mm,i.size_y_mm,i.size_z_mm)),p()}),c("qfile").onclick=()=>{const i=document.createElement("input");i.type="file",i.accept=we,i.onchange=async()=>{try{const d=await ke(i.files[0]);t=d.info,X.stl={name:d.name,file:d.file||i.files[0],original:d.original||null,from:d.from||"",parts:d.parts||1,pos:d.pos,modified:!1,unit:"mm",scale:100,tiny:Math.max(d.info.x,d.info.y,d.info.z)<5},c("qv").value=_(d.info.cm3,1),c("qh").value=_(d.info.z,0),c("qinfo").textContent=s("Pezzo dal tuo file: {0} cm³ · {1}",_(d.info.cm3,1),ae(d.info.x,d.info.y,d.info.z)),p()}catch(d){k(I(d))}},i.click()},g()}export async function itemPage(o){const{data:a}=await q.from("shop_items").select("*").eq("id",o.toLowerCase()).maybeSingle();if(!a){N().innerHTML=Q("📦",s("Questo oggetto non è più disponibile."));return}const{data:t}=await q.from("makers").select("id, display_name, city, avatar_path").eq("id",a.maker_id).maybeSingle(),g=Y()?null:(await q.from("shop_favorites").select("item_id").eq("user_id",V()).eq("item_id",a.id).maybeSingle()).data;G(a.title);const p=[a.photo_path,...a.photos||[]].filter(Boolean);N().innerHTML=`
+    ${p.length?`<div class="photos">${p.map(i=>`<img src="${r(j(i))}" alt="" style="width:300px;height:240px">`).join("")}</div>`:""}
+    <h1 translate="no">${r(a.title)}</h1><p class="big">${A(a.price)}</p>
+    ${a.description?`<p translate="no">${r(a.description)}</p>`:""}
+    ${a.bundle_items?`<p>📦 ${e("Contiene: {0}",a.bundle_items)}</p>`:""}
+    ${a.material?`<p class="muted">${e("Materiale: {0}",a.material)}</p>`:""}
+    ${t?`<a class="maker" href="#/m/${r(t.id)}" style="margin:12px 0">${Z(t.display_name,t.avatar_path)}
+      <div class="grow"><strong translate="no">${r(t.display_name)}</strong><div class="muted small">${r(t.city||"")} · ${e("vedi la vetrina")}</div></div></a>`:""}
+    <div class="row"><button class="btn" id="buy" ${a.active?"":"disabled"}>${a.active?e("Ordina"):e("Non disponibile")}</button>
+      <button class="btn ghost" id="save">${g?"♥":"♡"} ${e("Salva")}</button><button class="btn ghost" id="col">📁 ${e("Collezione")}</button>
+      <button class="btn ghost" id="share">${e("Condividi")}</button></div>`,c("buy").onclick=()=>orderDialog(a),import("./extra53.js").then(i=>i.itemExtras53(N(),a)).then(()=>import("./extra54.js")).then(i=>i.itemExtras54(N(),a)).catch(()=>{}),c("share").onclick=()=>$e(a.title,location.href),c("col").onclick=async()=>(await import("./lists.js")).addToCollection("item",a.id),c("save").onclick=async()=>{if(K())return;const i=c("save").textContent.startsWith("♡");try{i?await L(q.from("shop_favorites").insert({user_id:V(),item_id:a.id,saved_price:a.price})):await L(q.from("shop_favorites").delete().eq("user_id",V()).eq("item_id",a.id)),c("save").textContent=(i?"♥ ":"♡ ")+s("Salva"),k(i?s("Salvato: ti avvisiamo se il prezzo scende"):s("Tolto dai salvati"))}catch(d){k(I(d))}}}export function orderDialog(o){const a=Array.isArray(o.variants)?o.variants:[],t=ve(`${[o.photo_path,...o.photos||[]].filter(Boolean).length?`<div class="photos">${[o.photo_path,...o.photos||[]].filter(Boolean).map(i=>`<img src="${r(j(i))}" alt="" style="width:220px;height:180px">`).join("")}</div>`:""}
+    <h2 translate="no">${r(o.title)}</h2>${o.description?`<p translate="no">${r(o.description)}</p>`:""}
+    ${a.length?`<label>${e("Variante")}</label><select id="v">${a.map((i,d)=>`<option value="${d}">${r(i.name)}${i.extra>0?" +"+A(i.extra):""}</option>`).join("")}</select>`:""}
+    <label>${e("Quantità")}</label><input type="number" id="qty" min="1" max="50" value="1"><p><strong id="tot"></strong></p>
+    <p class="small muted">${e("Il maker riceve l'ordine con il prezzo già pronto: lo confermi in chat.")}</p>
+    <button class="btn ghost small" id="grp">👥 ${e("Ordine di gruppo (sconto quantità insieme ad amici)")}</button>
+    <div class="row end"><button class="btn ghost" id="no">${e("Annulla")}</button><button class="btn" id="ok">${e("Ordina")}</button></div>`),g=()=>Number(o.price)+Number(a[t.querySelector("#v")?.value??-1]?.extra||0),p=()=>t.querySelector("#tot").textContent=s("Totale: {0}",A(g()*Math.max(1,Number(t.querySelector("#qty").value)||1)));p(),t.querySelector("#qty").oninput=p,t.querySelector("#v")?.addEventListener("change",p),t.querySelector("#no").onclick=()=>t.close(),t.querySelector("#grp").onclick=async()=>{const i=a[t.querySelector("#v")?.value??-1];t.close(),(await import("./order.js")).startGroup(o.id,Math.min(50,Math.max(1,Number(t.querySelector("#qty").value)||1)),i?.name??null)},t.querySelector("#ok").onclick=async()=>{if(K(s("Per ordinare serve un account gratuito.")))return t.close();try{const i=a[t.querySelector("#v")?.value??-1],d=await O("shop_order",{p_item:o.id,p_quantity:Math.min(50,Math.max(1,Number(t.querySelector("#qty").value)||1)),p_variant:i?.name??null});t.close(),location.hash=`#/chat/${d}`}catch(i){k(I(i))}}}export async function compare(){G(s("Confronto"));const o=de(),a=N();if(o.length<2){a.innerHTML=J(s("Confronto"),"#/")+Q("⚖️",s("Scegli almeno due maker"),s('Nella pagina di un maker tocca "Confronta".'));return}a.innerHTML=J(s("Confronto"),"#/")+ie();const g=(await Promise.all(o.map(async i=>{const[d,v,$,b,D]=await Promise.all([q.from("makers").select("*").eq("id",i).maybeSingle().then(T=>T.data),x("maker_public_stats",{p_maker:i},{}),L(q.from("maker_printers").select("hourly_rate,materials").eq("maker_id",i).eq("active",!0)).catch(()=>[]),x("maker_criteria",{p_maker:i},null),x("makers_response_minutes",{p_ids:[i]},[])]);return{id:i,mk:d,st:v,pr:$,cr:b,resp:D[0]?.minutes}}))).filter(i=>i.mk),p=(i,d)=>`<tr><th>${e(i)}</th>${g.map(v=>`<td>${d(v)}</td>`).join("")}</tr>`;a.innerHTML=`${J(s("Confronto"),"#/")}<div style="overflow-x:auto"><table class="calc compare">
+    <tr><th></th>${g.map(i=>`<th><a href="#/m/${r(i.id)}" translate="no">${r(i.mk.display_name)}</a></th>`).join("")}</tr>
+    ${p("Città",i=>Me(i.mk.city||""))}
+    ${p("Voto",i=>i.st?.rating_count?`★ ${_(i.st.rating_avg,1)} (${i.st.rating_count})`:e("nessuno"))}
+    ${p("Stampe consegnate",i=>i.st?.completed_count??0)}
+    ${p("Risponde in",i=>i.resp==null?"–":i.resp<60?e("meno di 1 h"):e("circa {0} h",Math.round(i.resp/60)))}
+    ${p("Prezzo da",i=>i.pr.length?`${_(Math.min(...i.pr.map(d=>+d.hourly_rate)))} €/h`:"–")}
+    ${p("Stampanti",i=>i.pr.length)}
+    ${p("Materiali",i=>r([...new Set(i.pr.flatMap(d=>d.materials||[]))].join(", ")))}
+    ${p("Consegna",i=>[i.mk.offers_pickup?e("ritiro"):"",i.mk.offers_shipping?e("spedizione"):""].filter(Boolean).join(", "))}
+    ${p("Qualità",i=>i.cr?.quality!=null?`★ ${_(i.cr.quality,1)}`:"–")}
+    ${p("Puntualità",i=>i.cr?.punctuality!=null?`★ ${_(i.cr.punctuality,1)}`:"–")}
+    ${p("Sconto prima stampa",i=>i.mk.first_order_pct?`−${i.mk.first_order_pct}%`:"–")}
+    ${p("Verificato",i=>i.mk.verified?"✓":"–")}
+    <tr><th></th>${g.map(i=>`<td><a class="btn small" href="#/m/${r(i.id)}">${e("Profilo")}</a></td>`).join("")}</tr></table></div>
+    <button class="btn ghost" id="clear">${e("Svuota il confronto")}</button>`,c("clear").onclick=()=>{qe([]),location.hash="#/"}}export async function catalog(){G(s("Catalogo stampanti"));const o=N();o.innerHTML=J(s("Catalogo stampanti"),"#/")+ie();const t=(await L(q.from("printer_models").select("*").order("brand").order("model")).catch(()=>[])).filter(i=>i.status==="approved"||i.created_by===V()||X.me?.is_admin),g=[...new Set(t.map(i=>i.brand))].sort();o.innerHTML=`${J(s("Catalogo stampanti"),"#/")}
+    <div class="row"><input id="cq" class="grow" type="search" placeholder="${e("Cerca marca o modello")}"><select id="cb" style="width:auto"><option value="">${e("Tutte le marche")}</option>${g.map(i=>`<option>${r(i)}</option>`).join("")}</select></div>
+    <h2 id="cc"></h2><div class="list" id="cl"></div>`;const p=()=>{const i=c("cq").value.trim().toLowerCase(),d=c("cb").value,v=t.filter($=>(!d||$.brand===d)&&(!i||`${$.brand} ${$.model}`.toLowerCase().includes(i)));c("cc").textContent=v.length===1?s("1 stampante"):s("{0} stampanti",v.length),c("cl").innerHTML=v.length?v.map($=>`<a class="maker" href="#/stampante/${r($.id)}">${$.image_url?`<img class="avatar" style="border-radius:10px" src="${r(j($.image_url,"catalog-photos"))}" alt="">`:'<div class="avatar">🖨️</div>'}
+      <span class="grow"><strong>${r($.brand+" "+$.model)}</strong><br><span class="small muted">${r($.technology==="Resina"?s("Resina"):s("Filamento (FDM)"))} · ${_($.build_x,0)}×${_($.build_y,0)}×${_($.build_z,0)} mm</span></span>
+      ${$.status==="pending"?P(e("In attesa"),"warn"):$.status==="rejected"?P(e("Rifiutata"),"bad"):""}</a>`).join(""):Q("🔎",s("Nessuna stampante trovata"),s("Prova con un'altra parola o togli i filtri."))};c("cq").oninput=p,c("cb").onchange=p,p()}export async function printerModel(o){const{data:a}=await q.from("printer_models").select("*").eq("id",o).maybeSingle();if(!a){N().innerHTML=J(s("Stampante"),"#/catalogo")+Q("🖨️",s("Stampante non trovata"),s("Potrebbe essere stata rimossa dal catalogo."));return}G(a.brand+" "+a.model);const t=a.technology==="Resina",g=(i,d)=>d==null||d===""?"":`<tr><td>${e(i)}</td><td>${r(d)}</td></tr>`;N().innerHTML=`${J(a.brand+" "+a.model,"#/catalogo")}
+    ${a.image_url?`<img src="${r(j(a.image_url,"catalog-photos"))}" alt="" style="max-width:100%;max-height:320px;border-radius:14px">${a.image_credit?`<p class="small muted">${r(a.image_credit)}</p>`:""}`:""}
+    ${a.status==="pending"?`<div class="notice">${e("In attesa di verifica: gli altri utenti la vedranno dopo l'approvazione.")}</div>`:""}
+    ${a.description?`<p>${r(a.description)}</p>`:""}
+    <table class="calc">${g("Tecnologia",t?s("Resina"):s("Filamento (FDM)"))}${g("Cinematica",a.kinematics)}
+      ${g("Volume di stampa",`${_(a.build_x,0)} × ${_(a.build_y,0)} × ${_(a.build_z,0)} mm`)}
+      ${g("Velocità massima",a.max_speed_mm_s?a.max_speed_mm_s+" mm/s":null)}${g("Velocità verticale",a.max_z_speed_mm_h?a.max_z_speed_mm_h+" mm/h":null)}
+      ${g("Ugello",a.max_nozzle_c?s("fino a {0} °C",a.max_nozzle_c):null)}${g("Camera",a.enclosure)}${g("Multicolore",a.multicolor)}</table>
+    <h2>${e("Materiali")}</h2><div class="row">${(a.materials||[]).map(i=>P(r(s(i)))).join("")}</div>
+    <div class="card"><h2>${e("Stima del tempo di stampa")}</h2>
+      <div class="row"><label>${e("Volume del pezzo: {0} cm³","")}<input id="ev" inputmode="decimal" value="20" style="width:110px"></label>
+      <label>${e("Altezza del pezzo: {0} mm","")}<input id="eh" inputmode="decimal" value="40" style="width:110px"></label></div><p id="er"></p>
+      <p class="small muted">${t?e("Stima indicativa: pezzo pieno, supporti 10%, 6 min di preparazione."):e("Stima indicativa: pareti 30%, riempimento 15%, supporti 10%, 6 min di preparazione.")}</p></div>
+    ${a.source_url?`<p class="small">${e("Fonte dei dati: {0}","")}<a href="${r(a.source_url)}" target="_blank" rel="noopener">${r(new URL(a.source_url).host)}</a></p>`:""}`;const p=()=>{const i=ye({model:a,hourlyRate:0,gramRate:0,material:t?"Resina standard":"PLA",volumeCm3:oe(c("ev").value)||0,heightMm:oe(c("eh").value)||0});c("er").innerHTML=i?`<strong>${_e(i.minutes)}</strong> · ${_(i.grams,0)} g${t?" "+e("di resina"):""}`:e("Dati insufficienti per stimare questa stampante.")};c("ev").oninput=p,c("eh").oninput=p,p()}new MutationObserver(()=>{const o=document.getElementById("dstats");!o||o.dataset.done||(o.dataset.done="1",x("maker_delivery_stats",{p_maker:o.dataset.m},null).then(a=>{a?.median_days!=null&&(o.textContent="🚚 "+s("di solito consegna in {0} giorni (su {1} lavori)",_(Math.max(1,+a.median_days),0),a.count))}))}).observe(document.body,{childList:!0,subtree:!0});
