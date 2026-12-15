@@ -261,6 +261,7 @@ export async function uploadPhoto(file, folder = "", { bucket = PHOTO_BUCKET, ma
   const path = `${myId()}/${folder ? folder + "/" : ""}${crypto.randomUUID()}.jpg`;
   const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: "image/jpeg" });
   if (error) throw error;
+  if (bmp) import("./pages/extra56.js").then((x) => x.saveThumb(bmp, path)).catch(() => {});   // migliorie 56 (96): anteprima sfocata
   // Migliorie 53 (94): miniatura WebP da 400 px accanto alla foto (Supabase le crea solo nel piano a pagamento)
   if (bmp && bucket === PHOTO_BUCKET) {
     try {

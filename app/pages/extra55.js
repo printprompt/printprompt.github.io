@@ -27,6 +27,9 @@ export async function hub55() {
       ["#/riparo", "🔧", "Riparo o ricompro?", "Confronta il ricambio stampato con un oggetto nuovo"],
       ["#/quanto-grande", "📏", "Quanto è grande?", "Il pezzo accanto a una moneta, una carta e una mano"],
       ["#/pagamenti-30", "🏢", "Pagamento a 30 giorni (aziende)", "Fatture aperte e fido"],
+      ["#/strumenti", "🧰", "Strumenti 3D", "Viti, ingranaggi, formine, Braille, QR in rilievo e altro"],
+      ["#/traduzione", "🌍", "Correggi una traduzione", "Segnala una frase tradotta male"],
+      ["#/pulsante", "🖨️", "Pulsante \"Stampalo con PrintPrompt\"", "Per designer e blog"],
     ])}
     ${maker ? `<h2 class="sub">${T("Per i maker")}</h2>${list([
       ["#/maker/prelievi", "🏦", "Prelievi e commissioni", "Ritira i guadagni quando vuoi, anche in pochi minuti"],
@@ -39,8 +42,9 @@ export async function hub55() {
       ["#/notte", "🌙", "Stampe lunghe di notte", "Quando la corrente costa meno"],
       ["#/mercatino", "♻️", "Mercatino dell'usato tra maker", ""],
       ["#/acquisti-gruppo", "📦", "Acquisto di gruppo del filamento", ""],
+      ["#/maker/google", "⭐", "Recensioni su Google", "Link alla tua scheda dopo le consegne andate bene"],
     ])}` : ""}
-    ${state.me?.is_admin ? `<h2 class="sub">Admin</h2>${list([["#/admin/aziende", "🏢", "Admin: aziende a 30 giorni e aliquote IVA", ""]])}` : ""}</div>`;
+    ${state.me?.is_admin ? `<h2 class="sub">Admin</h2>${list([["#/admin/aziende", "🏢", "Admin: aziende a 30 giorni e aliquote IVA", ""], ["#/admin/crescita", "📈", "Admin: crescita e qualità", "Iscritti, clienti che tornano, zone senza maker, AI, traduzioni"]])}` : ""}</div>`;
 }
 
 // ================================================================ 23, 65 · email e rimborsi (#/email-ordini)

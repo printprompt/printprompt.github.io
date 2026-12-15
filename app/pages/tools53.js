@@ -258,7 +258,7 @@ translate([0, 0, ${base}]) linear_extrude(${height}) ${logo}
 
 // ================================================================ utilità di pagina
 
-async function pickModelFile() {
+export async function pickModelFile() {
   const f = await pickFile(MODEL_ACCEPT);
   if (!f) return null;
   const s = await loadStlFile(f);
@@ -272,7 +272,7 @@ function useForQuote(pos, name) {
   toast(t("Modello pronto: scegli un maker per vedere prezzo e tempi"));
   location.hash = "#/";
 }
-function modelBar(root, pos, name) {
+export function modelBar(root, pos, name) {
   root.innerHTML = `<canvas class="stlview" style="width:100%;height:320px"></canvas>
     <p class="small muted" data-info></p>
     <div class="row wrap"><button class="btn" data-dl>⬇️ ${T("Scarica STL")}</button><button class="btn ghost" data-q>🖨️ ${T("Chiedi un preventivo")}</button></div>`;
@@ -283,7 +283,7 @@ function modelBar(root, pos, name) {
   root.querySelector("[data-dl]").onclick = () => saveBlob(writeStl(pos, name), name.replace(/\.stl$/i, "") + ".stl");
   root.querySelector("[data-q]").onclick = () => useForQuote(pos, name);
 }
-async function renderScad(out, code, files, name) {
+export async function renderScad(out, code, files, name) {
   out.innerHTML = loading(t("Il motore 3D sta costruendo il modello…"));
   try {
     const { render } = await import("../scad.js");
@@ -311,6 +311,16 @@ export function toolsHub() {
     ["#/strumenti/slicer", "🧾", "Errori dello slicer spiegati", "Incolla gli avvisi e leggi cosa fare"],
     ["#/strumenti/timer", "⏱️", "Timer lavaggio e post-cura", "Per la resina: minuti di lavaggio e di luce UV"],
     ["#/quale-stampante", "🖨️", "Quale stampante comprare?", "Consigli dal catalogo per iniziare o diventare maker"],
+    // migliorie 56 (tools56.js)
+    ["#/strumenti/viti", "🔩", "Viti, dadi e fori filettati", "Da M3 a M20, pronti da stampare"],
+    ["#/strumenti/ingranaggi", "⚙️", "Ingranaggi su misura", "Denti, modulo e foro: il ricambio pronto"],
+    ["#/strumenti/incastri", "🚪", "Cerniere e incastri a scatto", "Pezzi base con le tolleranze giuste"],
+    ["#/strumenti/formine", "🍪", "Formine per biscotti", "Da un disegno col dito o da un SVG"],
+    ["#/strumenti/braille", "⠃", "Targhette in Braille", "Con le misure standard dei punti"],
+    ["#/strumenti/qr3d", "🔳", "QR code in rilievo", "Per vetrine, Wi-Fi o menù"],
+    ["#/strumenti/svuota", "🫙", "Svuota per la resina", "Pareti da 2 mm e fori di drenaggio"],
+    ["#/strumenti/riempimento", "🧱", "Riempimento consigliato", "Riempimento e pareti in base all'uso"],
+    ["#/strumenti/3mf", "🎨", "3MF con impostazioni e colori", "Un colore per parte, apri nello slicer già pronto"],
   ];
   view().innerHTML = `${backBar(t("Strumenti 3D"), "#/novita")}<div class="list menu">${L.map(([h, i, a, b]) =>
     `<a class="mrow" href="${h}"><span class="mrow-ico">${i}</span><span class="grow"><strong>${T(a)}</strong><br><span class="small muted">${T(b)}</span></span><span class="muted">›</span></a>`).join("")}</div>`;

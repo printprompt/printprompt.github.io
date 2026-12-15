@@ -285,7 +285,7 @@ function wireCreate(v) {
   v.querySelectorAll("[data-mic]").forEach((b) => (b.onclick = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, field = $(b.dataset.mic);
     const rec = new SR();
-    rec.lang = { it: "it-IT", en: "en-GB", es: "es-ES" }[document.documentElement.lang] || "it-IT";
+    rec.lang = { it: "it-IT", en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE" }[document.documentElement.lang] || "it-IT";
     rec.onresult = (e) => { field.value = (field.value ? field.value + " " : "") + e.results[0][0].transcript; field.dispatchEvent(new Event("input")); };
     rec.onerror = () => toast(t("Non ho sentito: riprova o scrivi."));
     rec.onend = () => b.classList.remove("on");

@@ -1,10 +1,10 @@
-// PrintPrompt web — lingue (italiano, inglese, spagnolo).
-// Le traduzioni sono LE STESSE dell'app Android: app/src/main/assets/i18n/en.json ed es.json,
+// PrintPrompt web — lingue (italiano, inglese, spagnolo, francese, tedesco).
+// Le traduzioni sono LE STESSE dell'app Android: app/src/main/assets/i18n/en.json, es.json, fr.json e de.json,
 // copiate in sito/app/i18n/ a ogni pubblicazione (.github/workflows/sito.yml).
 // Come nell'app, la chiave è il testo italiano; {0}, {1}… sono i valori che cambiano.
 //   t("Offerta: {0} · pronta il {1}", euro(12), data)  →  "Offer: 12.00 € · ready on …"
 // I testi scritti dagli utenti non si traducono mai: stanno dentro elementi con translate="no".
-export const LANGS = { it: "Italiano", en: "English", es: "Español" };
+export const LANGS = { it: "Italiano", en: "English", es: "Español", fr: "Français", de: "Deutsch" };
 export let lang = "it";
 let table = {};          // testo italiano → traduzione
 let patterns = [];       // testi con {0}: [regex, traduzione], i più lunghi prima
@@ -51,7 +51,7 @@ export function tServer(text) {
 }
 
 /** Lingua per date e numeri. */
-export const locale = () => ({ it: "it-IT", en: "en-GB", es: "es-ES" })[lang];
+export const locale = () => ({ it: "it-IT", en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE" })[lang];
 
 function translateText(text) {
   const key = text.trim();
@@ -111,7 +111,7 @@ export async function initI18n() {
   }
   const sel = document.createElement("select");
   sel.id = "lang";
-  sel.setAttribute("aria-label", "Lingua / Language / Idioma");
+  sel.setAttribute("aria-label", "Lingua / Language / Idioma / Langue / Sprache");
   sel.setAttribute("translate", "no");
   sel.style.cssText = "border:0;background:var(--chip);border-radius:999px;padding:6px 8px;font-weight:600";
   for (const [k, v] of Object.entries(LANGS)) {

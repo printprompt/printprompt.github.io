@@ -6,6 +6,8 @@ const LABEL = {
   it: "Richiedi una stampa 3D su PrintPrompt",
   en: "Order a 3D print on PrintPrompt",
   es: "Pide una impresión 3D en PrintPrompt",
+  fr: "Commande une impression 3D sur PrintPrompt",
+  de: "3D-Druck auf PrintPrompt bestellen",
 };
 
 export function embedUrl(id, handle) {
@@ -24,13 +26,13 @@ export function embedSnippet(url, lang, light) {
 
 /** Finestra con anteprima, lingua, stile e "Copia il codice". */
 export function embedDialog(id, handle) {
-  let lang = ["it", "en", "es"].includes(document.documentElement.lang) ? document.documentElement.lang : "it";
+  let lang = ["it", "en", "es", "fr", "de"].includes(document.documentElement.lang) ? document.documentElement.lang : "it";
   let light = false;
   const url = embedUrl(id, handle);
   const d = dialog(`<h2>${T("Pulsante per il tuo sito")}</h2>
     <p>${T("Mettilo sul tuo sito, blog o negozio online: chi lo tocca apre il tuo profilo e ti manda il file da stampare.")}</p>
     <div class="row wrap" role="group" aria-label="Lingua">
-      <button class="chip" data-lang="it">Italiano</button><button class="chip" data-lang="en">English</button><button class="chip" data-lang="es">Español</button></div>
+      <button class="chip" data-lang="it">Italiano</button><button class="chip" data-lang="en">English</button><button class="chip" data-lang="es">Español</button><button class="chip" data-lang="fr">Français</button><button class="chip" data-lang="de">Deutsch</button></div>
     <div class="row" role="group">
       <button class="chip" data-light="0">${T("Pieno")}</button><button class="chip" data-light="1">${T("Chiaro")}</button></div>
     <p class="small muted">${T("Anteprima")}</p>

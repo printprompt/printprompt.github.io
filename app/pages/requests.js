@@ -360,6 +360,11 @@ async function drawCards(ctx) {
         <button class="btn ghost small" data-act="criteria">${T("Salva")}</button></div>`);
     }
   }
+  // Migliorie 56: recensione su Google, biglietto per il pacco, colori per parte
+  if (["completed", "sent", "offered"].includes(s)) {
+    out.push(`<div id="pp56-after"></div>`);
+    setTimeout(() => import("./extra56.js").then((x) => x.afterDelivery(id, isCustomer, s)).catch(() => {}), 0);
+  }
   // Offerta, dettagli, file, indirizzo
   if (d.offer_price != null) out.push(`<div class="card"><h3>${T("Offerta del maker")}</h3><p class="big">${euro(d.offer_price)}</p>${d.offer_ready_date ? `<p>${T("Pronta entro {0}", fmtLongDay(d.offer_ready_date))}</p>` : ""}${d.offer_note ? `<p translate="no">“${esc(d.offer_note)}”</p>` : ""}${isCustomer && d.est_total != null ? `<p class="small muted">${T("La stima dell'app era ≈ {0} €", num(d.est_total))}</p>` : ""}</div>`);
   out.push(`<div class="card"><h3>${T("Dettagli")}</h3><table class="calc">

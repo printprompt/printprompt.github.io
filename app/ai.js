@@ -46,7 +46,9 @@ export const aiModel = ({ kind, prompt = "", code = "", error = "", history = []
     "PP: L'assistente AI non è ancora attivo sul server (manca la funzione ai-model).");
 
 /** Le piccole cose dell'AI: material, describe, replies, summary, translate, ask_file, photo_check, edit_stl. */
-export const aiAssist = (task, body) => call("ai-assist", { task, ...body }, "PP: Questa funzione dell'AI non è ancora attiva sul server (manca ai-assist).");
+export const aiAssist = (task, body) => call("ai-assist", { task, ...body }, "PP: Questa funzione dell'AI non è ancora attiva sul server (manca ai-assist).")
+  // migliorie 56 (92): dopo una risposta, "Ti è stata utile?" 👍 👎
+  .then((r) => { import("./pages/extra56.js").then((x) => x.askAiVote(task)).catch(() => {}); return r; });
 
 /** Righe della chat per replies/summary (ultime 40, max 400 caratteri). */
 export const chatLines = (msgs, me) => msgs.filter((m) => (m.kind || "text") === "text" && (m.body || "").trim()).slice(-40).map((m) => ({ mine: m.sender_id === me, text: String(m.body).slice(0, 400) }));

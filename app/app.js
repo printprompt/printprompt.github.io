@@ -135,6 +135,23 @@ export const ROUTES = [
   [/^\/accessibilita$/, "extra54", "accessibilityPage"],
   [/^\/admin\/legge$/, "extra54", "adminLaw"],
   // Migliorie per clienti e maker (SQL 55)
+  // Migliorie 56 (modelli 3D, crescita e qualità)
+  [/^\/strumenti\/viti$/, "tools56", "threadsTool"],
+  [/^\/strumenti\/ingranaggi$/, "tools56", "gearsTool"],
+  [/^\/strumenti\/incastri$/, "tools56", "jointsTool"],
+  [/^\/strumenti\/formine$/, "tools56", "cutterTool"],
+  [/^\/strumenti\/braille$/, "tools56", "brailleTool"],
+  [/^\/strumenti\/qr3d$/, "tools56", "qrTool"],
+  [/^\/strumenti\/svuota$/, "tools56", "hollowTool"],
+  [/^\/strumenti\/riempimento$/, "tools56", "infillTool"],
+  [/^\/strumenti\/3mf$/, "tools56", "threeMfTool"],
+  [/^\/stampa$/, "extra56", "printFromLink"],
+  [/^\/pulsante$/, "extra56", "buttonPage"],
+  [/^\/estensione$/, "extra56", "extensionPage"],
+  [/^\/traduzione$/, "extra56", "translationPage"],
+  [/^\/biglietto\/([0-9a-f-]{36})$/i, "extra56", "packageCard"],
+  [/^\/maker\/google$/, "extra56", "googleReviewPage"],
+  [/^\/admin\/crescita$/, "extra56", "adminGrowth"],
   [/^\/altro$/, "extra55", "hub55"],
   [/^\/email-ordini$/, "extra55", "prefsPage"],
   [/^\/plus$/, "extra55", "plusPage"],
@@ -266,4 +283,5 @@ document.addEventListener("pp:auth", loginCheck);
 import("./native.js").then((n) => n.initNative({ sb, onBack: () => route() })).catch(() => {});
 route();
 import("./push.js").then((p) => p.startup()).catch(() => {});   // 117 · avvisi sul dispositivo
-import("./crash.js").then((c) => c.initCrashReports()).catch(() => {});   // 118 · errori del sito nel registro Crash
+import("./crash.js").then((c) => c.initCrashReports()).catch(() => {});
+import("./pages/extra56.js").then((x) => x.boot56()).catch(() => {});   // migliorie 56: fonte iscritti, anteprime sfocate   // 118 · errori del sito nel registro Crash
