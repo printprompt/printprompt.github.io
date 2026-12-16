@@ -506,8 +506,9 @@ h1, h2, h3, .brand, .offer .price { font-family: var(--font-title); letter-spaci
 h1 { font-weight: 700; }
 .ic { display: block; flex: none; }
 
-/* bottoni: rettangoli morbidi come nella home, chip a pillola */
-.btn { border-radius: 12px; font-weight: 600; }
+/* bottoni: rettangoli morbidi come nella home, chip a pillola; l'azione principale è grafite come sul sito,
+   l'arancio resta per selezioni, stati attivi e AI */
+.btn { border-radius: 12px; font-weight: 600; background: var(--ink); color: var(--on-ink); }
 .btn.ink { background: var(--ink); color: var(--on-ink); }
 .btn.ai { background: var(--ai-soft); color: var(--ai-ink); }
 .btn.ai .ic { color: var(--ai); }
