@@ -466,37 +466,37 @@ button.chip { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-w
 /* 131 · timelapse */
 .tl-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: var(--line, #eee); display: block; margin-bottom: 6px; }
 
-/* ===================== Restyling · stile "Bobina blu" (identità unica di sito, web app e app Android) =====================
-   Blu e blu notte presi dall'icona dell'app, arancio filamento solo per "Crea con l'AI".
+/* ===================== Stile "Officina" (dicembre 2026: identità unica di sito, web app e app Android) =====================
+   Grafite per testo e azioni principali, arancio filamento come unico accento (stati attivi, pin, AI).
    Font: Space Grotesk per i titoli, Inter per il testo (file in fonts/, licenza OFL). */
 @font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("fonts/space_grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
 :root, :root[data-theme="light"] {
-  --bg: #ffffff; --fg: #0B1630; --muted: #4B5670; --line: #E4E9F0; --chip: #F1F4F8;
-  --accent: #025F9B; --on-accent: #ffffff; --accent-soft: #E6EFF6;
-  --ink: #0B1630; --on-ink: #ffffff; --night: #010037;
-  --ai: #C2410C; --ai-soft: #FFEDE3; --ai-ink: #9A3412;
-  --good: #047A42; --bad: #C81E1E; --radius: 14px;
-  --shadow: 0 2px 8px rgba(1, 0, 55, .14); --sheet-shadow: 0 -6px 24px rgba(1, 0, 55, .12);
+  --bg: #ffffff; --fg: #16181D; --muted: #4A4F5A; --line: #DCDFE5; --chip: #F1F2F5;
+  --accent: #C2410C; --on-accent: #ffffff; --accent-soft: #FDEBE2;
+  --ink: #16181D; --on-ink: #ffffff; --night: #16181D;
+  --ai: #C2410C; --ai-soft: #FDEBE2; --ai-ink: #9A3412;
+  --good: #047A42; --bad: #C81E1E; --radius: 12px;
+  --shadow: 0 2px 8px rgba(22, 24, 29, .12); --sheet-shadow: 0 -6px 24px rgba(22, 24, 29, .12);
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-title: "Space Grotesk", "Inter", system-ui, sans-serif;
   font-family: var(--font);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0A0F1E; --fg: #EEF2F8; --muted: #A9B3C6; --line: #253047; --chip: #161E31;
-    --accent: #5FB0E8; --on-accent: #01223A; --accent-soft: #10304A;
-    --ink: #EEF2F8; --on-ink: #0A0F1E; --night: #010037;
-    --ai: #FF8A57; --ai-soft: #3A1C0E; --ai-ink: #FFC7A8;
+    --bg: #0F1115; --fg: #EEF0F3; --muted: #A8AEBA; --line: #2A2E37; --chip: #1C1F26;
+    --accent: #FF7A45; --on-accent: #16181D; --accent-soft: #3A1C0E;
+    --ink: #EEF0F3; --on-ink: #16181D; --night: #0F1115;
+    --ai: #FF7A45; --ai-soft: #3A1C0E; --ai-ink: #FFC7A8;
     --good: #4ADE80; --bad: #FF8A7A;
     --shadow: 0 2px 8px rgba(0, 0, 0, .5); --sheet-shadow: 0 -6px 24px rgba(0, 0, 0, .5);
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0A0F1E; --fg: #EEF2F8; --muted: #A9B3C6; --line: #253047; --chip: #161E31;
-  --accent: #5FB0E8; --on-accent: #01223A; --accent-soft: #10304A;
-  --ink: #EEF2F8; --on-ink: #0A0F1E;
-  --ai: #FF8A57; --ai-soft: #3A1C0E; --ai-ink: #FFC7A8;
+  --bg: #0F1115; --fg: #EEF0F3; --muted: #A8AEBA; --line: #2A2E37; --chip: #1C1F26;
+  --accent: #FF7A45; --on-accent: #16181D; --accent-soft: #3A1C0E;
+  --ink: #EEF0F3; --on-ink: #16181D; --night: #0F1115;
+  --ai: #FF7A45; --ai-soft: #3A1C0E; --ai-ink: #FFC7A8;
   --good: #4ADE80; --bad: #FF8A7A;
   --shadow: 0 2px 8px rgba(0, 0, 0, .5); --sheet-shadow: 0 -6px 24px rgba(0, 0, 0, .5);
 }
@@ -506,8 +506,8 @@ h1, h2, h3, .brand, .offer .price { font-family: var(--font-title); letter-spaci
 h1 { font-weight: 700; }
 .ic { display: block; flex: none; }
 
-/* bottoni e chip a pillola */
-.btn { border-radius: 999px; font-weight: 600; }
+/* bottoni: rettangoli morbidi come nella home, chip a pillola */
+.btn { border-radius: 12px; font-weight: 600; }
 .btn.ink { background: var(--ink); color: var(--on-ink); }
 .btn.ai { background: var(--ai-soft); color: var(--ai-ink); }
 .btn.ai .ic { color: var(--ai); }
@@ -596,14 +596,14 @@ input[type=text], input[type=email], input[type=password], input[type=search], i
 
 /* 53 · invito iPhone ad aggiungere alla schermata Home */
 .ios-banner { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 60;
-  display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #d9e3ec; border-radius: 14px;
-  padding: 10px 12px; box-shadow: 0 6px 24px rgba(2, 40, 70, .15); font-size: 14px; }
+  display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid #DCDFE5; border-radius: 14px;
+  padding: 10px 12px; box-shadow: 0 6px 24px rgba(22, 24, 29, .15); font-size: 14px; }
 .ios-banner span { flex: 1; }
 
 /* 50 · accessibilità */
 .skip { position: absolute; left: -9999px; top: 8px; z-index: 100; background: #fff; padding: 8px 12px; border-radius: 8px; }
 .skip:focus { left: 8px; }
-:focus-visible { outline: 3px solid #025F9B; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 html.big-text { font-size: 118%; }
 html.big-text body { line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
