@@ -86,6 +86,10 @@ h3 { font-size: 18px; margin: 20px 0 8px; }
 .card > h2:first-child { margin-top: 0; }
 .prose ul, .prose ol { padding-left: 22px; }
 .prose li { margin: 6px 0; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+.prose table { border-collapse: collapse; width: 100%; font-size: .92em; }
+.prose th, .prose td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.prose thead th { font-weight: 600; }
 
 /* passi numerati (sono davvero passi in ordine) */
 .steps, .prose .steps { padding-left: 0; list-style: none; counter-reset: s; }
