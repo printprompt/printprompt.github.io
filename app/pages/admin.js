@@ -12,6 +12,7 @@ import{sb as y,state as ga,t as a,T as t,tServer as Aa,esc as o,u as Ta,view as 
       ${q("⏳",a("Da approvare"),d.models_pending,d.models_pending>0?a("Tocca per vederli"):a("Tutto in ordine"),"#/admin/approvare")}
       ${q("🛡️",a("Sicurezza e report"),"",a("Registro, iscrizioni a rischio, errori, staff"),"#/admin/sicurezza-plus")}
       ${q("⚖️",a("Conformità"),"",a("Professionisti, segnalazioni, riesami, privacy, file SQL, limiti"),"#/admin/conformita")}
+      ${q("🩺","Salute del progetto","","Rapporto della settimana, interruttori spenti, scadenze","#/admin-salute")}
       ${q("⚑",a("Segnalazioni"),z.segnalazioni,z.segnalazioni>0?a("Tocca per controllarle"):a("Niente da controllare"),"#/admin/segnalazioni")}
       ${q("⛔",a("Account sospesi"),d.users_suspended)}</div>
     <div class="adm-grid">

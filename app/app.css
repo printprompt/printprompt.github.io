@@ -621,3 +621,8 @@ html.big-text body { line-height: 1.6; }
 .table th, .table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line, #e5e7eb); }
 .card.warn { border-left: 4px solid #f9a825; }
 @media print { .noprint, header, nav, #tabbar, .top { display: none !important; } body { background: #fff; } }
+/* Migliorie 57 · (40) AI ferma: i pulsanti AI si spengono, il resto resta uguale · (24) modalità semplice */
+:root[data-ai-down] .btn.ai { opacity: .45; pointer-events: none; }
+:root[data-ai-down] .btn.ai::after { content: " ⏸"; }
+details.all-features > summary { list-style: none; display: inline-flex; margin: 6px 0; cursor: pointer; }
+details.all-features > summary::-webkit-details-marker { display: none; }

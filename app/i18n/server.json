@@ -263,5 +263,10 @@
  "Scrivi la frase tradotta male.",
  "Voto non valido.",
  "Richiesta aperta ancora senza offerte",
- "Cerchiamo maker più lontani"
+ "Cerchiamo maker più lontani",
+ "L'assistente AI è fermo per qualche minuto: il resto di PrintPrompt funziona normalmente. Riprova più tardi.",
+ "L'assistente AI è in pausa per qualche ora: il resto di PrintPrompt funziona normalmente.",
+ "I pagamenti sono in pausa per qualche ora per un controllo tecnico. Nessun addebito è stato fatto: riprova più tardi.",
+ "🧪 Test chiuso: giorno {0} di 14",
+ "Apri PrintPrompt anche oggi dal telefono: Google conta i giorni in cui i tester tengono l'app installata. Grazie!"
 ]
