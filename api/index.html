@@ -19,9 +19,9 @@
 <a class="skip" href="#main">Vai al contenuto</a>
 <header class="top">
   <div class="bar">
-    <a class="brand" href="../it/index.html"><img src="../icon.svg" alt="" width="32" height="32"><span>PrintPrompt</span></a>
+    <a class="brand" href="../it/"><img src="../icon.svg" alt="" width="32" height="32"><span>PrintPrompt</span></a>
   </div>
-  <nav class="menu"><a href="../it/index.html">Home</a><a href="#en">English</a></nav>
+  <nav class="menu"><a href="../it/">Home</a><a href="#en">English</a></nav>
 </header>
 
 <main id="main" class="page">
@@ -44,7 +44,7 @@
 <tr><th>Metodo e percorso</th><th>A cosa serve</th></tr>
 <tr><td><code>GET /makers/{id}</code></td><td>Stampanti, materiali e consegne di un maker. L'id del maker è nel link del suo profilo (<code>…/m/?id=…</code>).</td></tr>
 <tr><td><code>POST /requests</code></td><td>Nuova richiesta di stampa.</td></tr>
-<tr><td><code>GET /requests</code></td><td>Le tue ultime 100 richieste, con stato, prezzo e data.</td></tr>
+<tr><td><code>GET /requests</code></td><td>Le tue richieste con stato, prezzo e data, al massimo 100 per volta. Per le precedenti ripeti con <code>?before=</code> e il valore <code>next_before</code> della risposta; <code>?limit=</code> cambia quante.</td></tr>
 <tr><td><code>GET /requests/{id}</code></td><td>Una richiesta: stato (<code>sent</code>, <code>offered</code>, <code>accepted</code>, <code>printing</code>, <code>ready</code>, <code>completed</code>…), prezzo e data dell'offerta, corriere e codice di spedizione.</td></tr>
 <tr><td><code>POST /files</code></td><td>Mette un file STL o 3MF nella tua libreria ("I miei file"), con le misure lette dal file. Campi: <code>file_url</code> o <code>file_base64</code>, <code>file_name</code>, <code>source</code> (facoltativo, es. <code>blender</code>). Risponde con <code>id</code> e <code>open_url</code> per aprirlo nell'app.</td></tr>
 <tr><td><code>GET /feed/{codice}.xml</code></td><td>Per i maker: feed RSS delle richieste aperte vicino a te, da leggere in Feedly o Telegram. Non serve la chiave: il codice segreto si crea in Profilo maker → Collegamenti. Non contiene note né indirizzi dei clienti.</td></tr>
@@ -76,6 +76,13 @@
 <tr><td><code>notes</code>, <code>color</code>, <code>file_name</code></td><td>Facoltativi.</td></tr>
 </table>
 <p>La risposta (<code>201</code>) contiene l'<code>id</code> della richiesta e le misure lette dal file (volume e ingombro). Il maker riceve un avviso e risponde con prezzo e data: controlla lo stato con <code>GET /requests/{id}</code>, ad esempio ogni ora.</p>
+
+<h2>Niente doppioni, prove e descrizione per i programmi</h2>
+<ul>
+<li><b>Niente doppioni:</b> manda l'intestazione <code>Idempotency-Key</code> con un codice tuo, per esempio il numero dell'ordine. Se la rete cade e ripeti la chiamata, ricevi la stessa risposta e non nasce una seconda richiesta.</li>
+<li><b>Chiave di prova:</b> in Profilo → API per negozi spunta "Di prova" sulla chiave. Le richieste vengono controllate come quelle vere, ma non arrivano a nessun maker.</li>
+<li><b>Descrizione OpenAPI:</b> <a href="openapi.json">openapi.json</a>, da aprire con Postman, Insomnia o un generatore di codice.</li>
+</ul>
 
 <h2>Errori</h2>
 <p>Gli errori hanno la forma <code>{"error": {"code": "…", "message": "…"}}</code>: <code>401</code> chiave mancante o revocata, <code>400</code> dati o file non validi, <code>422</code> richiesta rifiutata (per esempio materiale non disponibile, oggetti vietati), <code>429</code> troppe chiamate.</p>

@@ -1,0 +1,438 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "PrintPrompt API",
+  "version": "1.1.0",
+  "description": "Manda richieste di stampa 3D ai maker di PrintPrompt. Guida: https://printpromptapp.com/api/"
+ },
+ "servers": [
+  {
+   "url": "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1"
+  }
+ ],
+ "security": [
+  {
+   "key": []
+  }
+ ],
+ "paths": {
+  "/makers/{id}": {
+   "get": {
+    "operationId": "getMaker",
+    "summary": "Stampanti, materiali e consegne di un maker",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Fatto",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Errore: {error:{code,message}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/status": {
+   "get": {
+    "operationId": "getStatus",
+    "summary": "Riepilogo per domotica",
+    "responses": {
+     "200": {
+      "description": "Fatto",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/requests": {
+   "get": {
+    "operationId": "listRequests",
+    "summary": "Le tue richieste, dalla più recente",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 100
+      }
+     },
+     {
+      "name": "before",
+      "in": "query",
+      "description": "next_before della pagina precedente",
+      "schema": {
+       "type": "string",
+       "format": "date-time"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Fatto",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequestPage"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Errore: {error:{code,message}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "operationId": "createRequest",
+    "summary": "Nuova richiesta di stampa",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Un codice tuo, diverso per ogni ordine: la stessa chiamata ripetuta entro 24 ore restituisce la prima risposta e non crea un doppione.",
+      "schema": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 100
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Creata",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Errore: {error:{code,message}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Errore: {error:{code,message}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/requests/{id}": {
+   "get": {
+    "operationId": "getRequest",
+    "summary": "Una richiesta",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Fatto",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Request"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Errore: {error:{code,message}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/files": {
+   "post": {
+    "operationId": "addFile",
+    "summary": "Mette un file STL o 3MF nella tua libreria",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "file_url": {
+          "type": "string",
+          "format": "uri"
+         },
+         "file_base64": {
+          "type": "string"
+         },
+         "file_name": {
+          "type": "string"
+         },
+         "source": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Salvato",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Errore: {error:{code,message}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Errore: {error:{code,message}}",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "key": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Chiave pp_live_… creata in Profilo, API per negozi"
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "message": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "Request": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "sent",
+       "offered",
+       "accepted",
+       "printing",
+       "ready",
+       "completed",
+       "declined",
+       "cancelled"
+      ]
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "additionalProperties": true
+   },
+   "RequestPage": {
+    "type": "object",
+    "properties": {
+     "requests": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Request"
+      }
+     },
+     "next_before": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     }
+    }
+   },
+   "NewRequest": {
+    "type": "object",
+    "required": [
+     "maker_id",
+     "material"
+    ],
+    "properties": {
+     "maker_id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "printer_id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "material": {
+      "type": "string",
+      "examples": [
+       "PLA"
+      ]
+     },
+     "color": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 1
+     },
+     "delivery": {
+      "type": "string",
+      "enum": [
+       "pickup",
+       "shipping"
+      ],
+      "default": "pickup"
+     },
+     "file_url": {
+      "type": "string",
+      "format": "uri"
+     },
+     "file_base64": {
+      "type": "string"
+     },
+     "file_name": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string"
+     },
+     "address": {
+      "type": "object",
+      "properties": {
+       "full_name": {
+        "type": "string"
+       },
+       "street": {
+        "type": "string"
+       },
+       "zip": {
+        "type": "string"
+       },
+       "city": {
+        "type": "string"
+       },
+       "province": {
+        "type": "string"
+       },
+       "phone": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

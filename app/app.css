@@ -37,7 +37,7 @@ h2 { font-size: 20px; margin: 24px 0 10px; }
 .chip.dark { background: var(--accent); color: var(--on-accent); }
 .chip.green { background: #dff5e1; color: #1b5e20; }
 
-input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], textarea {
+input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], input[type=url], input[type=tel], input[type="datetime-local"], textarea {
   width: 100%; padding: 12px 14px; border-radius: var(--radius); border: 0; background: var(--chip); min-height: 44px; }
 textarea { min-height: 90px; resize: vertical; }
 label { display: block; font-weight: 600; margin: 12px 0 6px; }
@@ -319,6 +319,7 @@ textarea + [data-mic] { margin-top: 4px; }
 .plan:disabled { opacity: .6; cursor: default; }
 [hidden] { display: none !important; }
 #toast, .toast { pointer-events: none; }
+#toast button { pointer-events: auto; }
 
 /* ===================== 116 · Community ===================== */
 .content-act { gap: 12px; margin-top: 4px; }
@@ -517,7 +518,7 @@ h1 { font-weight: 700; }
 .chip.dark { background: var(--ink); color: var(--on-ink); }
 .chip.green { background: #E5F4EC; color: #046C3A; }
 :root[data-theme="dark"] .chip.green { background: #0F2E1E; color: #86EFAC; }
-input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], textarea, select { border-radius: 12px; }
+input[type=text], input[type=email], input[type=password], input[type=search], input[type=number], input[type=url], input[type=tel], input[type="datetime-local"], textarea, select { border-radius: 12px; }
 
 /* barra in alto e barra in basso */
 .top { background: var(--bg); }
@@ -626,3 +627,75 @@ html.big-text body { line-height: 1.6; }
 :root[data-ai-down] .btn.ai::after { content: " ⏸"; }
 details.all-features > summary { list-style: none; display: inline-flex; margin: 6px 0; cursor: pointer; }
 details.all-features > summary::-webkit-details-marker { display: none; }
+
+/* ===================== migliorie 61 ===================== */
+.toast-copy { border: 1px solid currentColor; background: none; color: inherit; border-radius: 999px; padding: 6px 12px; margin-left: 8px; font: inherit; font-size: 13px; cursor: pointer; min-height: 32px; }
+.copybtn { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; min-width: 32px; min-height: 32px; border-radius: 8px; }
+.copybtn:hover { background: var(--chip); }
+main { animation: pp-in .16s ease-out; }
+main.swap { animation: none; }
+@keyframes pp-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { main { animation: none; } }
+/* chat */
+.chat { height: calc(100dvh - 130px); }
+.composer { align-items: flex-end; }
+.composer textarea { flex: 1; border-radius: 20px; min-height: 44px; max-height: 140px; resize: none; padding: 10px 14px; line-height: 1.4; }
+.event.day { position: sticky; top: 0; z-index: 1; font-weight: 600; }
+.event.unread-line { align-self: stretch; text-align: center; border-top: 1px solid var(--accent); border-radius: 0; background: none; }
+.bubble.wait { opacity: .75; }
+.bubble.wait .linkish { text-decoration: underline; }
+.bubble progress { width: 110px; }
+.quoted.linkish { display: block; border-left: 3px solid currentColor; padding: 2px 8px; width: 100%; }
+.older { align-self: center; }
+#chatbox.over .msgs { outline: 3px dashed var(--accent); outline-offset: -6px; }
+.gallery61 { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.gallery61 img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; background: var(--chip); }
+@media (pointer: coarse) { .bact button { min-width: 40px; min-height: 40px; font-size: 18px; } .copybtn { min-width: 44px; min-height: 44px; } .bubble .bact { flex-wrap: wrap; max-width: 260px; border-radius: 16px; } }
+/* mappa: gruppi di maker */
+.pin.group { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--accent); color: var(--on-accent); border: 3px solid var(--bg); cursor: pointer; transform-origin: center; }
+/* accesso */
+.pwbox { position: relative; }
+.pwbox input { padding-right: 52px; width: 100%; }
+.pwbox .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; min-width: 44px; min-height: 40px; font-size: 18px; color: inherit; }
+.pwbar { height: 6px; border-radius: 6px; background: var(--chip); overflow: hidden; margin: 6px 0 2px; }
+.pwbar i { display: block; height: 100%; width: 0; background: var(--bad); transition: width .2s; }
+.pwbar[data-n="2"] i { width: 50%; background: var(--warn); } .pwbar[data-n="1"] i { width: 25%; } .pwbar[data-n="3"] i { width: 75%; background: #2f7d32; } .pwbar[data-n="4"] i { width: 100%; background: #2f7d32; }
+.crumbs { font-size: 13px; margin: 4px 0 10px; }
+.crumbs a { color: var(--muted); }
+/* contrasto forzato di Windows (267): i bordi restano visibili anche senza colori di sfondo */
+@media (forced-colors: active) { .btn, .chip, .card, .bubble, .maker, .offer, .pin, #toast, .dialog .card { border: 1px solid ButtonText; } .chip input:checked + *, .seg.on, #tabbar a.on { outline: 2px solid Highlight; } .pwbar i, progress { forced-color-adjust: none; } }
+/* carattere più leggibile (270) */
+:root[data-readable] body { font-family: Verdana, "Atkinson Hyperlegible", Tahoma, sans-serif; letter-spacing: .03em; word-spacing: .08em; line-height: 1.7; }
+/* nomi lunghi (282): si leggono interi toccando */
+.maker strong[translate="no"], .mrow strong { overflow-wrap: anywhere; }
+/* stampa delle ricevute (280) */
+@media print { .top, #tabbar, #toast, .no-print, footer { display: none !important; } main { padding: 0; } }
+/* ---------------- migliorie 61: pagine nuove */
+button.link { border: 0; background: none; padding: 4px 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: start; }
+.zoombtn { border: 0; padding: 0; background: none; cursor: zoom-in; display: block; width: 100%; }
+.price61 { font-weight: 700; white-space: nowrap; }
+.skel.page { flex-direction: column; align-items: stretch; padding: 8px 0; }
+.skel.page i { height: 72px; border-radius: 14px; } .skel.page .t { height: 28px; width: 55%; } .skel.page .s { width: 70%; height: 16px; }
+.ph-mini { position: relative; display: inline-block; }
+.ph-mini img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; display: block; }
+.ph-mini button { position: absolute; bottom: 2px; left: 2px; border: 0; border-radius: 50%; width: 32px; height: 32px; background: var(--bg); color: inherit; cursor: pointer; }
+.ph-mini [data-rm] { left: auto; right: 2px; bottom: auto; top: 2px; }
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }   /* il cursore arriva sul titolo da solo: niente riquadro */
+pre { max-width: 100%; overflow-x: auto; }
+pre.code { font-size: 12px; font-weight: 400; letter-spacing: 0; }
+label.row { flex-wrap: nowrap; } label.row > input { flex: none; }
+.table { display: block; overflow-x: auto; max-width: 100%; }
+@media (max-width: 560px) { .mrow:has(> .btn + .btn), .mrow:has(> .chip + .chip) { flex-wrap: wrap; } .mrow:has(> .btn + .btn) > .grow, .mrow:has(> .chip + .chip) > .grow { flex: 1 1 100%; } }
+.party61 { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+.party61 i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; background: hsl(calc(18 + var(--c) * 70) 85% 55%); animation: party61 2.6s ease-in forwards; }
+@keyframes party61 { to { transform: translateY(105vh) rotate(540deg); opacity: .3; } }
+@media (max-width: 560px) { .chip:not(label) { min-height: 32px; } button.chip, a.chip { min-height: 40px; } }
+
+/* Foto dell'area admin al posto delle emoji (foto.js, img/admin) */
+.foto { display: inline-block; width: 1.75em; height: 1.75em; border-radius: 26%; object-fit: cover; vertical-align: -0.5em; background: #E4DED4; }
+h3 > .foto { width: 34px; height: 34px; border-radius: 9px; vertical-align: -10px; margin-right: 4px; }
+.kpi .foto { display: block; width: 60px; height: 60px; border-radius: 14px; margin-bottom: 8px; }
+.empty-ico .foto { width: 120px; height: 120px; border-radius: 28px; }
+.mrow-ico:has(> .foto) { width: 40px; }
+.mrow-ico > .foto { display: block; width: 40px; height: 40px; border-radius: 11px; }
+.thumb.ico > .foto, .avatar > .foto { display: block; width: 100%; height: 100%; border-radius: inherit; }

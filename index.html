@@ -3,12 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PrintPrompt</title>
+<title>PrintPrompt · stampe 3D vicino a te</title>
+<meta name="description" content="Trova chi stampa in 3D nella tua zona, chiedi un preventivo con il tuo file STL o crea il modello descrivendolo all&#x27;assistente AI.">
+<link rel="canonical" href="https://printpromptapp.com/">
+<meta property="og:title" content="PrintPrompt">
+<meta property="og:description" content="Trova chi stampa in 3D nella tua zona, chiedi un preventivo con il tuo file STL o crea il modello descrivendolo all&#x27;assistente AI.">
+<meta property="og:image" content="https://printpromptapp.com/og.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<link rel="alternate" hreflang="it" href="https://printpromptapp.com/it/">
+<link rel="alternate" hreflang="en" href="https://printpromptapp.com/en/">
+<link rel="alternate" hreflang="es" href="https://printpromptapp.com/es/">
+<link rel="alternate" hreflang="fr" href="https://printpromptapp.com/fr/">
+<link rel="alternate" hreflang="de" href="https://printpromptapp.com/de/">
+<link rel="alternate" hreflang="x-default" href="https://printpromptapp.com/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://printpromptapp.com/#org", "name": "PrintPrompt", "url": "https://printpromptapp.com/", "logo": "https://printpromptapp.com/app/icon-512.png", "contactPoint": {"@type": "ContactPoint", "email": "printprompt.app@gmail.com", "contactType": "customer support", "availableLanguage": ["it", "en", "es", "fr", "de"]}}, {"@type": "WebSite", "@id": "https://printpromptapp.com/#site", "url": "https://printpromptapp.com/", "name": "PrintPrompt", "publisher": {"@id": "https://printpromptapp.com/#org"}}]}</script>
 <script>
 (function () {
-  var supported = ["it", "en", "es"], langs = navigator.languages || [navigator.language || "it"];
+  var supported = ["it", "en", "es", "fr", "de"], langs = navigator.languages || [navigator.language || "it"];
+  if (/bot|crawl|spider|preview/i.test(navigator.userAgent)) return;
   for (var i = 0; i < langs.length; i++) {
     var code = String(langs[i]).slice(0, 2).toLowerCase();
     if (supported.indexOf(code) >= 0) { location.replace(code + "/"); return; }
@@ -21,7 +34,7 @@
 <main class="page center">
   <img src="icon.svg" alt="" width="72" height="72">
   <h1>PrintPrompt</h1>
-  <ul class="links"><li><a href="it/" hreflang="it" lang="it">Italiano</a></li><li><a href="en/" hreflang="en" lang="en">English</a></li><li><a href="es/" hreflang="es" lang="es">Español</a></li></ul>
+  <section class="card" lang="it"><h2><a href="it/" hreflang="it">Trova chi stampa vicino a te</a></h2><p>Trova chi stampa in 3D nella tua zona, chiedi un preventivo con il tuo file STL o crea il modello descrivendolo all&#x27;assistente AI.</p></section><section class="card" lang="en"><h2><a href="en/" hreflang="en">Find who prints near you</a></h2><p>Find who 3D prints in your area, get a quote with your STL file, or create the model by describing it to the AI assistant.</p></section><section class="card" lang="es"><h2><a href="es/" hreflang="es">Encuentra quién imprime cerca de ti</a></h2><p>Encuentra quién imprime en 3D en tu zona, pide un presupuesto con tu archivo STL o crea el modelo describiéndolo al asistente de IA.</p></section><section class="card" lang="fr"><h2><a href="fr/" hreflang="fr">Trouvez qui imprime près de chez vous</a></h2><p>Trouvez qui imprime en 3D dans votre quartier, demandez un devis avec votre fichier STL ou créez le modèle en le décrivant à l&#x27;assistant IA.</p></section><section class="card" lang="de"><h2><a href="de/" hreflang="de">Finde, wer in deiner Nähe druckt</a></h2><p>Finde, wer in deiner Gegend in 3D druckt, hol dir mit deiner STL-Datei ein Angebot oder erstelle das Modell, indem du es dem KI-Assistenten beschreibst.</p></section>
 </main>
 </body>
 </html>

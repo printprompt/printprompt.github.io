@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PrintPrompt</title>
+<meta name="robots" content="noindex">
+<title>Pagina non trovata · PrintPrompt</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <script>
@@ -17,7 +18,28 @@
 <body>
 <main class="page center">
   <img src="/icon.svg" alt="" width="72" height="72">
-  <section lang="it"><h2>Pagina non trovata</h2><p><a href="/it/">Questa pagina non esiste. Torna alla home.</a></p></section><section lang="en"><h2>Page not found</h2><p><a href="/en/">This page doesn&#x27;t exist. Go back to the home page.</a></p></section><section lang="es"><h2>Página no encontrada</h2><p><a href="/es/">Esta página no existe. Vuelve al inicio.</a></p></section>
+  <h1>404</h1>
+  <section lang="it" id="nf-it"><h2>Pagina non trovata</h2><p>Questa pagina non esiste o è stata spostata.</p>
+  <form action="/app/" method="get" class="row center-row" data-go><input type="hidden" name="lang" value="it"><input type="search" name="q" aria-label="Cerca un oggetto o un maker" placeholder="Cerca un oggetto o un maker"><button class="btn">Cerca</button></form>
+  <p><a href="/it/">Home</a> · <a href="/app/?lang=it#/">Trova un maker</a></p></section><section lang="en" id="nf-en"><h2>Page not found</h2><p>This page doesn&#x27;t exist or has moved.</p>
+  <form action="/app/" method="get" class="row center-row" data-go><input type="hidden" name="lang" value="en"><input type="search" name="q" aria-label="Search for an object or a maker" placeholder="Search for an object or a maker"><button class="btn">Search</button></form>
+  <p><a href="/en/">Home</a> · <a href="/app/?lang=en#/">Find a maker</a></p></section><section lang="es" id="nf-es"><h2>Página no encontrada</h2><p>Esta página no existe o se ha movido.</p>
+  <form action="/app/" method="get" class="row center-row" data-go><input type="hidden" name="lang" value="es"><input type="search" name="q" aria-label="Busca un objeto o un maker" placeholder="Busca un objeto o un maker"><button class="btn">Buscar</button></form>
+  <p><a href="/es/">Home</a> · <a href="/app/?lang=es#/">Encuentra un maker</a></p></section><section lang="fr" id="nf-fr"><h2>Page introuvable</h2><p>Cette page n&#x27;existe pas ou a été déplacée.</p>
+  <form action="/app/" method="get" class="row center-row" data-go><input type="hidden" name="lang" value="fr"><input type="search" name="q" aria-label="Chercher un objet ou un maker" placeholder="Chercher un objet ou un maker"><button class="btn">Chercher</button></form>
+  <p><a href="/fr/">Home</a> · <a href="/app/?lang=fr#/">Trouver un maker</a></p></section><section lang="de" id="nf-de"><h2>Seite nicht gefunden</h2><p>Diese Seite gibt es nicht oder sie wurde verschoben.</p>
+  <form action="/app/" method="get" class="row center-row" data-go><input type="hidden" name="lang" value="de"><input type="search" name="q" aria-label="Gegenstand oder Maker suchen" placeholder="Gegenstand oder Maker suchen"><button class="btn">Suchen</button></form>
+  <p><a href="/de/">Home</a> · <a href="/app/?lang=de#/">Maker finden</a></p></section>
+  <p class="small"><a href="/it/" lang="it">Italiano</a> · <a href="/en/" lang="en">English</a> · <a href="/es/" lang="es">Español</a> · <a href="/fr/" lang="fr">Français</a> · <a href="/de/" lang="de">Deutsch</a></p>
 </main>
+<script>
+// una lingua sola se la conosciamo; senza JavaScript restano tutte
+(function () {
+  var l = (location.pathname.match(/^\/(it|en|es|fr|de)\//) || [])[1], n = navigator.languages || [navigator.language || "it"], ok = ["it", "en", "es", "fr", "de"], i;
+  for (i = 0; !l && i < n.length; i++) if (ok.indexOf(String(n[i]).slice(0, 2)) >= 0) l = String(n[i]).slice(0, 2);
+  if (l) { document.documentElement.lang = l; ok.forEach(function (x) { if (x !== l) document.getElementById("nf-" + x).remove(); }); }
+  document.querySelectorAll("[data-go]").forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); location.href = "/app/?lang=" + f.lang.value + "#/cerca?q=" + encodeURIComponent(f.q.value); }); });
+})();
+</script>
 </body>
 </html>

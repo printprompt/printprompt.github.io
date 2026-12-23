@@ -418,5 +418,20 @@
  "Certificazione controllata",
  "Certificazione non accettata",
  "\"{0}\" ora compare sul tuo profilo.",
- "\"{0}\": il documento non basta. Scrivi all'assistenza per sapere cosa manca."
+ "\"{0}\": il documento non basta. Scrivi all'assistenza per sapere cosa manca.",
+ "Aspetta un minuto prima di riprovare.",
+ "Controlla nome, via, CAP e città.",
+ "Crea un account gratuito per continuare.",
+ "Devi essere collegato.",
+ "Il pacco è già partito: scrivi al maker in chat.",
+ "In questa chat non c'è ancora niente da leggere.",
+ "Indirizzo non trovato.",
+ "La quantità va da 1 a 50.",
+ "Puoi proporre 3 idee al giorno.",
+ "Scegli il materiale.",
+ "Scegli una data entro 60 giorni.",
+ "Una serie non si può modificare: chiudila e pubblicane una nuova.",
+ "Materiale in scadenza",
+ "{0} scade il {1}: usalo per primo.",
+ "Una richiesta aperta è cambiata"
 ]
