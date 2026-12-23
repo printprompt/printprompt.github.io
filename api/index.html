@@ -8,7 +8,8 @@
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <style>
-  pre { background: #111; color: #f2f2f2; padding: 14px; border-radius: 12px; overflow-x: auto; font-size: 13px; line-height: 1.45; }
+  pre { background: #111; color: #f2f2f2; padding: 14px; border-radius: 12px; overflow-x: auto; max-width: 100%; font-size: 13px; line-height: 1.45; }
+  :not(pre) > code { overflow-wrap: anywhere; }   /* gli indirizzi lunghi vanno a capo: la pagina non si allarga sul telefono */
   code { font-size: 0.92em; }
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
   th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e5d9d9; vertical-align: top; }
@@ -28,6 +29,8 @@
 <h1>API per i negozi</h1>
 <p>Se vendi oggetti stampati in 3D o hai un gestionale, puoi mandare le richieste di stampa ai maker di PrintPrompt in automatico. Le richieste arrivano a tuo nome: le vedi anche nell'app, dove continui a parlare con il maker, accettare l'offerta e seguire la spedizione.</p>
 
+<p>Collegamenti già pronti per <strong>Shopify, WooCommerce, Zapier, Make, n8n</strong> e i gestionali di riparazione, e i componenti "Invia a PrintPrompt" per Blender e Fusion: <a href="integrazioni.html">guarda qui</a>.</p>
+
 <h2>1. Crea una chiave</h2>
 <p>Nell'app: <b>Profilo → API per negozi → Nuova chiave</b>. La chiave inizia con <code>pp_live_</code> e si vede una volta sola: copiala subito e tienila segreta (chi la ha può mandare richieste a tuo nome). Puoi revocarla quando vuoi.</p>
 
@@ -43,6 +46,8 @@
 <tr><td><code>POST /requests</code></td><td>Nuova richiesta di stampa.</td></tr>
 <tr><td><code>GET /requests</code></td><td>Le tue ultime 100 richieste, con stato, prezzo e data.</td></tr>
 <tr><td><code>GET /requests/{id}</code></td><td>Una richiesta: stato (<code>sent</code>, <code>offered</code>, <code>accepted</code>, <code>printing</code>, <code>ready</code>, <code>completed</code>…), prezzo e data dell'offerta, corriere e codice di spedizione.</td></tr>
+<tr><td><code>POST /files</code></td><td>Mette un file STL o 3MF nella tua libreria ("I miei file"), con le misure lette dal file. Campi: <code>file_url</code> o <code>file_base64</code>, <code>file_name</code>, <code>source</code> (facoltativo, es. <code>blender</code>). Risponde con <code>id</code> e <code>open_url</code> per aprirlo nell'app.</td></tr>
+<tr><td><code>GET /feed/{codice}.xml</code></td><td>Per i maker: feed RSS delle richieste aperte vicino a te, da leggere in Feedly o Telegram. Non serve la chiave: il codice segreto si crea in Profilo maker → Collegamenti. Non contiene note né indirizzi dei clienti.</td></tr>
 </table>
 
 <h2>Nuova richiesta</h2>

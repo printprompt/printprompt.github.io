@@ -7,3 +7,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=(self), geolocation=(self), payment=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+# Migliorie 60 (196): il riquadro delle recensioni si incolla nei siti dei maker (iframe)
+/widget/*
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors *

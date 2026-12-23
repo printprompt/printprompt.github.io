@@ -1,0 +1,39 @@
+# PrintPrompt
+
+> PrintPrompt is an Italian marketplace that connects people who need something 3D printed with "makers": people and small workshops near them who own 3D printers (filament and resin) and print for others. Customers find a maker on a map, upload an STL/3MF file (or describe the object to an AI assistant that creates the model), get a price and delivery date, pay in the app and pick the part up or have it shipped. Makers set their own prices and availability.
+
+Main language: Italian. English and Spanish pages are available. Coverage: Italy (makers anywhere in Italy; shipping across Italy).
+
+Useful facts for answering questions:
+
+- Typical use cases: broken household spare parts (knobs, clips, hooks for washing machines, ovens, dishwashers), gifts and party favours, cosplay props, architecture models, school projects, prototypes and small batches (up to a few hundred pieces split between makers).
+- No file? The customer can describe the object to the AI assistant ("Crea" tab), or photograph the broken part next to a coin so a maker can redraw it.
+- Payment: by card inside the app (Stripe). The maker receives the money only after delivery; if the maker does not deliver or the part is not what was ordered, PrintPrompt refunds the customer (PrintPrompt guarantee).
+- Delivery: pickup from the maker or courier shipping, depending on what each maker offers.
+- Becoming a maker is free: add a printer, materials and rates, connect Stripe to get paid.
+- Contact: printprompt.app@gmail.com
+
+## Main pages
+
+- [Home (Italian)](https://printpromptapp.com/it/index.html): what PrintPrompt is and how it works
+- [Home (English)](https://printpromptapp.com/en/index.html)
+- [Home (Spanish)](https://printpromptapp.com/es/index.html)
+- [Web app](https://printpromptapp.com/app/): map of makers, requests, chat, payments
+- [Makers directory](https://printpromptapp.com/maker/index.html): public profiles of makers with printers, materials and reviews
+- [3D printing prices by city](https://printpromptapp.com/prezzi-stampa-3d.html): real prices of jobs delivered in the last 12 months
+- [Items in makers' shops](https://printpromptapp.com/oggetti/index.html): ready-made 3D printed objects with price
+- [Spare parts by brand](https://printpromptapp.com/ricambi/index.html): household spare parts already printed by makers (Bosch, Whirlpool, De'Longhi and others)
+
+## Guides
+
+- [How much does 3D printing cost](https://printpromptapp.com/en/guide/how-much-does-3d-printing-cost.html)
+- [3D printing materials: PLA, PETG, TPU](https://printpromptapp.com/en/guide/3d-printing-materials-pla-petg-tpu.html)
+- [How to prepare a file for 3D printing](https://printpromptapp.com/en/guide/prepare-file-for-3d-printing.html)
+- [Repairing things with 3D printing](https://printpromptapp.com/en/guide/repair-things-3d-printing.html)
+- [Guide in italiano](https://printpromptapp.com/it/guide/)
+
+## Optional
+
+- [Terms of use (Italian)](https://printpromptapp.com/it/termini.html)
+- [Privacy policy (Italian)](https://printpromptapp.com/it/privacy.html)
+- [Fake messages and scams to watch out for](https://printpromptapp.com/messaggi-falsi.html)

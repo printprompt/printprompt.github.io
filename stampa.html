@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit per giornalisti · PrintPrompt</title>
+<meta name="description" content="Chi siamo, cosa fa PrintPrompt, numeri aggiornati, logo e contatti per chi scrive di stampa 3D e riparazioni.">
+<link rel="canonical" href="https://printpromptapp.com/stampa.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="it/index.html"><img src="icon.svg" alt="" width="32" height="32"><span>PrintPrompt</span></a>
+  </div>
+  <nav class="menu"><a href="it/index.html">Home</a><a href="it/guide/">Guide</a><a href="#en">English</a></nav>
+</header>
+
+<main id="main" class="page">
+<article class="card prose">
+<h1>Kit per giornalisti</h1>
+<p>Stai scrivendo di stampa 3D, riparazioni o economia locale? Qui trovi tutto quello che serve. Per domande e interviste: <a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a>.</p>
+
+<h2>In una frase</h2>
+<p><strong>PrintPrompt mette in contatto chi ha un oggetto rotto o un'idea con le persone che hanno una stampante 3D a pochi chilometri, per farsi stampare il pezzo invece di buttare l'oggetto.</strong></p>
+
+<h2>In un paragrafo</h2>
+<p>Molti oggetti finiscono nella spazzatura per un pezzo di plastica da pochi grammi che non si vende più: la manopola del forno, la clip della tapparella, il gancio della lavatrice. Intanto, in ogni città, ci sono persone con una stampante 3D ferma per buona parte del tempo. PrintPrompt è un'app (Android e sito) dove chi ha bisogno carica il file del pezzo, o lo descrive e lo fa modellare con l'aiuto dell'intelligenza artificiale, e i maker vicini mandano un prezzo. Il pagamento resta a PrintPrompt finché il pezzo non è consegnato.</p>
+
+<h2>I numeri, aggiornati da soli</h2>
+<ul id="nums"><li>Si caricano dal database…</li></ul>
+<p class="muted">Mostriamo un numero solo quando è abbastanza grande da essere vero (per esempio almeno 20 ordini).</p>
+
+<h2>Storia</h2>
+<p>PrintPrompt è un progetto di Simone Mancini, in fase di prova: le funzioni crescono ogni settimana insieme ai primi maker. <!-- Simone: aggiungi qui città e anno di nascita del progetto, e una foto tua se vuoi --></p>
+
+<h2>Logo e immagini</h2>
+<ul>
+<li><a href="icon.svg" download>Logo (SVG, si ingrandisce senza perdere qualità)</a></li>
+<li><a href="og.png" download>Immagine di copertina (PNG, italiano)</a> · <a href="og-en.png" download>inglese</a> · <a href="og-es.png" download>spagnolo</a></li>
+</ul>
+<p class="muted">Il logo si usa così com'è: grafite e arancio, senza cambiare colori o proporzioni.</p>
+
+<h2>Storie vere</h2>
+<p>Le storie di riparazione raccontate dagli utenti (con il loro permesso) sono nell'app, sezione "Storie". Possiamo metterti in contatto con chi le ha scritte, se è d'accordo.</p>
+
+<h2 id="en">English</h2>
+<p><strong>PrintPrompt connects people who have a broken object or an idea with people who own a 3D printer a few kilometres away, so the part gets printed instead of the object being thrown away.</strong> Android app and website; files are uploaded or created with AI help, nearby makers send a price, and the payment is held until delivery. A project by Simone Mancini, currently in testing. Press contact: <a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a>.</p>
+</article>
+</main>
+<footer class="foot">
+  <p>PrintPrompt è un progetto di Simone Mancini, in fase di prova.</p>
+  <p><a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a></p>
+</footer>
+<script type="module">
+// Migliorie 60 (212 + 197): numeri pubblici dal database (public_stats60), solo se abbastanza grandi
+const ul = document.getElementById("nums");
+const li = (text) => { const e = document.createElement("li"); e.textContent = text; return e; };
+try {
+  const r = await fetch("https://xedohxavgzvzupabnawr.supabase.co/rest/v1/rpc/public_stats60", { method: "POST",
+    headers: { apikey: "sb_publishable_dFnK7VuKwQhb3ID-8F-S7A_wtFs_0vq", "Content-Type": "application/json" }, body: "{}" });
+  const s = r.ok ? await r.json() : null;
+  const out = [];
+  if (s?.makers != null) out.push(li(`${s.makers} maker attivi`));
+  if (s?.completed != null) out.push(li(`${s.completed} pezzi consegnati`));
+  if (s?.first_offer_hours != null) out.push(li(`Prima offerta in media dopo ${String(s.first_offer_hours).replace(".", ",")} ore`));
+  if (s?.ontime_pct != null) out.push(li(`${s.ontime_pct}% degli ordini pronti entro la data promessa`));
+  ul.replaceChildren(...(out.length ? out : [li("Siamo ancora piccoli: i numeri compaiono qui appena sono significativi.")]));
+} catch (_) { ul.replaceChildren(li("Numeri non disponibili in questo momento.")); }
+</script>
+</body>
+</html>

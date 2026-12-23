@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Recensioni · PrintPrompt</title>
+<!-- Migliorie 60 (196): riquadro delle recensioni da incollare nel sito del maker.
+     <iframe src="https://printpromptapp.com/widget/recensioni.html?m=ID-DEL-MAKER" style="width:100%;max-width:360px;height:260px;border:0"></iframe>
+     Legge solo dati pubblici (public_reviews60): nome, città, media, ultime 5 recensioni con commento. -->
+<style>
+  :root { color-scheme: light dark; --fg: #16181d; --muted: #4a4f5a; --line: #dcdfe5; --bg: #fff; --acc: #c2410c; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #f2f3f5; --muted: #b6bac3; --line: #2b2f37; --bg: #0f1115; --acc: #ff7a45; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg); }
+  .w { border: 1px solid var(--line); border-radius: 12px; padding: 12px; height: 100vh; overflow: auto; }
+  h1 { font-size: 16px; margin: 0; } .m { color: var(--muted); font-size: 12px; }
+  .s { color: var(--acc); font-size: 18px; letter-spacing: 1px; } .r { border-top: 1px solid var(--line); padding: 8px 0 0; margin-top: 8px; }
+  a { color: var(--acc); font-weight: 600; text-decoration: none; } a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="w" id="w" aria-live="polite"><p class="m" id="msg">…</p></div>
+<script type="module">
+const URL0 = "https://xedohxavgzvzupabnawr.supabase.co", KEY = "sb_publishable_dFnK7VuKwQhb3ID-8F-S7A_wtFs_0vq";
+const L = (navigator.language || "it").slice(0, 2);
+const TX = {
+  it: ["recensioni", "Vedi il profilo su PrintPrompt", "Maker non trovato.", "Ancora nessuna recensione con commento."],
+  en: ["reviews", "See the profile on PrintPrompt", "Maker not found.", "No reviews with a comment yet."],
+  es: ["reseñas", "Ver el perfil en PrintPrompt", "Maker no encontrado.", "Todavía no hay reseñas con comentario."],
+  fr: ["avis", "Voir le profil sur PrintPrompt", "Maker introuvable.", "Pas encore d'avis avec commentaire."],
+  de: ["Bewertungen", "Profil auf PrintPrompt ansehen", "Maker nicht gefunden.", "Noch keine Bewertungen mit Kommentar."],
+}[L] || null;
+const tx = TX || ["recensioni", "Vedi il profilo su PrintPrompt", "Maker non trovato.", "Ancora nessuna recensione con commento."];
+document.documentElement.lang = TX ? L : "it";
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const stars = (n) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+const w = document.getElementById("w");
+const id = new URLSearchParams(location.search).get("m") || "";
+(async () => {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { w.replaceChildren(el("p", "m", tx[2])); return; }
+  const r = await fetch(`${URL0}/rest/v1/rpc/public_reviews60`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_maker: id }) }).catch(() => null);
+  const d = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!d) { w.replaceChildren(el("p", "m", tx[2])); return; }
+  const top = el("div");
+  top.append(el("h1", "", d.name || "Maker"), el("div", "m", d.city || ""));
+  const line = el("div");
+  if (d.count > 0) { line.append(el("span", "s", stars(+d.rating || 0)), document.createTextNode(` ${Number(d.rating).toLocaleString(L, { maximumFractionDigits: 1 })} · ${d.count} ${tx[0]}`)); }
+  w.replaceChildren(top, line);
+  if (!(d.reviews || []).length) w.append(el("p", "m", tx[3]));
+  for (const x of d.reviews || []) {
+    const b = el("div", "r");
+    b.append(el("div", "s", stars(x.rating)), el("div", "", x.comment), el("div", "m", new Date(x.day).toLocaleDateString(L)));
+    w.append(b);
+  }
+  const a = el("a", "", tx[1]);
+  a.href = `https://printpromptapp.com/app/#/m/${id}`; a.target = "_blank"; a.rel = "noopener";
+  const p = el("p"); p.append(a); w.append(p);
+})();
+</script>
+</body>
+</html>

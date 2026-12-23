@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collegare PrintPrompt a Shopify, WooCommerce, Zapier, Make, n8n e ai gestionali · PrintPrompt</title>
+<meta name="description" content="Come mandare ordini di stampa 3D a PrintPrompt dal tuo negozio online o dal gestionale, e ricevere gli aggiornamenti in automatico.">
+<link rel="canonical" href="https://printpromptapp.com/api/integrazioni.html">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+  pre { background: #111; color: #f2f2f2; padding: 14px; border-radius: 12px; overflow-x: auto; max-width: 100%; font-size: 13px; line-height: 1.45; }
+  :not(pre) > code { overflow-wrap: anywhere; }   /* gli indirizzi lunghi vanno a capo: la pagina non si allarga sul telefono */
+  code { font-size: 0.92em; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="../it/index.html"><img src="../icon.svg" alt="" width="32" height="32"><span>PrintPrompt</span></a>
+  </div>
+  <nav class="menu"><a href="../it/index.html">Home</a><a href="./">API</a><a href="#en">English</a></nav>
+</header>
+
+<main id="main" class="page">
+<article class="card prose">
+<h1>Collegare PrintPrompt agli strumenti che usi già</h1>
+<p>PrintPrompt parla con gli altri programmi in due modi:</p>
+<ul>
+<li><strong>Tu chiami noi</strong> con l'<a href="./">API</a>: crei richieste di stampa, metti file nella tua libreria, leggi lo stato degli ordini. Serve una chiave (Profilo maker → API).</li>
+<li><strong>Noi chiamiamo te</strong> con i webhook: a ogni nuovo ordine, cambio di stato o pagamento mandiamo un messaggio firmato al tuo indirizzo (Profilo maker → Webhook). Eventi: <code>request.created</code>, <code>request.status</code>, <code>payment.paid</code>.</li>
+</ul>
+<p>La firma è nell'intestazione <code>X-PrintPrompt-Signature: t=&lt;secondi&gt;,v1=&lt;hmac&gt;</code>: l'HMAC SHA-256 di <code>&lt;secondi&gt;.&lt;corpo&gt;</code> con il segreto del webhook. Controllala sempre e scarta i messaggi più vecchi di 5 minuti.</p>
+
+<h2>Zapier, Make, n8n (senza programmare)</h2>
+<ol>
+<li>Nel programma crea un passo che <strong>riceve un webhook</strong>: in Zapier "Webhooks by Zapier → Catch Hook", in Make "Webhooks → Custom webhook", in n8n il nodo "Webhook".</li>
+<li>Copia l'indirizzo che ti dà e incollalo in PrintPrompt (Profilo maker → Webhook).</li>
+<li>Da lì collega quello che vuoi: una riga su Google Sheets per ogni ordine, un messaggio su Telegram, una fattura nel programma di contabilità.</li>
+<li>Per <strong>creare</strong> richieste usa il passo "HTTP request" (Make: "HTTP → Make a request"; n8n: "HTTP Request") verso <code>POST /api/v1/requests</code>, con la chiave nell'intestazione <code>Authorization</code>.</li>
+</ol>
+<p>Controllo della firma in n8n (nodo "Code", JavaScript):</p>
+<pre tabindex="0">const crypto = require('crypto');
+const sig = $json.headers['x-printprompt-signature'] || '';
+const [, t, v1] = sig.match(/t=(\d+),v1=([0-9a-f]+)/) || [];
+const body = JSON.stringify($json.body);
+const ok = t &amp;&amp; Math.abs(Date.now() / 1000 - Number(t)) &lt; 300 &amp;&amp;
+  crypto.createHmac('sha256', 'IL_TUO_SEGRETO').update(t + '.' + body).digest('hex') === v1;
+if (!ok) throw new Error('Firma non valida');
+return $input.all();</pre>
+
+<h2>Shopify</h2>
+<p>Con <strong>Shopify Flow</strong>: trigger "Order created" (o "Order paid"), poi l'azione "Send HTTP request" verso <code>https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests</code>, metodo POST, intestazioni <code>Authorization: Bearer pp_live_LA_TUA_CHIAVE</code> e <code>Content-Type: application/json</code>. Nel corpo metti il maker, il materiale e il link al file STL del prodotto (per esempio in un metafield):</p>
+<pre tabindex="0">{
+  "maker_id": "ID-DEL-MAKER",
+  "material": "PETG",
+  "quantity": {{order.lineItems[0].quantity}},
+  "delivery": "shipping",
+  "file_url": "{{order.lineItems[0].product.metafields.custom.stl_url.value}}",
+  "notes": "Shopify {{order.name}}",
+  "address": { "full_name": "{{order.shippingAddress.name}}", "street": "{{order.shippingAddress.address1}}",
+               "zip": "{{order.shippingAddress.zip}}", "city": "{{order.shippingAddress.city}}",
+               "province": "{{order.shippingAddress.provinceCode}}", "phone": "" }
+}</pre>
+<p>Se Flow non è disponibile nel tuo piano, fai lo stesso con Zapier o Make ("Shopify → New paid order").</p>
+
+<h2>WooCommerce</h2>
+<p>Aggiungi questo pezzo al file <code>functions.php</code> del tema figlio (o in un plugin come "Code Snippets"). Manda a PrintPrompt gli ordini pagati dei prodotti che hanno il campo personalizzato <code>stl_url</code>:</p>
+<pre tabindex="0">add_action('woocommerce_order_status_processing', function ($order_id) {
+  $order = wc_get_order($order_id);
+  if ($order-&gt;get_meta('_printprompt_sent')) return;
+  foreach ($order-&gt;get_items() as $item) {
+    $stl = get_post_meta($item-&gt;get_product_id(), 'stl_url', true);
+    if (!$stl) continue;
+    wp_remote_post('https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests', [
+      'timeout' =&gt; 30,
+      'headers' =&gt; ['Authorization' =&gt; 'Bearer ' . PRINTPROMPT_KEY, 'Content-Type' =&gt; 'application/json'],
+      'body' =&gt; wp_json_encode([
+        'maker_id' =&gt; PRINTPROMPT_MAKER, 'material' =&gt; 'PETG', 'quantity' =&gt; $item-&gt;get_quantity(),
+        'delivery' =&gt; 'shipping', 'file_url' =&gt; $stl, 'notes' =&gt; 'WooCommerce #' . $order-&gt;get_order_number(),
+        'address' =&gt; ['full_name' =&gt; $order-&gt;get_formatted_shipping_full_name(), 'street' =&gt; $order-&gt;get_shipping_address_1(),
+          'zip' =&gt; $order-&gt;get_shipping_postcode(), 'city' =&gt; $order-&gt;get_shipping_city(),
+          'province' =&gt; $order-&gt;get_shipping_state(), 'phone' =&gt; $order-&gt;get_billing_phone()],
+      ]),
+    ]);
+  }
+  $order-&gt;update_meta_data('_printprompt_sent', 1);
+  $order-&gt;save();
+});</pre>
+<p>Metti la chiave e l'id del maker in <code>wp-config.php</code>: <code>define('PRINTPROMPT_KEY', 'pp_live_…'); define('PRINTPROMPT_MAKER', 'ID-DEL-MAKER');</code>. Mai nel tema o in un file pubblico.</p>
+
+<h2>Gestionali dei centri di assistenza e riparazione</h2>
+<p>Se il tuo gestionale sa fare una chiamata HTTP (quasi tutti, o tramite Zapier/Make), puoi ordinare un ricambio stampato direttamente dalla scheda di riparazione:</p>
+<ol>
+<li>Dalla scheda, chiama <code>POST /api/v1/requests</code> con il file del ricambio e il numero della scheda in <code>notes</code>.</li>
+<li>Salva l'<code>id</code> che ricevi nella scheda.</li>
+<li>Collega un webhook: quando arriva <code>request.status</code> con <code>ready</code> o <code>completed</code>, il gestionale aggiorna la scheda ("ricambio pronto").</li>
+</ol>
+<p>Se il gestionale non sa fare chiamate, si può sempre usare l'app: la richiesta si crea in un minuto e l'avviso arriva per email.</p>
+
+<h2>Dal computer: "Invia a PrintPrompt"</h2>
+<ul>
+<li><a href="../plugin/invia_a_printprompt.py" download>invia_a_printprompt.py</a>: tasto destro su un file STL o 3MF → Invia a → PrintPrompt (Windows), oppure da riga di comando su Mac e Linux. Il file finisce in "I miei file".</li>
+<li><a href="../plugin/printprompt_blender.py" download>Componente per Blender</a> (4.2 o più recente): File → Esporta → Invia a PrintPrompt.</li>
+<li><a href="../plugin/PrintPromptFusion.zip" download>Componente per Fusion</a>: un pulsante nella scheda Utilità.</li>
+</ul>
+<p>Le istruzioni per installarli sono in cima a ogni file.</p>
+
+<h2 id="en">English (short)</h2>
+<p>Two ways to connect: call our <a href="./">API</a> (create requests, add files to your library, read order status) with a key from Maker profile → API; or receive signed webhooks (<code>request.created</code>, <code>request.status</code>, <code>payment.paid</code>; header <code>X-PrintPrompt-Signature: t=…,v1=…</code>, HMAC SHA-256 of <code>t.body</code> with your secret). Zapier/Make/n8n: catch the webhook, then use an HTTP step to call <code>POST /api/v1/requests</code>. Shopify: Flow "Send HTTP request" on new orders. WooCommerce: the PHP snippet above. Repair-shop software: create the request from the job sheet and update it from <code>request.status</code> webhooks.</p>
+</article>
+</main>
+<footer class="foot">
+  <p>PrintPrompt è un progetto di Simone Mancini, in fase di prova.</p>
+  <p><a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a></p>
+</footer>
+</body>
+</html>
