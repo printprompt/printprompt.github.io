@@ -13,6 +13,8 @@
 <meta property="og:site_name" content="PrintPrompt">
 <meta property="og:image" content="https://printpromptapp.com/og-en.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <link rel="alternate" hreflang="it" href="https://printpromptapp.com/it/">
@@ -37,7 +39,8 @@
   <div>
     <h1>Finde, wer <em>in deiner Nähe</em> druckt</h1>
     <p>Auf der Karte siehst du die Maker in deiner Gegend, ihre Drucker, Materialien und Preise.</p>
-    <div class="row"><a class="btn" href="../app/?lang=de#/">Maker finden</a><a class="btn ghost" href="diventa-maker.html">Maker werden</a></div>
+    <form class="find64" action="../app/" method="get" role="search" id="find"><input type="hidden" name="lang" value="de"><input type="search" name="q" maxlength="80" aria-label="Gegenstand oder Maker suchen" placeholder="Gegenstand oder Maker suchen"><button class="btn">Suchen</button></form>
+    <div class="row"><a class="btn ghost" href="../app/?lang=de#/">Maker finden</a><a class="btn ghost" href="diventa-maker.html">Maker werden</a></div>
     <p class="small">Es läuft direkt im Browser, ohne Download. Die Android-App ist im Test: Derzeit können sie nur Tester laden.</p>
     
   </div>
@@ -47,13 +50,39 @@
   </div>
   </div>
 </section>
-<main id="main" class="page">
-<section class="card">
-  <h2>So geht&#x27;s</h2>
-  <ol class="steps"><li>Suche unter Entdecken die Maker in deiner Nähe: Menschen mit einem 3D-Drucker, die für andere drucken.</li><li>Öffne das Profil eines Makers und sieh dir Drucker, Materialien und eine Preis- und Zeitschätzung an.</li><li>Schick die Anfrage mit deiner STL-Datei: Der Maker macht dir ein Angebot, du bestätigst es und verfolgst den Druck im Chat.</li></ol>
+<main id="main" class="page home64">
+<ul class="trust64"><li><img src="../app/img/admin/lucchetto.webp" alt="" width="48" height="48" loading="lazy" decoding="async"><span>Das Geld wird zurückgehalten, bis das Teil da ist.</span></li><li><img src="../app/img/admin/stella.webp" alt="" width="48" height="48" loading="lazy" decoding="async"><span>Geprüfte Bewertungen</span></li><li><img src="../app/img/admin/scudo.webp" alt="" width="48" height="48" loading="lazy" decoding="async"><span>Wir verkaufen deine Daten nicht.</span></li></ul>
+<section>
+  <h2>Was kann ich drucken lassen?</h2>
+  <ul class="cats64"><li><a href="../app/?lang=de#/cosa-stampare?c=casa"><img src="../app/img/admin/casa.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Haus und Küche</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=ricambi"><img src="../app/img/admin/strumenti.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Ersatzteile</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=scrivania"><img src="../app/img/admin/cuffie.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Schreibtisch und Technik</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=regali"><img src="../app/img/admin/regalo.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Geschenke</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=giochi"><img src="../app/img/admin/dado.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Spiele</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=piante"><img src="../app/img/admin/vaso.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Pflanzen und Garten</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=animali"><img src="../app/img/admin/zampa.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Haustiere</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=mezzi"><img src="../app/img/admin/ruota.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Auto und Fahrrad</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=costumi"><img src="../app/img/admin/maschera.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Kostüme und Feste</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=luci"><img src="../app/img/admin/lampada.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Licht und Deko</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=scuola"><img src="../app/img/admin/cappello.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Schule und Studium</span></a></li><li><a href="../app/?lang=de#/cosa-stampare?c=premi"><img src="../app/img/admin/trofeo.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><span>Preise und Schilder</span></a></li></ul>
+  <p><a class="btn ghost" href="../app/?lang=de#/cosa-stampare">Alle Ideen ansehen</a></p>
 </section>
-<section class="card"><h2>So sieht es aus</h2><ul class="shots"><li><img src="../img/maker-de.webp" alt="Das Profil eines Makers mit Schaufenster und Preisen" width="390" height="844" loading="lazy"></li><li><img src="../img/richiesta-de.webp" alt="Die Druckanfrage mit Material, Farbe und Lieferung" width="390" height="844" loading="lazy"></li><li><img src="../img/stato-de.webp" alt="Eine bestätigte Anfrage mit dem Druckstatus" width="390" height="844" loading="lazy"></li></ul><p class="small">Echte Bildschirme mit Testdaten.</p></section>
-<section class="card">
+<aside id="ad64" class="ad64" hidden data-promo="Von PrintPrompt" data-ad="Werbung"></aside>
+<script>
+(function () {
+  var box = document.getElementById("ad64"), url = "https://xedohxavgzvzupabnawr.supabase.co", key = "sb_publishable_dFnK7VuKwQhb3ID-8F-S7A_wtFs_0vq";
+  if (!window.fetch) return;
+  fetch(url + "/rest/v1/rpc/ads_get64", { method: "POST", headers: { apikey: key, "content-type": "application/json" }, body: JSON.stringify({ p_places: ["home"], p_lang: document.documentElement.lang }) })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+      if (!list || !list.length) return;
+      var n = Math.random() * list.reduce(function (s, a) { return s + a.priority; }, 0), ad = list.filter(function (a) { return (n -= a.priority) < 0; })[0] || list[0];
+      function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+      var out = /^https:\/\//.test(ad.url || ""), a = el("a", "ad64-main"), t = el("span", "ad64-text");
+      a.href = out ? ad.url : "../app/?lang=" + document.documentElement.lang + (/^#\//.test(ad.url || "") ? ad.url : "#/");
+      if (out) { a.target = "_blank"; a.rel = "noopener nofollow sponsored"; }
+      if (ad.image) { var i = el("img"); i.src = url + "/storage/v1/object/public/catalog-photos/" + ad.image.split("/").map(encodeURIComponent).join("/"); i.alt = ""; a.append(i); }
+      t.append(el("strong", "", ad.title)); if (ad.body) t.append(el("span", "small", ad.body)); if (ad.cta) t.append(el("span", "ad64-cta", ad.cta));
+      a.append(t); box.append(a, el("p", "small", ad.kind === "promo" ? box.dataset.promo : box.dataset.ad + " · " + ad.advertiser));
+      box.setAttribute("aria-label", ad.kind === "promo" ? box.dataset.promo : box.dataset.ad); box.hidden = false;
+    }).catch(function () {});
+})();
+</script>
+<section>
+  <h2>So geht&#x27;s</h2>
+  <ol class="how64"><li><img src="../app/img/admin/lampadina.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><h3>Bring eine Idee mit</h3><p>Eine Datei, ein Foto oder eine Beschreibung für den KI-Assistenten.</p></li><li><img src="../app/img/admin/negozio.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><h3>Wähle einen Maker</h3><p>Du siehst sofort Preis, Dauer und Bewertungen von Makern in der Nähe.</p></li><li><img src="../app/img/admin/scatola.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><h3>Abholen oder liefern lassen</h3><p>Das Geld wird zurückgehalten, bis das Teil da ist.</p></li></ol>
+</section>
+<section><h2>So sieht es aus</h2><ul class="shots"><li><img src="../img/maker-de.webp" alt="Das Profil eines Makers mit Schaufenster und Preisen" width="390" height="844" loading="lazy"></li><li><img src="../img/richiesta-de.webp" alt="Die Druckanfrage mit Material, Farbe und Lieferung" width="390" height="844" loading="lazy"></li><li><img src="../img/stato-de.webp" alt="Eine bestätigte Anfrage mit dem Druckstatus" width="390" height="844" loading="lazy"></li></ul><p class="small">Echte Bildschirme mit Testdaten.</p></section>
+<section class="card price64">
   <h2>Was kann das kosten?</h2>
   <p>Wähle einen Gegenstand und die Stückzahl. Das ist ein Beispiel mit einem Filamentdrucker für 1,50 € pro Stunde und 0,05 € pro Gramm: Jeder Maker legt seine Preise selbst fest.</p>
   <form id="ex" class="row" data-r="Etwa {p} · {g} g Material · {h} Druckzeit" onsubmit="return false"><label class="pick"><input type="radio" name="ob" value="6" checked> Haken</label><label class="pick"><input type="radio" name="ob" value="12"> Drehknopf</label><label class="pick"><input type="radio" name="ob" value="45"> Handyhalter</label><label class="pick"><input type="radio" name="ob" value="160"> Vase</label><label class="pick">Stückzahl <input type="number" name="n" value="1" min="1" max="99" inputmode="numeric"></label></form>
@@ -61,19 +90,25 @@
   <p><a class="btn ghost" href="../app/?lang=de#/calcola">Mit deiner Datei berechnen</a></p>
 </section>
 <div class="grid">
-  <section class="card"><h2>Beschreiben, die KI modelliert</h2><p>Beschreibe unter Erstellen einen Gegenstand mit Worten: Der KI-Assistent erstellt das 3D-Modell und du passt die Maße an.</p></section>
-  <section class="card"><h2>Für Maker</h2><p>Werde Maker: Du bekommst Anfragen von Menschen in der Nähe und entscheidest selbst über Preise und Verfügbarkeit.</p><p><a href="diventa-maker.html">Maker werden</a></p></section>
+  <section class="card photo64"><img src="../app/img/admin/robot.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><div><h2>Beschreiben, die KI modelliert</h2><p>Beschreibe unter Erstellen einen Gegenstand mit Worten: Der KI-Assistent erstellt das 3D-Modell und du passt die Maße an.</p></div></section>
+  <section class="card photo64"><img src="../app/img/admin/stampante.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><div><h2>Für Maker</h2><p>Werde Maker: Du bekommst Anfragen von Menschen in der Nähe und entscheidest selbst über Preise und Verfügbarkeit.</p><p><a href="diventa-maker.html">Maker werden</a></p></div></section>
 </div>
 <section class="card" id="faq">
   <h2>Häufige Fragen</h2>
   <details><summary><strong>Was kostet es, einen Gegenstand in 3D drucken zu lassen?</strong></summary><p>Das hängt von Größe, Material und Stückzahl ab, und jeder Maker legt seine Preise selbst fest. Im Profil des Makers siehst du eine Preis- und Zeitschätzung, bevor du die Anfrage schickst; der Endpreis ist der des Angebots, das du annimmst.</p></details><details><summary><strong>Ich habe keine STL-Datei: Kann ich trotzdem drucken lassen?</strong></summary><p>Ja. Du kannst den Gegenstand dem KI-Assistenten unter Erstellen beschreiben, er bereitet das 3D-Modell vor, oder einen Maker im Chat bitten, ihn nach Fotos und Maßen zu zeichnen.</p></details><details><summary><strong>Wie bezahle ich, und was passiert, wenn das Teil nicht ankommt?</strong></summary><p>Du zahlst mit Karte in der App. Der Maker bekommt das Geld erst nach der Übergabe: Liefert er nicht oder ist es nicht das bestellte Teil, erstattet dir die PrintPrompt-Garantie das Geld.</p></details><details><summary><strong>Kann ich das Teil persönlich abholen?</strong></summary><p>Ja, wenn der Maker Abholung anbietet: Das steht im Profil. Sonst verschickt der Maker es an die Adresse, die du auswählst.</p></details><details><summary><strong>Wie werde ich Maker?</strong></summary><p>Du erstellst ein Konto, fügst deinen Drucker mit Foto, Materialien und Preisen hinzu und verbindest Stripe für die Zahlungen. Ab dann bekommst du Anfragen von Menschen in der Nähe und entscheidest selbst über Preise und Verfügbarkeit.</p></details>
 </section>
-<section class="card">
+<section class="end64">
+  <h2>Finde, wer in deiner Nähe druckt</h2>
+  <p><a class="btn" href="../app/?lang=de#/">Maker finden</a></p>
+</section>
+<section>
   <h2>Informationen</h2>
-  <ul class="links">
+  <ul class="links links64">
     <li><a href="../en/privacy.html">Datenschutzerklärung (Englisch)</a></li>
     <li><a href="../en/termini.html">Nutzungsbedingungen (Englisch)</a></li>
     <li><a href="../en/elimina-account.html">Konto und Daten löschen (Englisch)</a></li>
+    <li><a href="calcolatrici.html">Rechner für den 3D-Druck</a></li>
+    <li><a href="../app/?lang=de#/pubblicita">Auf PrintPrompt werben</a></li>
   </ul>
 </section>
 <script>
@@ -87,8 +122,12 @@
   f.addEventListener("input", go); go();
 })();
 </script>
+<script>
+document.getElementById("find").addEventListener("submit", function (e) { e.preventDefault(); var q = this.q.value.trim(); location.href = "../app/?lang=de" + (q ? "#/cerca?q=" + encodeURIComponent(q) : "#/"); });
+</script>
 </main>
 <footer class="foot">
+  <p><a href="calcolatrici.html">Rechner für den 3D-Druck</a></p>
   <p>PrintPrompt ist ein Projekt von Simone Mancini, derzeit im Test.</p>
   <p>Kontakt: <a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a></p>
   <p>Diese Website verwendet weder Cookies noch Statistiken.</p>

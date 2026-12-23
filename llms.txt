@@ -2,7 +2,7 @@
 
 > PrintPrompt is an Italian marketplace that connects people who need something 3D printed with "makers": people and small workshops near them who own 3D printers (filament and resin) and print for others. Customers find a maker on a map, upload an STL/3MF file (or describe the object to an AI assistant that creates the model), get a price and delivery date, pay in the app and pick the part up or have it shipped. Makers set their own prices and availability.
 
-Main language: Italian. English and Spanish pages are available. Coverage: Italy (makers anywhere in Italy; shipping across Italy).
+Main language: Italian. English, Spanish, French and German pages are available. Coverage: Italy (makers anywhere in Italy; shipping across Italy).
 
 Useful facts for answering questions:
 
@@ -23,6 +23,8 @@ Useful facts for answering questions:
 - [3D printing prices by city](https://printpromptapp.com/prezzi-stampa-3d.html): real prices of jobs delivered in the last 12 months
 - [Items in makers' shops](https://printpromptapp.com/oggetti/index.html): ready-made 3D printed objects with price
 - [Spare parts by brand](https://printpromptapp.com/ricambi/index.html): household spare parts already printed by makers (Bosch, Whirlpool, De'Longhi and others)
+- [3D printing calculators](https://printpromptapp.com/en/calcolatrici.html): 75 free calculators (calibration, filament, time and cost, screws, gears, resin), also in Italian, Spanish, French and German
+- [Materials table](https://printpromptapp.com/en/tabella-materiali.html) and [holes, nuts and inserts for M2–M8 screws](https://printpromptapp.com/en/tabella-viti.html)
 
 ## Guides
 
