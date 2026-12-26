@@ -34,22 +34,25 @@
   </div>
 </header>
 
-<main id="main" class="page">
-<article class="card prose">
+<main id="main" class="page doc68"><!--68--><div class="side68"><nav class="idx68" aria-label="In questa pagina"><p>In questa pagina</p><ul><li><a href="#1-crea-una-chiave">1. Crea una chiave</a></li><li><a href="#2-indirizzo-e-accesso">2. Indirizzo e accesso</a></li><li><a href="#3-le-chiamate">3. Le chiamate</a></li><li><a href="#nuova-richiesta">Nuova richiesta</a></li><li><a href="#niente-doppioni-prove-e-descrizione-per-i-progra">Niente doppioni, prove e descrizione per i programmi</a></li><li><a href="#errori">Errori</a></li><li><a href="#regole">Regole</a></li><li><a href="#en">English (short)</a></li></ul></nav></div><!--/68-->
+<article class="api68">
 <h1>API per i negozi</h1>
 <p>Se vendi oggetti stampati in 3D o hai un gestionale, puoi mandare le richieste di stampa ai maker di PrintPrompt in automatico. Le richieste arrivano a tuo nome: le vedi anche nell'app, dove continui a parlare con il maker, accettare l'offerta e seguire la spedizione.</p>
 
 <p>Collegamenti già pronti per <strong>Shopify, WooCommerce, Zapier, Make, n8n</strong> e i gestionali di riparazione, e i componenti "Invia a PrintPrompt" per Blender e Fusion: <a href="integrazioni.html">guarda qui</a>.</p>
 
-<h2>1. Crea una chiave</h2>
-<p>Nell'app: <b>Profilo → API per negozi → Nuova chiave</b>. La chiave inizia con <code>pp_live_</code> e si vede una volta sola: copiala subito e tienila segreta (chi la ha può mandare richieste a tuo nome). Puoi revocarla quando vuoi.</p>
-
-<h2>2. Indirizzo e accesso</h2>
+<section class="ep68 solo68">
+<div><h2 id="1-crea-una-chiave">1. Crea una chiave</h2>
+<p>Nell'app: <b>Profilo → API per negozi → Nuova chiave</b>. La chiave inizia con <code>pp_live_</code> e si vede una volta sola: copiala subito e tienila segreta (chi la ha può mandare richieste a tuo nome). Puoi revocarla quando vuoi.</p></div>
+</section>
+<section class="ep68">
+<div><h2 id="2-indirizzo-e-accesso">2. Indirizzo e accesso</h2>
 <p>Tutte le chiamate vanno a:</p>
-<pre tabindex="0">https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/…</pre>
-<p>con l'intestazione <code>Authorization: Bearer pp_live_…</code>. Le risposte sono in JSON. Limite: 300 chiamate l'ora per chiave.</p>
-
-<h2>3. Le chiamate</h2>
+<p>con l'intestazione <code>Authorization: Bearer pp_live_…</code>. Le risposte sono in JSON. Limite: 300 chiamate l'ora per chiave.</p></div>
+<div class="cod68"><pre tabindex="0" data-nome="Indirizzo">https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/…</pre></div>
+</section>
+<section class="ep68">
+<div><h2 id="3-le-chiamate">3. Le chiamate</h2>
 <table>
 <tr><th>Metodo e percorso</th><th>A cosa serve</th></tr>
 <tr><td><code>GET /makers/{id}</code></td><td>Stampanti, materiali e consegne di un maker. L'id del maker è nel link del suo profilo (<code>…/m/?id=…</code>).</td></tr>
@@ -58,10 +61,38 @@
 <tr><td><code>GET /requests/{id}</code></td><td>Una richiesta: stato (<code>sent</code>, <code>offered</code>, <code>accepted</code>, <code>printing</code>, <code>ready</code>, <code>completed</code>…), prezzo e data dell'offerta, corriere e codice di spedizione.</td></tr>
 <tr><td><code>POST /files</code></td><td>Mette un file STL o 3MF nella tua libreria ("I miei file"), con le misure lette dal file. Campi: <code>file_url</code> o <code>file_base64</code>, <code>file_name</code>, <code>source</code> (facoltativo, es. <code>blender</code>). Risponde con <code>id</code> e <code>open_url</code> per aprirlo nell'app.</td></tr>
 <tr><td><code>GET /feed/{codice}.xml</code></td><td>Per i maker: feed RSS delle richieste aperte vicino a te, da leggere in Feedly o Telegram. Non serve la chiave: il codice segreto si crea in Profilo maker → Collegamenti. Non contiene note né indirizzi dei clienti.</td></tr>
-</table>
+</table></div>
+<div class="cod68"><pre tabindex="0" data-nome="curl">curl "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests" \
+  -H "Authorization: Bearer pp_live_LA_TUA_CHIAVE"</pre><pre tabindex="0" data-nome="JavaScript">const r = await fetch("https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests", {
+  headers: { Authorization: "Bearer pp_live_LA_TUA_CHIAVE" },
+});
+const dati = await r.json();</pre><pre tabindex="0" data-nome="Python">import requests
 
-<h2>Nuova richiesta</h2>
-<pre tabindex="0">curl -X POST "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests" \
+r = requests.get(
+    "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests",
+    headers={"Authorization": "Bearer pp_live_LA_TUA_CHIAVE"},
+    timeout=30,
+)
+dati = r.json()</pre><pre tabindex="0" data-nome="PHP">$c = curl_init("https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests");
+curl_setopt_array($c, [
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_HTTPHEADER =&gt; ["Authorization: Bearer pp_live_LA_TUA_CHIAVE"],
+]);
+$dati = json_decode(curl_exec($c), true);</pre></div></section>
+<section class="ep68">
+<div><h2 id="nuova-richiesta">Nuova richiesta</h2>
+<table>
+<tr><th>Campo</th><th>Note</th></tr>
+<tr><td><code>maker_id</code></td><td>Obbligatorio.</td></tr>
+<tr><td><code>printer_id</code></td><td>Facoltativo: se manca, usiamo la prima stampante del maker che stampa quel materiale.</td></tr>
+<tr><td><code>material</code></td><td>Obbligatorio, uno di quelli del maker (vedi <code>GET /makers/{id}</code>).</td></tr>
+<tr><td><code>quantity</code></td><td>Da 1 a 50.</td></tr>
+<tr><td><code>delivery</code></td><td><code>pickup</code> (ritiro) o <code>shipping</code> (spedizione, serve <code>address</code> con CAP di 5 cifre).</td></tr>
+<tr><td><code>file_url</code> o <code>file_base64</code></td><td>Il file STL (binario o di testo), al massimo 30 MB. Il link deve essere https e pubblico.</td></tr>
+<tr><td><code>notes</code>, <code>color</code>, <code>file_name</code></td><td>Facoltativi.</td></tr>
+</table>
+<p>La risposta (<code>201</code>) contiene l'<code>id</code> della richiesta e le misure lette dal file (volume e ingombro). Il maker riceve un avviso e risponde con prezzo e data: controlla lo stato con <code>GET /requests/{id}</code>, ad esempio ogni ora.</p></div>
+<div class="cod68"><pre tabindex="0" data-nome="curl">curl -X POST "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests" \
   -H "Authorization: Bearer pp_live_LA_TUA_CHIAVE" \
   -H "Content-Type: application/json" \
   -d '{
@@ -74,35 +105,90 @@
     "file_name": "staffa.stl",
     "notes": "Ordine #1234",
     "address": { "full_name": "Mario Rossi", "street": "Via Roma 1", "zip": "52100", "city": "Arezzo", "province": "AR", "phone": "" }
-  }'</pre>
-<table>
-<tr><th>Campo</th><th>Note</th></tr>
-<tr><td><code>maker_id</code></td><td>Obbligatorio.</td></tr>
-<tr><td><code>printer_id</code></td><td>Facoltativo: se manca, usiamo la prima stampante del maker che stampa quel materiale.</td></tr>
-<tr><td><code>material</code></td><td>Obbligatorio, uno di quelli del maker (vedi <code>GET /makers/{id}</code>).</td></tr>
-<tr><td><code>quantity</code></td><td>Da 1 a 50.</td></tr>
-<tr><td><code>delivery</code></td><td><code>pickup</code> (ritiro) o <code>shipping</code> (spedizione, serve <code>address</code> con CAP di 5 cifre).</td></tr>
-<tr><td><code>file_url</code> o <code>file_base64</code></td><td>Il file STL (binario o di testo), al massimo 30 MB. Il link deve essere https e pubblico.</td></tr>
-<tr><td><code>notes</code>, <code>color</code>, <code>file_name</code></td><td>Facoltativi.</td></tr>
-</table>
-<p>La risposta (<code>201</code>) contiene l'<code>id</code> della richiesta e le misure lette dal file (volume e ingombro). Il maker riceve un avviso e risponde con prezzo e data: controlla lo stato con <code>GET /requests/{id}</code>, ad esempio ogni ora.</p>
+  }'</pre><pre tabindex="0" data-nome="JavaScript">const r = await fetch("https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests", {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer pp_live_LA_TUA_CHIAVE",
+    "Content-Type": "application/json",
+    "Idempotency-Key": "ordine-1234",
+  },
+  body: JSON.stringify({
+    maker_id: "ID-DEL-MAKER",
+    material: "PLA",
+    color: "nero",
+    quantity: 2,
+    delivery: "pickup",
+    file_url: "https://tuo-negozio.it/modelli/staffa.stl",
+    notes: "Ordine #1234",
+  }),
+});
+const richiesta = await r.json();
+if (!r.ok) throw new Error(richiesta.error.message);</pre><pre tabindex="0" data-nome="Python">import requests
 
-<h2>Niente doppioni, prove e descrizione per i programmi</h2>
+r = requests.post(
+    "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests",
+    headers={
+        "Authorization": "Bearer pp_live_LA_TUA_CHIAVE",
+        "Idempotency-Key": "ordine-1234",
+    },
+    json={
+        "maker_id": "ID-DEL-MAKER",
+        "material": "PLA",
+        "color": "nero",
+        "quantity": 2,
+        "delivery": "pickup",
+        "file_url": "https://tuo-negozio.it/modelli/staffa.stl",
+        "notes": "Ordine #1234",
+    },
+    timeout=30,
+)
+r.raise_for_status()
+richiesta = r.json()</pre><pre tabindex="0" data-nome="PHP">$c = curl_init("https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests");
+curl_setopt_array($c, [
+  CURLOPT_POST =&gt; true,
+  CURLOPT_RETURNTRANSFER =&gt; true,
+  CURLOPT_HTTPHEADER =&gt; [
+    "Authorization: Bearer pp_live_LA_TUA_CHIAVE",
+    "Content-Type: application/json",
+    "Idempotency-Key: ordine-1234",
+  ],
+  CURLOPT_POSTFIELDS =&gt; json_encode([
+    "maker_id" =&gt; "ID-DEL-MAKER",
+    "material" =&gt; "PLA",
+    "color" =&gt; "nero",
+    "quantity" =&gt; 2,
+    "delivery" =&gt; "pickup",
+    "file_url" =&gt; "https://tuo-negozio.it/modelli/staffa.stl",
+    "notes" =&gt; "Ordine #1234",
+  ]),
+]);
+$richiesta = json_decode(curl_exec($c), true);</pre></div></section>
+<section class="ep68 solo68">
+<div><h2 id="niente-doppioni-prove-e-descrizione-per-i-progra">Niente doppioni, prove e descrizione per i programmi</h2>
 <ul>
 <li><b>Niente doppioni:</b> manda l'intestazione <code>Idempotency-Key</code> con un codice tuo, per esempio il numero dell'ordine. Se la rete cade e ripeti la chiamata, ricevi la stessa risposta e non nasce una seconda richiesta.</li>
 <li><b>Chiave di prova:</b> in Profilo → API per negozi spunta "Di prova" sulla chiave. Le richieste vengono controllate come quelle vere, ma non arrivano a nessun maker.</li>
 <li><b>Descrizione OpenAPI:</b> <a href="openapi.json">openapi.json</a>, da aprire con Postman, Insomnia o un generatore di codice.</li>
-</ul>
-
-<h2>Errori</h2>
-<p>Gli errori hanno la forma <code>{"error": {"code": "…", "message": "…"}}</code>: <code>401</code> chiave mancante o revocata, <code>400</code> dati o file non validi, <code>422</code> richiesta rifiutata (per esempio materiale non disponibile, oggetti vietati), <code>429</code> troppe chiamate.</p>
-
-<h2>Regole</h2>
-<p>Valgono le stesse condizioni d'uso dell'app: niente armi, parti di armi o oggetti vietati. I pagamenti si accordano con il maker nella chat dell'app.</p>
-
-<h2 id="en">English (short)</h2>
-<p>Create a key in the app (<b>Profile → API for shops</b>), then call <code>https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/</code> with <code>Authorization: Bearer pp_live_…</code>. Endpoints: <code>GET /makers/{id}</code>, <code>POST /requests</code> (fields as above, STL via <code>file_url</code> or <code>file_base64</code>, max 30 MB), <code>GET /requests</code>, <code>GET /requests/{id}</code>. Limit: 300 calls per hour per key. Requests appear in your account in the app, where you chat with the maker and accept the offer.</p>
+</ul></div>
+</section>
+<section class="ep68">
+<div><h2 id="errori">Errori</h2>
+<p>Gli errori hanno la forma <code>{"error": {"code": "…", "message": "…"}}</code>: <code>401</code> chiave mancante o revocata, <code>400</code> dati o file non validi, <code>422</code> richiesta rifiutata (per esempio materiale non disponibile, oggetti vietati), <code>429</code> troppe chiamate.</p></div>
+<div class="cod68"><pre tabindex="0" data-nome="Errore">{
+  "error": {
+    "code": "…",
+    "message": "…"
+  }
+}</pre></div></section>
+<section class="ep68 solo68">
+<div><h2 id="regole">Regole</h2>
+<p>Valgono le stesse condizioni d'uso dell'app: niente armi, parti di armi o oggetti vietati. I pagamenti si accordano con il maker nella chat dell'app.</p></div>
+</section>
+<section class="ep68 solo68">
+<div><h2 id="en">English (short)</h2>
+<p>Create a key in the app (<b>Profile → API for shops</b>), then call <code>https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/</code> with <code>Authorization: Bearer pp_live_…</code>. Endpoints: <code>GET /makers/{id}</code>, <code>POST /requests</code> (fields as above, STL via <code>file_url</code> or <code>file_base64</code>, max 30 MB), <code>GET /requests</code>, <code>GET /requests/{id}</code>. Limit: 300 calls per hour per key. Requests appear in your account in the app, where you chat with the maker and accept the offer.</p></div>
+</section>
 </article>
-</main>
+<!--68--><p class="url68">https://printpromptapp.com/api/index.html</p><script type="module" src="../pagine68.js"></script><!--/68--></main>
 </body>
 </html>

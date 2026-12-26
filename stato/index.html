@@ -6,30 +6,38 @@
 <title>Stato del servizio · PrintPrompt</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f6f6f6; color: #111; }
-  main { max-width: 620px; margin: 0 auto; padding: 28px 18px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  .muted { color: #666; font-size: 14px; }
-  .card { background: #fff; border-radius: 16px; padding: 16px 18px; margin: 14px 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eee; }
-  .row:last-child { border-bottom: 0; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: #bbb; flex: none; }
-  .ok { background: #1db954; } .warn { background: #f5a623; } .ko { background: #e53935; }
-  .grow { flex: 1; }
-  .big { font-size: 18px; font-weight: 700; }
-  a { color: #111; }
-  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } .card { background: #1c1c1c; } .row { border-color: #2a2a2a; } .muted { color: #aaa; } a { color: #eee; } }
-</style>
+<link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<main>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="top t66">
+  <div class="bar">
+    <a class="brand" href="../it/"><img src="../icon.svg" alt="" width="32" height="32"><span>PrintPrompt</span></a>
+    <nav class="menu" aria-label="Menu"><a href="../it/idee.html">Idee</a><a href="../it/#come">Come funziona</a><a href="../it/diventa-maker.html">Diventa maker</a><a href="../it/guide/">Guide</a><a href="../it/calcolatrici.html">Calcolatrici</a></nav>
+    
+    <a class="btn go66" href="../app/?lang=it#/cosa-stampare">Fai stampare</a>
+    <details class="bm66"><summary aria-label="Apri il menu"><i></i></summary><nav aria-label="Menu"><a href="../it/idee.html">Idee</a><a href="../it/#come">Come funziona</a><a href="../it/diventa-maker.html">Diventa maker</a><a href="../it/guide/">Guide</a><a href="../it/calcolatrici.html">Calcolatrici</a><a href="../app/?lang=it#/">Trova un maker</a></nav></details>
+  </div>
+</header>
+<main id="main" class="page stato68">
   <h1>Stato del servizio</h1>
-  <p class="muted">PrintPrompt · si aggiorna da sola ogni minuto · <span id="when"></span></p>
-  <div class="card"><div class="row"><span class="dot" id="all"></span><span class="big grow" id="summary">Controllo…</span></div></div>
-  <div class="card" id="list"></div>
-  <p class="muted">Se qualcosa è rosso da più di qualche minuto scrivici dalla Guida dell'app. <a href="../app/">Apri PrintPrompt</a></p>
-</main>
+  <p class="muted">Si aggiorna da sola ogni minuto · <span id="when"></span></p>
+  <section class="card tutto68"><span class="dot" id="all"></span><strong id="summary" role="status">Controllo…</strong></section>
+  <section class="card" id="list" aria-label="Servizi"></section>
+  <section class="card" id="storia" hidden>
+    <h2>Ultimi 90 giorni</h2>
+    <ol class="giorni68" id="days"></ol>
+    <p class="leg68 small"><span><i class="ok"></i>Tutto regolare</span><span><i class="warn"></i>Qualche interruzione</span><span><i class="ko"></i>Fermo a lungo</span><span><i></i>Nessun dato</span></p>
+    <p class="small">Ogni quadratino è un giorno: contiamo quante volte sono partiti gli avvisi automatici, che girano ogni 15 minuti.</p>
+  </section>
+  <p class="muted">Se qualcosa è rosso da più di qualche minuto scrivici dalla <a href="../app/#/aiuto">Guida dell'app</a>. <a href="../app/">Apri PrintPrompt</a></p>
+<!--68--><script type="module" src="../pagine68.js"></script><!--/68--></main>
+<footer class="foot f66">
+  <div class="cols66"><nav aria-label="Per chi cerca"><h2>Per chi cerca</h2><a href="../it/idee.html">Cosa posso farmi stampare?</a><a href="../app/?lang=it#/">Trova un maker</a><a href="../app/?lang=it#/crea">Crea con l&#x27;AI</a><a href="../app/?lang=it#/materiali">Guida ai materiali</a></nav><nav aria-label="Per i maker"><h2>Per i maker</h2><a href="../it/diventa-maker.html">Diventa maker</a><a href="../it/calcolatrici.html">Calcolatrici per la stampa 3D</a><a href="../it/dizionario.html">Dizionario</a><a href="../app/?lang=it#/pubblicita">Fai pubblicità su PrintPrompt</a></nav><nav aria-label="Aiuto e regole"><h2>Aiuto e regole</h2><a href="../app/?lang=it#/aiuto">Aiuto</a><a href="../it/privacy.html">Informativa privacy</a><a href="../it/termini.html">Condizioni d&#x27;uso</a><a href="../it/elimina-account.html">Eliminare l&#x27;account e i dati</a></nav></div>
+  <p>PrintPrompt è un progetto di Simone Mancini, in fase di prova.</p>
+  <p>Contatti: <a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a></p>
+  <p>Questo sito non usa cookie né statistiche.</p>
+</footer>
 <script type="module">
 import { SUPABASE_URL, SUPABASE_KEY } from "../app/config.js";
 
@@ -81,6 +89,24 @@ async function check() {
   document.getElementById("summary").textContent = bad ? "Ci sono problemi" : warn ? "Funziona, con qualche avviso" : "Tutto funziona";
   document.getElementById("when").textContent = "ultimo controllo " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 }
+// 68 (367) · i giorni passati: serve supabase/66_pagine_secondarie.sql, senza non si vede niente
+async function history() {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/service_history68`, {
+    method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" });
+  const rows = r.ok ? await r.json() : [];
+  if (!rows.length) return;
+  const by = Object.fromEntries(rows.map((d) => [d.day, d.beats])), now = new Date();
+  document.getElementById("days").innerHTML = Array.from({ length: 90 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89 + i)), key = d.toISOString().slice(0, 10);
+    // 96 giri al giorno; il primo giorno registrato e quello di oggi sono a metà
+    const seen = key >= rows[0].day, due = i === 89 ? (now.getUTCHours() * 60 + now.getUTCMinutes()) / 15 : 96, part = seen ? Math.min(1, (by[key] || 0) / Math.max(1, due)) : null;
+    const how = part == null ? "" : key === rows[0].day || part >= .9 ? "ok" : part >= .5 ? "warn" : "ko";
+    const text = `${d.toLocaleDateString("it-IT", { day: "numeric", month: "long", timeZone: "UTC" })}: ${{ ok: "tutto regolare", warn: "qualche interruzione", ko: "fermo a lungo" }[how] || "nessun dato"}`;
+    return `<li class="${how}" title="${text}"><span>${text}</span></li>`;
+  }).join("");
+  document.getElementById("storia").hidden = false;
+}
+history().catch(() => {});
 check();
 setInterval(check, 60000);
 </script>

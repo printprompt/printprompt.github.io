@@ -32,7 +32,7 @@
   </div>
 </header>
 
-<main id="main" class="page">
+<main id="main" class="page doc68"><!--68--><div class="side68"><nav class="idx68" aria-label="In questa pagina"><p>In questa pagina</p><ul><li><a href="#zapier-make-n8n-senza-programmare">Zapier, Make, n8n (senza programmare)</a></li><li><a href="#shopify">Shopify</a></li><li><a href="#woocommerce">WooCommerce</a></li><li><a href="#gestionali-dei-centri-di-assistenza-e-riparazion">Gestionali dei centri di assistenza e riparazione</a></li><li><a href="#dal-computer-invia-a-printprompt">Dal computer: "Invia a PrintPrompt"</a></li><li><a href="#en">English (short)</a></li></ul></nav></div><!--/68-->
 <article class="card prose">
 <h1>Collegare PrintPrompt agli strumenti che usi già</h1>
 <p>PrintPrompt parla con gli altri programmi in due modi:</p>
@@ -42,7 +42,7 @@
 </ul>
 <p>La firma è nell'intestazione <code>X-PrintPrompt-Signature: t=&lt;secondi&gt;,v1=&lt;hmac&gt;</code>: l'HMAC SHA-256 di <code>&lt;secondi&gt;.&lt;corpo&gt;</code> con il segreto del webhook. Controllala sempre e scarta i messaggi più vecchi di 5 minuti.</p>
 
-<h2>Zapier, Make, n8n (senza programmare)</h2>
+<h2 id="zapier-make-n8n-senza-programmare">Zapier, Make, n8n (senza programmare)</h2>
 <ol>
 <li>Nel programma crea un passo che <strong>riceve un webhook</strong>: in Zapier "Webhooks by Zapier → Catch Hook", in Make "Webhooks → Custom webhook", in n8n il nodo "Webhook".</li>
 <li>Copia l'indirizzo che ti dà e incollalo in PrintPrompt (Profilo maker → Webhook).</li>
@@ -59,7 +59,7 @@ const ok = t &amp;&amp; Math.abs(Date.now() / 1000 - Number(t)) &lt; 300 &amp;&a
 if (!ok) throw new Error('Firma non valida');
 return $input.all();</pre>
 
-<h2>Shopify</h2>
+<h2 id="shopify">Shopify</h2>
 <p>Con <strong>Shopify Flow</strong>: trigger "Order created" (o "Order paid"), poi l'azione "Send HTTP request" verso <code>https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/requests</code>, metodo POST, intestazioni <code>Authorization: Bearer pp_live_LA_TUA_CHIAVE</code> e <code>Content-Type: application/json</code>. Nel corpo metti il maker, il materiale e il link al file STL del prodotto (per esempio in un metafield):</p>
 <pre tabindex="0">{
   "maker_id": "ID-DEL-MAKER",
@@ -74,7 +74,7 @@ return $input.all();</pre>
 }</pre>
 <p>Se Flow non è disponibile nel tuo piano, fai lo stesso con Zapier o Make ("Shopify → New paid order").</p>
 
-<h2>WooCommerce</h2>
+<h2 id="woocommerce">WooCommerce</h2>
 <p>Aggiungi questo pezzo al file <code>functions.php</code> del tema figlio (o in un plugin come "Code Snippets"). Manda a PrintPrompt gli ordini pagati dei prodotti che hanno il campo personalizzato <code>stl_url</code>:</p>
 <pre tabindex="0">add_action('woocommerce_order_status_processing', function ($order_id) {
   $order = wc_get_order($order_id);
@@ -99,7 +99,7 @@ return $input.all();</pre>
 });</pre>
 <p>Metti la chiave e l'id del maker in <code>wp-config.php</code>: <code>define('PRINTPROMPT_KEY', 'pp_live_…'); define('PRINTPROMPT_MAKER', 'ID-DEL-MAKER');</code>. Mai nel tema o in un file pubblico.</p>
 
-<h2>Gestionali dei centri di assistenza e riparazione</h2>
+<h2 id="gestionali-dei-centri-di-assistenza-e-riparazion">Gestionali dei centri di assistenza e riparazione</h2>
 <p>Se il tuo gestionale sa fare una chiamata HTTP (quasi tutti, o tramite Zapier/Make), puoi ordinare un ricambio stampato direttamente dalla scheda di riparazione:</p>
 <ol>
 <li>Dalla scheda, chiama <code>POST /api/v1/requests</code> con il file del ricambio e il numero della scheda in <code>notes</code>.</li>
@@ -108,7 +108,7 @@ return $input.all();</pre>
 </ol>
 <p>Se il gestionale non sa fare chiamate, si può sempre usare l'app: la richiesta si crea in un minuto e l'avviso arriva per email.</p>
 
-<h2>Dal computer: "Invia a PrintPrompt"</h2>
+<h2 id="dal-computer-invia-a-printprompt">Dal computer: "Invia a PrintPrompt"</h2>
 <ul>
 <li><a href="../plugin/invia_a_printprompt.py" download>invia_a_printprompt.py</a>: tasto destro su un file STL o 3MF → Invia a → PrintPrompt (Windows), oppure da riga di comando su Mac e Linux. Il file finisce in "I miei file".</li>
 <li><a href="../plugin/printprompt_blender.py" download>Componente per Blender</a> (4.2 o più recente): File → Esporta → Invia a PrintPrompt.</li>
@@ -119,7 +119,7 @@ return $input.all();</pre>
 <h2 id="en">English (short)</h2>
 <p>Two ways to connect: call our <a href="./">API</a> (create requests, add files to your library, read order status) with a key from Maker profile → API; or receive signed webhooks (<code>request.created</code>, <code>request.status</code>, <code>payment.paid</code>; header <code>X-PrintPrompt-Signature: t=…,v1=…</code>, HMAC SHA-256 of <code>t.body</code> with your secret). Zapier/Make/n8n: catch the webhook, then use an HTTP step to call <code>POST /api/v1/requests</code>. Shopify: Flow "Send HTTP request" on new orders. WooCommerce: the PHP snippet above. Repair-shop software: create the request from the job sheet and update it from <code>request.status</code> webhooks.</p>
 </article>
-</main>
+<!--68--><p class="url68">https://printpromptapp.com/api/integrazioni.html</p><script type="module" src="../pagine68.js"></script><!--/68--></main>
 <footer class="foot f66">
   <div class="cols66"><nav aria-label="Per chi cerca"><h2>Per chi cerca</h2><a href="../it/idee.html">Cosa posso farmi stampare?</a><a href="../app/?lang=it#/">Trova un maker</a><a href="../app/?lang=it#/crea">Crea con l&#x27;AI</a><a href="../app/?lang=it#/materiali">Guida ai materiali</a></nav><nav aria-label="Per i maker"><h2>Per i maker</h2><a href="../it/diventa-maker.html">Diventa maker</a><a href="../it/calcolatrici.html">Calcolatrici per la stampa 3D</a><a href="../it/dizionario.html">Dizionario</a><a href="../app/?lang=it#/pubblicita">Fai pubblicità su PrintPrompt</a></nav><nav aria-label="Aiuto e regole"><h2>Aiuto e regole</h2><a href="../app/?lang=it#/aiuto">Aiuto</a><a href="../it/privacy.html">Informativa privacy</a><a href="../it/termini.html">Condizioni d&#x27;uso</a><a href="../it/elimina-account.html">Eliminare l&#x27;account e i dati</a></nav></div>
   <p>PrintPrompt è un progetto di Simone Mancini, in fase di prova.</p>
