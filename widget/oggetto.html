@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Oggetto · PrintPrompt</title>
+<!-- Migliorie 69 (238): un oggetto della vetrina da incollare in un blog, con il giro a 360 gradi se il maker l'ha fatto.
+     <iframe src="https://printpromptapp.com/widget/oggetto.html?o=ID-DELL-OGGETTO" style="width:100%;max-width:360px;height:440px;border:0"></iframe>
+     Legge solo dati già pubblici (public_item69): titolo, prezzo, foto, maker, città, media dei voti. Nessun cookie. -->
+<style>
+  :root { color-scheme: light dark; --fg: #16181d; --muted: #4a4f5a; --line: #dcdfe5; --bg: #fff; --btn: #16181d; --on: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #EEF0F3; --muted: #A8AEBA; --line: #2A2E37; --bg: #0f1115; --btn: #ff7a45; --on: #16181d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg); }
+  .w { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+  .f { flex: 1; min-height: 0; background: var(--line) center / cover no-repeat; position: relative; }
+  .f.g { cursor: grab; touch-action: pan-y; background-size: 600% 600%; } .f.g:active { cursor: grabbing; }
+  .f span { position: absolute; left: 10px; bottom: 10px; background: rgba(22, 24, 29, .78); color: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; pointer-events: none; }
+  .t { padding: 12px 14px 14px; display: grid; gap: 4px; } h1 { font-size: 17px; margin: 0; } .m { color: var(--muted); font-size: 13px; margin: 0; }
+  a { display: block; text-align: center; background: var(--btn); color: var(--on); padding: 11px; border-radius: 12px; font-weight: 650; text-decoration: none; margin-top: 6px; } a:focus-visible, .f:focus-visible { outline: 3px solid #e5480f; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="w" id="w"><p class="m" id="msg" style="padding:14px" role="status">…</p></div>
+<script type="module">
+const URL0 = "https://xedohxavgzvzupabnawr.supabase.co", KEY = "sb_publishable_dFnK7VuKwQhb3ID-8F-S7A_wtFs_0vq";
+const TX = { it: ["Fallo stampare", "Questo oggetto non è più disponibile.", "Trascina per girarlo", "da"], en: ["Get it printed", "This item is no longer available.", "Drag to spin it", "by"], es: ["Pídelo impreso", "Este objeto ya no está disponible.", "Arrastra para girarlo", "de"], fr: ["Le faire imprimer", "Cet objet n'est plus disponible.", "Fais glisser pour le tourner", "de"], de: ["Drucken lassen", "Dieses Objekt ist nicht mehr verfügbar.", "Zum Drehen ziehen", "von"] };
+const L = (navigator.language || "it").slice(0, 2), tx = TX[L] || TX.it; document.documentElement.lang = TX[L] ? L : "it";
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const foto = (p) => `${URL0}/storage/v1/object/public/printer-photos/${String(p).split("/").map(encodeURIComponent).join("/")}`;
+const id = new URLSearchParams(location.search).get("o") || "", w = document.getElementById("w");
+(async () => {
+  const r = /^[0-9a-f-]{36}$/i.test(id) ? await fetch(`${URL0}/rest/v1/rpc/public_item69`, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_item: id }) }).catch(() => null) : null;
+  const d = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!d) { document.getElementById("msg").textContent = tx[1]; return; }
+  const f = el("div", "f"), sotto = el("div", "t"); if (d.photo) f.style.backgroundImage = `url("${foto(d.photo)}")`;
+  if (d.spin) {   // 36 fotogrammi in una sola immagine, 6 per 6
+    f.className = "f g"; f.style.backgroundImage = `url("${foto(d.spin)}")`; f.tabIndex = 0; f.setAttribute("role", "slider"); f.setAttribute("aria-label", tx[2]); f.setAttribute("aria-valuemin", "0"); f.setAttribute("aria-valuemax", "360"); f.append(el("span", "", tx[2]));
+    let i = 0, da = null; const metti = (n) => { i = ((Math.round(n) % 36) + 36) % 36; f.style.backgroundPosition = `${(i % 6) * 20}% ${Math.floor(i / 6) * 20}%`; f.setAttribute("aria-valuenow", String(i * 10)); }; metti(0);
+    f.onpointerdown = (e) => { da = [e.clientX, i]; f.setPointerCapture(e.pointerId); }; f.onpointermove = (e) => da && metti(da[1] + (e.clientX - da[0]) / 9); f.onpointerup = f.onpointercancel = () => { da = null; }; f.onkeydown = (e) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); metti(i + k); } };
+  } else { f.setAttribute("role", "img"); f.setAttribute("aria-label", d.title); }
+  sotto.append(el("h1", "", d.title), el("p", "m", [`${Number(d.price).toLocaleString(L, { minimumFractionDigits: 2 })} €`, d.material, `${tx[3]} ${d.maker}${d.city ? ", " + d.city : ""}`, d.count > 0 ? `★ ${Number(d.rating).toLocaleString(L)} (${d.count})` : ""].filter(Boolean).join(" · ")));
+  const a = el("a", "", tx[0]); a.href = `https://printpromptapp.com/app/#/o/${id}`; a.target = "_blank"; a.rel = "noopener"; sotto.append(a); w.replaceChildren(f, sotto);
+})();
+</script>
+</body>
+</html>

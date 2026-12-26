@@ -1,0 +1,33 @@
+/* PrintPrompt web: migliorie 69 · comodità (263, 276, 294, 295, 300, 301). Si scarica solo se serve. */
+/* 276 */
+:root[data-coperto] .cop69 { filter: blur(7px); user-select: none; } :root[data-coperto] img.private-photo { filter: blur(14px); }
+#cop69 { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; min-height: 44px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 18px; border: 0; border-radius: 22px; background: #16181D; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(22, 24, 29, .3); text-align: left; }
+@media (min-width: 900px) { #cop69 { bottom: 24px; } } #occhio69[aria-pressed="true"] { color: var(--accent); } :root[data-theme="dark"] #cop69 { background: #F4F5F7; color: #16181D; }
+/* 294 */
+.pausa69 { position: absolute; top: 8px; right: 8px; z-index: 3; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--fg); cursor: pointer; opacity: .72; } .pausa69:hover, .pausa69:focus-visible, .pausa69[aria-pressed="true"] { opacity: 1; } .pausa69::after { content: ""; position: absolute; inset: -6px; }
+/* 263 */
+.nonchiaro69 { position: fixed; z-index: 120; display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: #16181D; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 24, 29, .3); }
+/* 300 */
+#mano69 { display: none; }
+@media (max-width: 700px) {
+  #mano69 { position: fixed; z-index: 30; bottom: calc(92px + env(safe-area-inset-bottom)); display: grid; gap: 8px; } :root[data-mano="dx"] #mano69 { right: 10px; } :root[data-mano="sx"] #mano69 { left: 10px; }
+  #mano69 button { width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--fg); box-shadow: 0 4px 14px rgba(22, 24, 29, .16); cursor: pointer; } #mano69 button:last-child { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  :root[data-mano] .dialog > .card .row.end { flex-direction: column-reverse; align-items: stretch; } :root[data-mano="sx"] .row.end { justify-content: flex-start; } :root[data-mano="sx"] #passo210 { left: auto; } :root[data-mano] .backbar > a:first-child { opacity: .45; }
+  :root[data-mano="sx"] .mrow > .btn:last-child { order: -1; } :root:has(body > .dialog) #mano69 { display: none; }
+}
+/* 295 · tre varianti: ai colori si aggiunge un segno, così non si sceglie mai solo dal colore */
+:root[data-dalt="rosso"], :root[data-dalt="verde"] { --good: #0B5CAD; --bad: #9A4A00; } :root[data-dalt="blu"] { --good: #00695C; --bad: #B3123F; }
+:root[data-dalt="rosso"][data-theme="dark"], :root[data-dalt="verde"][data-theme="dark"] { --good: #7CB8FF; --bad: #FFB066; } :root[data-dalt="blu"][data-theme="dark"] { --good: #5AD1BF; --bad: #FF8FA8; }
+@media (prefers-color-scheme: dark) { :root[data-dalt="rosso"]:not([data-theme]), :root[data-dalt="verde"]:not([data-theme]) { --good: #7CB8FF; --bad: #FFB066; } :root[data-dalt="blu"]:not([data-theme]) { --good: #5AD1BF; --bad: #FF8FA8; } }
+:root[data-dalt] .chip:is(.green, .ok), :root[data-dalt] .chip.bad, :root[data-dalt] .chip.warn { background: var(--bg); border: 2px solid currentColor; } :root[data-dalt] .chip.green { color: var(--good); } :root[data-dalt] .chip.bad { color: var(--bad); } :root[data-dalt] .chip.warn { color: var(--fg); border-style: dashed; }
+:root[data-dalt] :is(.chip.green, .good)::before { content: "✓ "; } :root[data-dalt] :is(.chip.bad, .bad:not(.btn):not(.mrow))::before { content: "✕ "; } :root[data-dalt] .chip.warn::before { content: "! "; }
+:root[data-dalt] .btn.danger { background: var(--bad); }
+/* 301 */
+.facile69 { margin: 12px 0 18px; } .facile69 .pagina69 { border: 2px solid var(--accent); } .facile69 ol { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: f; display: grid; gap: 12px; } .facile69 li { counter-increment: f; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; font-size: 18px; line-height: 1.5; } .facile69 li::before { content: counter(f); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 16px; }
+/* 277 e la pagina "Vista e comandi" */
+.dati69 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 16px 0; } .dati69 .card { margin: 0; display: grid; grid-template-columns: 56px 1fr; gap: 4px 14px; align-content: start; } .dati69 .mrow-ico, .dati69 .mrow-ico .foto { width: 56px; height: 56px; } .dati69 .mrow-ico { grid-row: span 2; } .dati69 h2 { margin: 0; font-size: 18px; } .dati69 .conta { font-weight: 700; } .dati69 .card > p { grid-column: 1 / -1; margin: 4px 0 0; } .dati69 .vuoto { opacity: .62; }
+.linea277 { height: 10px; border-radius: 5px; background: var(--chip); overflow: hidden; margin: 6px 0; } .linea277 i { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+.prova295 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .scelte295 { display: grid; gap: 8px; } .scelte295 label { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; margin: 0; cursor: pointer; } .scelte295 label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } .scelte295 input { flex: none; margin: 0; }
+/* 275 */
+.copri275 { position: relative; width: fit-content; max-width: 100%; margin: 12px auto 8px; line-height: 0; } .copri275 canvas { max-width: 100%; max-height: 52vh; border-radius: 12px; touch-action: none; cursor: crosshair; }
+.copri275 i { position: absolute; border: 2px solid #fff; border-radius: 4px; box-shadow: 0 0 0 2px #16181D; pointer-events: none; } .copri275 i[hidden] { display: none; }
