@@ -651,12 +651,25 @@ main { animation: pp-in .16s ease-out; }
 /* mappa: gruppi di maker */
 .pin.group { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--accent); color: var(--on-accent); border: 3px solid var(--bg); cursor: pointer; transform-origin: center; }
 /* accesso */
-.pwbox { position: relative; }
-.pwbox input { padding-right: 52px; width: 100%; }
-.pwbox .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; min-width: 44px; min-height: 40px; font-size: 20px; color: inherit; }
-.pwbar { contain: layout paint; height: 6px; border-radius: 8px; background: var(--chip); overflow: hidden; margin: 8px 0 2px; }
-.pwbar i { display: block; height: 100%; width: 0; background: var(--bad); transition: width var(--d2); }
-.pwbar[data-n="2"] i { width: 50%; background: var(--warn); } .pwbar[data-n="1"] i { width: 25%; } .pwbar[data-n="3"] i { width: 75%; background: #2f7d32; } .pwbar[data-n="4"] i { width: 100%; background: #2f7d32; }
+/* 72: campo della password con l'etichetta sul bordo, l'occhio che si chiude, la barra della forza e i requisiti che si spuntano */
+.pwbox { position: relative; margin: 20px 0 8px; --pw: var(--accent); }
+.pwbox[data-n="1"] { --pw: var(--bad); } .pwbox[data-n="2"] { --pw: var(--warn); } .pwbox:is([data-n="3"], [data-n="4"]) { --pw: var(--good); }
+.pwbox input[type] { width: 100%; min-height: 56px; margin: 0; padding: 16px 56px 16px 16px; background: var(--bg); border: 2px solid var(--line); outline: 0; transition: border-color var(--d2); }
+.pwbox input[type]:focus, .pwbox:not([data-n="0"]) input[type] { border-color: var(--pw); } .pwbox input[type]:focus-visible { outline: 2px solid var(--pw); outline-offset: 2px; }
+.pwbox label { position: absolute; left: 12px; top: 0; margin: 0; padding: 0 4px; background: var(--bg); color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.2; pointer-events: none; transform-origin: 0 50%; transform: translateY(-50%); transition: transform var(--d2) var(--entra), color var(--d2); }
+.pwbox:not(:focus-within) input:placeholder-shown:not(:autofill) ~ label { transform: translateY(20px) scale(1.14); } .pwbox:focus-within label, .pwbox:not([data-n="0"]) label { color: var(--pw); }
+.pwbox .eye { position: absolute; right: 4px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); cursor: pointer; } .pwbox:focus-within .eye { color: var(--pw); }
+.eye svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .eye circle { fill: currentColor; stroke: none; transform-origin: 12px 12px; transition: scale var(--d2) var(--molla); }
+.eye .riga { stroke-dasharray: 26; stroke-dashoffset: 0; transition: stroke-dashoffset var(--d2) var(--entra); } .eye[aria-pressed="false"] circle { scale: .7; } .eye[aria-pressed="true"] .riga { stroke-dashoffset: 26; }
+.pwforza { --pw: var(--muted); margin: 0 0 12px; } .pwforza[data-n="1"] { --pw: var(--bad); } .pwforza[data-n="2"] { --pw: var(--warn); } .pwforza:is([data-n="3"], [data-n="4"]) { --pw: var(--good); }
+.pwtit { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 14px; color: var(--muted); } .pwtit b { color: var(--pw); }
+.pwbar { contain: layout paint; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 4px 0 12px; }
+.pwbar i { display: block; height: 100%; background: var(--pw); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--d3) var(--entra), background-color var(--d2); } [dir="rtl"] .pwbar i { transform-origin: 100% 50%; }
+.pwforza[data-n="1"] i { transform: scaleX(.25); } .pwforza[data-n="2"] i { transform: scaleX(.5); } .pwforza[data-n="3"] i { transform: scaleX(.75); } .pwforza[data-n="4"] i { transform: none; }
+.pwreq { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 8px; padding: 0; font-size: 14px; color: var(--muted); } .pwreq li { display: flex; align-items: center; gap: 4px; transition: color var(--d2); }
+.pwreq svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .pwreq circle { transition: fill var(--d2); } .pwreq path { stroke: var(--bg); stroke-dasharray: 12; stroke-dashoffset: 12; transition: stroke-dashoffset var(--d2) var(--entra); }
+.pwreq .si { color: var(--good); } .pwreq .si circle { fill: currentColor; } .pwreq .si path { stroke-dashoffset: 0; } .pwreq .si svg { animation: pwsi var(--d2) var(--molla); } @keyframes pwsi { from { scale: .6; } }
+@media (prefers-reduced-motion: reduce) { .pwbox *, .pwforza * { transition: none !important; animation: none !important; } } :root[data-moto="spento"] :is(.pwbox, .pwforza) * { transition: none; animation: none; }
 .crumbs { font-size: 14px; margin: 4px 0 8px; }
 .crumbs a { color: var(--muted); }
 /* contrasto forzato di Windows (267): i bordi restano visibili anche senza colori di sfondo */
