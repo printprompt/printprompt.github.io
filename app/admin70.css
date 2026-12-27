@@ -17,7 +17,7 @@
 .schede70 a:hover { color: var(--fg); }
 .n70 { display: inline-block; min-width: 20px; padding: 0 4px; border-radius: 999px; background: var(--chip); color: var(--fg); font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .n70.caldo { background: var(--bad); color: #ffffff; }
-.riquadri70 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); }
+.riquadri70 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); } .riquadri70 > * { margin: 0; }
 .riq70 { display: grid; gap: 4px; align-content: start; padding: 16px; border-radius: 16px; border: 1px solid var(--line); text-decoration: none; background: var(--bg); min-width: 0; }
 .riq70 .foto { width: 32px; height: 32px; }
 .riq70 b { font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

@@ -30,6 +30,11 @@
     <p class="leg68 small"><span><i class="ok"></i>Tutto regolare</span><span><i class="warn"></i>Qualche interruzione</span><span><i class="ko"></i>Fermo a lungo</span><span><i></i>Nessun dato</span></p>
     <p class="small">Ogni quadratino è un giorno: contiamo quante volte sono partiti gli avvisi automatici, che girano ogni 15 minuti.</p>
   </section>
+  <section class="card" id="nostri" hidden>
+    <h2>Errori nostri</h2>
+    <p class="small">Quando una cosa nostra non funziona, qui scriviamo cosa è successo e cosa abbiamo cambiato.</p>
+    <div id="errori"></div>
+  </section>
   <p class="muted">Se qualcosa è rosso da più di qualche minuto scrivici dalla <a href="../app/#/aiuto">Guida dell'app</a>. <a href="../app/">Apri PrintPrompt</a></p>
 <!--68--><script type="module" src="../pagine68.js"></script><!--/68--></main>
 <footer class="foot f66">
@@ -106,7 +111,16 @@ async function history() {
   }).join("");
   document.getElementById("storia").hidden = false;
 }
+// 72 (67) · gli errori nostri: serve supabase/89_fiducia.sql, senza la sezione non compare
+async function errors() {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/incidents89`, { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" });
+  if (!r.ok) return;
+  const { durata89 } = await import("../app/fiducia89dati.js"), rows = await r.json();
+  document.getElementById("errori").innerHTML = rows.length ? rows.map((x) => { const d = durata89(x.minutes); return `<article><h3>${esc(x.title)}</h3><p class="small muted">${esc(new Date(x.on + "T12:00:00Z").toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" }))}${d ? ", " + esc(d) : ""}</p><p>${esc(x.what)}</p><p><strong>Cosa è cambiato.</strong> ${esc(x.changed)}</p></article>`; }).join("") : "<p>Per ora non c'è niente da raccontare.</p>";
+  document.getElementById("nostri").hidden = false;
+}
 history().catch(() => {});
+errors().catch(() => {});
 check();
 setInterval(check, 60000);
 </script>
