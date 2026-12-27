@@ -401,3 +401,13 @@ main > section:nth-of-type(n+4), .ideas66 li:nth-child(n+13), .f66 { content-vis
 .h66 .esempi70 { margin: 0 0 16px; font-size: 14px; color: var(--muted); } .esempi70 a { display: inline-block; padding: 8px 4px; color: var(--text); }
 .tondi70 { margin-bottom: 32px !important; } .tondi70 img { border-radius: 50%; aspect-ratio: 1; object-fit: cover; }
 @media (min-width: 960px) { .tondi70 { justify-content: space-between; } }
+
+/* 72, lotto 8 (267): pagine dei ricambi */
+.fig79 { display: block; width: 100%; height: auto; } .fig79 path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .fig79 .base79 { opacity: .45; } .fig79 .zona79 path { stroke-width: 2.5; } .fig79 .zona79.on path { stroke: var(--accent); stroke-width: 4; fill: var(--accent); fill-opacity: .2; }
+.figs79 { display: flex; flex-wrap: wrap; gap: 24px; } .figs79 figure { width: 200px; margin: 0; } .figs79 figcaption { margin-top: 8px; font-size: 14px; text-align: center; }
+.mac79 { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 24px; align-items: center; } .mac79 h2 { margin-top: 0; }
+/* 72 (366, 367): prima schermata con una cosa sola; chi torna vede il suo ordine. 252: pagina per le aziende */
+.uno82, .mio82 { min-height: min(64vh, 560px); display: grid; align-content: center; } .uno82[hidden], .mio82[hidden] { display: none; } .uno82 .hero-in, .mio82 .hero-in { width: 100%; grid-template-columns: minmax(0, 1fr); } .uno82 .find64 { max-width: 40rem; margin: 24px 0 0; } .uno82 h1, .mio82 h1 { max-width: 18ch; }
+.mio82 .via82 { background: none; border: 0; padding: 8px 0; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
+.usi82 { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px 32px; } .usi82 li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: center; } .usi82 img { width: 72px; height: 72px; } .usi82 h3 { margin: 0; } .usi82 p { margin: 4px 0 0; } .fatti82 { margin: 0; } .fatti82 > div { padding: 16px 0; border-top: 1px solid var(--line); display: grid; gap: 4px; } .fatti82 dt { font-weight: 700; } .fatti82 dd { margin: 0; max-width: 60ch; }
+@media (min-width: 700px) { .usi82 { grid-template-columns: 1fr 1fr; } .fatti82 > div { grid-template-columns: 200px minmax(0, 1fr); gap: 24px; } }

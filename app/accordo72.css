@@ -1,0 +1,26 @@
+/* Migliorie 72: l'accordo. Scelte grandi da toccare, due date, tre prezzi, verso del pezzo. */
+.scelte72 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.scelte72 label, .prezzi72 label { display: block; margin: 0; position: relative; cursor: pointer; }
+.scelte72 input, .prezzi72 input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.scelte72 span, .prezzi72 span { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 12px; border: 2px solid var(--line); border-radius: 12px; transition: border-color var(--d1); }
+.scelte72 small, .prezzi72 small { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.scelte72 input:checked + span, .prezzi72 input:checked + span { border-color: var(--accent); }
+.scelte72 input:focus-visible + span, .prezzi72 input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prezzi72 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.prezzi72 b { font-size: 24px; }
+.date72 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.date72 div { display: flex; flex-direction: column; gap: 4px; }
+.date72 strong { font-size: 20px; }
+.versi72 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+.versi72 figure { margin: 0; text-align: center; }
+.versi72 canvas { width: 100%; max-width: 200px; height: auto; color: var(--fg); }
+.versi72 figcaption { font-size: 14px; }
+.pesi72 { margin: 8px 0; padding-left: 20px; }
+.pesi72 li { margin: 4px 0; }
+.offre72 fieldset { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; padding: 12px; }
+.carta72 dt { font-weight: 600; margin-top: 8px; }
+.carta72 dd { margin: 4px 0 0; }
+#breve72 { margin-bottom: 24px; }
+/* 315: il pulsante che diventa la scheda */
+.sboccia82 { text-align: center; } .sboccia82 h2 { margin: 8px 0 16px; } .sboccia82 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0 0 16px; } .sboccia82 dt { color: var(--muted); font-size: 14px; } .sboccia82 dd { margin: 0; font-size: 24px; font-weight: 700; } .sboccia82 .btn { width: 100%; margin-top: 8px; }
+.sboccia82 { position: relative; overflow: hidden; } .sboccia82 h2:focus { outline: none; } .sboccia82 .velo82 { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 0; z-index: 1; pointer-events: none; } .dentro82 > p:first-child .ic { width: 40px; height: 40px; color: var(--good); }

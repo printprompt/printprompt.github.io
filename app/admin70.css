@@ -134,3 +134,6 @@ a.riq70:hover { background: var(--chip); }
   .barra-admin70 .foto { width: 24px; height: 24px; }
 }
 @media print { .a70 .btn, .schede70, .sez70nav { display: none; } }
+/* 72, lotto 13 · prove del mese */
+.pila84 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; } .pila84 > * { margin: 0; }
+.risp84 { list-style: none; margin: 16px 0 0; padding: 0; } .risp84 li { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .risp84 p { margin: 0 0 4px; }

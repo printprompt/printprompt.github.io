@@ -181,7 +181,7 @@ details::details-content { block-size: 0; overflow: clip; opacity: 0; transition
 /* ---------------------------------------------------------------- 119-131: il modello 3D da toccare */
 .sopra69 { position: absolute; inset: 0 0 auto 0; pointer-events: none; overflow: hidden; } .sopra69 svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .sopra69 path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; } .sopra69 text { font: 600 14px Inter, sans-serif; text-anchor: middle; fill: var(--fg); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; font-variant-numeric: tabular-nums; }
-.sopra69 .parte { font: 600 14px "Space Grotesk", Inter, sans-serif; } .sopra69 .numero circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; } .sopra69 .numero text { font-size: 16px; }
+.sopra69 .cuci74 { stroke-width: 2; stroke-dasharray: 4 4; } .sopra69 .parte { font: 600 14px "Space Grotesk", Inter, sans-serif; } .sopra69 .numero circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; } .sopra69 .numero text { font-size: 16px; }
 .punto69 { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; } .punto69 i { position: absolute; inset: 15px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); box-shadow: 0 1px 4px rgba(10, 11, 14, .4); transition: scale var(--d1) var(--molla); }
 .punto69::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--accent); opacity: 0; animation: punto69 2.4s var(--esce) calc(var(--i) * .35s) infinite; } .punto69.su i { scale: 1.35; } .punto69.dietro { opacity: .35; } :root[data-moto="spento"] .punto69::before { animation: none; }
 @keyframes punto69 { 0% { transform: scale(.7); opacity: .5; } 70%, 100% { transform: scale(1.9); opacity: 0; } }
@@ -231,3 +231,5 @@ details::details-content { block-size: 0; overflow: clip; opacity: 0; transition
 /* 296 · il nome del colore sotto ogni pallino */
 .swatches66 label { width: 58px; height: auto; min-height: 58px; grid-template-rows: 42px auto; align-content: start; } .swatches66 label::after { content: attr(title); font-size: 12px; font-weight: 500; line-height: 1.15; text-align: center; color: var(--muted); overflow-wrap: anywhere; hyphens: auto; } .swatches66 label:has(input:checked)::after { color: var(--fg); font-weight: 700; }
 .opts66 .swatches66 label { width: 58px; } .opts66 .swatches66 { gap: 6px 4px; } .cbar67 { align-items: flex-start; } .cbar67 legend { padding-top: 10px; } .cbar67 .swatches66 label { width: 58px; grid-template-rows: 36px auto; }
+/* 72 (316): l'etichetta dello stato che gira */
+.pill.gira82 { position: relative; overflow: hidden; perspective: 200px; } .gira82 span { display: inline-block; white-space: nowrap; } .gira82 .via82 { position: absolute; left: 8px; top: 4px; }

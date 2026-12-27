@@ -207,7 +207,7 @@
      "d": "avvisi: quando l'amministratore decide su una segnalazione, nell'app ricevi un avviso (chi ha segnalato e chi è stato segnalato);"
     },
     {
-     "d": "dati tecnici in caso di errore: se l'app si chiude per un errore, al riavvio ci manda il tipo di errore, il punto del codice in cui è successo, il modello del telefono e le versioni di Android e dell'app, collegati al tuo account. Li usiamo solo per correggere i problemi;"
+     "d": "dati tecnici in caso di errore: se l'app si chiude per un errore, al riavvio ci manda alcuni dati. Sono il tipo di errore, il punto del codice, il modello del telefono e le versioni di Android e dell'app. Sono collegati al tuo account. Li usiamo solo per correggere i problemi;"
     },
     {
      "d": "assistente AI: quello che scrivi nella scheda Crea e il codice del modello vengono inviati ad Anthropic (Claude), il servizio che genera i modelli. Non scrivere dati personali nelle descrizioni. Salviamo i tuoi modelli nel tuo account e un registro di quante richieste fai, per i limiti giornalieri."
@@ -254,7 +254,7 @@
      "d": "Le recensioni si lasciano solo dopo una consegna e devono raccontare un'esperienza reale. Possiamo nascondere quelle offensive, false o fuori tema."
     },
     {
-     "d": "Il badge \"Maker verificato\" lo assegna PrintPrompt dopo aver controllato il profilo e le stampanti del maker; può essere tolto se le informazioni non sono più corrette."
+     "d": "Il badge \"Maker verificato\" lo assegna PrintPrompt dopo aver controllato il profilo e le stampanti del maker. Può essere tolto se le informazioni non sono più corrette."
     },
     {
      "d": "È vietato usare l'app per oggetti illegali o pericolosi (per esempio armi o parti di armi) o che violano diritti di altri."

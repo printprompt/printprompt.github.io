@@ -1,0 +1,19 @@
+/* Migliorie 72, lotto 3: il prossimo gesto, modalità guanti, ore, file pronto, foto e sagoma, cartoncino. */
+.ora74 { padding: 16px; border-radius: 16px; background: var(--ink); color: var(--bg); margin-bottom: 16px; }
+.ora74 h2 { font-size: 24px; margin: 0 0 4px; color: inherit; } .ora74 p { margin: 0 0 12px; } .ora74 p:first-child { font-size: 14px; margin: 0; }
+.ora74 .btn { background: var(--bg); color: var(--ink); } .ora74 .btn.ghost { background: transparent; color: var(--bg); border: 1px solid currentColor; }
+.guanti74l { color: inherit; margin-left: auto; padding: 12px 0; text-decoration: underline; }
+.guanti74 { display: grid; gap: 16px; } .guanti74 button { min-height: 96px; border: 2px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+.guanti74 button[aria-pressed=true] { background: var(--ink); color: var(--bg); } .guanti74 button:disabled { opacity: .35; cursor: default; }
+.macchine74 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; } .guanti74 .macchine74 button { min-height: 64px; font-size: 16px; }
+.pezzo74 { text-align: center; } .pezzo74 h2 { font-size: 24px; margin: 4px 0; overflow-wrap: anywhere; } .pezzo74 p { margin: 0; font-size: 16px; }
+.tre74 { display: grid; gap: 12px; } .guanti74 .tre74 button { min-height: 132px; font-size: 24px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.tre74 svg { width: 32px; height: 32px; } .guanti74 [data-t74=fine]:not(:disabled) { background: var(--good); border-color: var(--good); color: var(--bg); } .guanti74 [data-t74=start]:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.cause74 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; } .guanti74 .annulla74 { min-height: 132px; font-size: 24px; }
+@media (min-width: 760px) { .tre74 { grid-template-columns: repeat(3, 1fr); } .cause74 { grid-template-columns: repeat(3, 1fr); } }
+.ore74 { margin-top: 12px; } .barra74 { display: flex; height: 12px; border-radius: 8px; overflow: hidden; background: var(--chip); } .barra74 i { background: var(--muted); } .barra74 b { background: var(--accent); } .ore74[data-stato=troppo] p { color: var(--bad); } .ore74 p { margin: 4px 0 0; }
+.dl74 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; } .dl74 dt { font-size: 14px; color: var(--muted); } .dl74 dd { margin: 0; font-weight: 700; }
+.tavolo74 { position: relative; margin: 12px 0; overflow: hidden; border-radius: 12px; touch-action: none; cursor: grab; } .tavolo74 img { display: block; width: 100%; pointer-events: none; } .tavolo74 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#co74 input[type=range] { display: block; width: 100%; } #co74 label { display: block; margin-top: 8px; }
+.tavolo74 path { fill: none; stroke: #ff2d87; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.carta74 { max-width: 420px; margin: 16px auto; border: 1px solid var(--line); } .carta74 svg { display: block; width: 100%; height: 100%; } .carta74 path { stroke: #9aa3b2; stroke-width: .15; fill: none; } .carta74 path.f { stroke: #111; stroke-width: .3; } .carta74 text { fill: #111; } .carta74 rect { stroke: #111; stroke-width: .15; } /* fuori-scala: è un foglio di carta, i colori non cambiano con il tema */

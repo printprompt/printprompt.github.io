@@ -1,10 +1,14 @@
 /* Migliorie 70 · documenti A4: presentazione, lettera agli investitori, file per il commercialista. */
 @page { size: A4; margin: 16mm; }
 * { box-sizing: border-box; }
-body { margin: 0; font: 11pt/1.5 Inter, "Segoe UI", Roboto, Arial, sans-serif; color: #16181d; }
+:root { color-scheme: light; } body { margin: 0; background: #ffffff; font: 11pt/1.5 Inter, "Segoe UI", Roboto, Arial, sans-serif; color: #16181d; }
 h1 { font-size: 26pt; line-height: 1.1; margin: 0 0 8mm; } h2 { font-size: 16pt; line-height: 1.2; margin: 6mm 0 3mm; } p { margin: 0 0 3mm; }
 .pagina { page-break-after: always; min-height: 250mm; display: flex; flex-direction: column; justify-content: center; }
 .pagina:last-child { page-break-after: auto; }
 .pagina b.n { display: block; font-size: 40pt; line-height: 1.1; color: #c2410c; }
 table { width: 100%; border-collapse: collapse; font-size: 10pt; } td, th { text-align: left; padding: 2mm; border-bottom: .3mm solid #dcdfe5; }
 small, .piede { color: #4a4f5a; font-size: 9pt; }
+/* Migliorie 72 (9) · volantini per i negozi */
+.vol77 { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; } .vol77 p { margin: 0 0 4mm; } .vol77-m { font-weight: 800; color: #c2410c; } .vol77-q svg { display: block; width: 100%; height: 100%; }
+.vol77.grande { height: 262mm; font-size: 16pt; } .vol77.grande h1 { font-size: 40pt; margin: 0 0 8mm; } .vol77.grande .vol77-s { font-size: 20pt; } .vol77.grande .vol77-q { width: 90mm; height: 90mm; margin: 4mm 0 8mm; } .vol77.grande .piede { font-size: 12pt; }
+.quattro77 { display: grid; grid-template-columns: 1fr 1fr; } .vol77.piccolo { height: 131mm; padding: 6mm; outline: .2mm dashed #9aa0aa; font-size: 10pt; } .vol77.piccolo h1 { font-size: 16pt; margin: 0 0 3mm; } .vol77.piccolo p { margin: 0 0 2mm; } .vol77.piccolo .vol77-q { width: 44mm; height: 44mm; margin: 1mm 0 3mm; } .vol77.piccolo .piede { font-size: 8pt; }

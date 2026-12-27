@@ -38,13 +38,29 @@
     <details class="bm66"><summary aria-label="Open the menu"><i></i></summary><nav aria-label="Menu"><a href="../en/idee.html">Ideas</a><a href="../en/#come">How it works</a><a href="../en/diventa-maker.html">Become a maker</a><a href="../en/guide/">Guides</a><a href="../en/calcolatrici.html">Calculators</a><a href="../app/?lang=en#/">Find a maker</a></nav></details>
   </div>
 </header>
-<section class="hero h66">
+<section class="hero h66 uno82" id="uno82">
   <div class="hero-in">
   <div>
     <h1><span class="su69"><span style="--i:0">Find</span></span> <span class="su69"><span style="--i:1">who</span></span> <span class="su69"><span style="--i:2">prints</span></span> <em><span class="su69"><span style="--i:3">near</span></span> <span class="su69"><span style="--i:4">you</span></span></em></h1>
+    <form class="find64" action="../app/" method="get" role="search" id="find"><input type="hidden" name="lang" value="en"><input type="search" name="q" maxlength="80" aria-label="What do you need?" placeholder="What do you need?"><button class="btn">Search</button></form>
+  </div>
+  </div>
+</section>
+<section class="hero h66 mio82" id="mio82" hidden data-sent="The maker hasn&#x27;t replied yet" data-offered="There&#x27;s an offer: take a look and decide" data-accepted="Confirmed: the maker is about to start" data-printing="It&#x27;s being printed" data-ready="It&#x27;s ready: you can go and collect it" data-spedito="It&#x27;s on its way to you"><div class="hero-in"><div><p class="small">Your order</p><h1></h1><p class="chi82" translate="no"></p>
+  <p class="row"><a class="btn hot66" href="../app/?lang=en#/richieste">Open the order</a><a class="btn ghost" href="../app/?lang=en#/cosa-stampare">Print something else</a></p><p class="small"><button type="button" class="via82">Not me: hide this</button></p></div></div></section>
+<script>
+(function () { try {
+  var o = JSON.parse(localStorage.getItem("pp_torna82") || "null"), m = document.getElementById("mio82"), u = document.getElementById("uno82"); if (!o || !/^[0-9a-f-]{36}$/i.test(o.id) || Date.now() - o.at > 30 * 864e5) return;
+  var f = m.getAttribute("data-" + (o.stato === "ready" && o.spedito ? "spedito" : o.stato)); if (!f) return;
+  m.querySelector("h1").textContent = f; m.querySelector(".chi82").textContent = [o.nome, o.chi].filter(Boolean).join(" · "); m.querySelector("a").href = "../app/?lang=en#/chat/" + o.id; m.hidden = false; u.hidden = true;
+  m.querySelector("button").onclick = function () { localStorage.removeItem("pp_torna82"); m.hidden = true; u.hidden = false; };
+} catch (e) { /* senza memoria si vede la presentazione */ } })();
+</script>
+<section class="hero h66 giu82">
+  <div class="hero-in">
+  <div>
     <p class="parola69" id="parola69"><span>For example</span> <span class="gira"><b data-k="vaso" class="ora">a vase</b><b data-k="lampada">a lamp</b><b data-k="penne">a pen holder</b><b data-k="manopola">a knob</b><b data-k="cuore">a heart-shaped box</b></span></p>
     <p>Hooks, spare parts, gifts, vases: pick an idea or bring your own file, and a maker in your area prints it for you.</p>
-    <form class="find64" action="../app/" method="get" role="search" id="find"><input type="hidden" name="lang" value="en"><input type="search" name="q" maxlength="80" aria-label="What do you need?" placeholder="What do you need?"><button class="btn">Search</button></form>
     <p class="esempi70"><span>Try:</span> <a href="../app/?lang=en#/cerca?q=Hook">Hook</a> <a href="../app/?lang=en#/cerca?q=Vase">Vase</a> <a href="../app/?lang=en#/cerca?q=Knob">Knob</a> <a href="../app/?lang=en#/cerca?q=Keyring">Keyring</a></p>
     <div class="row"><a class="btn hot66" href="../app/?lang=en#/cosa-stampare">Choose what to print</a><a class="btn ghost" href="../app/?lang=en#/">Find a maker</a></div>
     <p class="small">It works right in your browser, nothing to download. The Android app is in beta: for now only testers can download it.</p>
@@ -146,7 +162,7 @@ document.getElementById("find").addEventListener("submit", function (e) { e.prev
 </script>
 <!--68--><p class="url68">https://printpromptapp.com/en/</p><script type="module" src="../pagine68.js"></script><!--/68--></main>
 <footer class="foot f66">
-  <div class="cols66"><nav aria-label="For customers"><h2>For customers</h2><a href="../en/idee.html">What can I have printed?</a><a href="../app/?lang=en#/">Find a maker</a><a href="../app/?lang=en#/crea">Create with AI</a><a href="../app/?lang=en#/materiali">Materials guide</a></nav><nav aria-label="For makers"><h2>For makers</h2><a href="../en/diventa-maker.html">Become a maker</a><a href="../en/calcolatrici.html">3D printing calculators</a><a href="../en/dizionario.html">Glossary</a><a href="../app/?lang=en#/pubblicita">Advertise on PrintPrompt</a></nav><nav aria-label="Help and rules"><h2>Help and rules</h2><a href="../app/?lang=en#/aiuto">Help</a><a href="../en/privacy.html">Privacy policy</a><a href="../en/termini.html">Terms of use</a><a href="../en/elimina-account.html">Deleting your account and data</a></nav></div>
+  <div class="cols66"><nav aria-label="For customers"><h2>For customers</h2><a href="../en/idee.html">What can I have printed?</a><a href="../app/?lang=en#/">Find a maker</a><a href="../app/?lang=en#/crea">Create with AI</a><a href="../app/?lang=en#/materiali">Materials guide</a><a href="../en/spare-parts.html">Spare parts</a><a href="../en/business.html">For companies</a></nav><nav aria-label="For makers"><h2>For makers</h2><a href="../en/diventa-maker.html">Become a maker</a><a href="../en/calcolatrici.html">3D printing calculators</a><a href="../en/dizionario.html">Glossary</a><a href="../app/?lang=en#/pubblicita">Advertise on PrintPrompt</a></nav><nav aria-label="Help and rules"><h2>Help and rules</h2><a href="../app/?lang=en#/aiuto">Help</a><a href="../en/privacy.html">Privacy policy</a><a href="../en/termini.html">Terms of use</a><a href="../en/elimina-account.html">Deleting your account and data</a></nav></div>
   <p>PrintPrompt is a project by Simone Mancini, currently in beta.</p>
   <p>Contact: <a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a></p>
   <p>This site uses no cookies or analytics.</p>

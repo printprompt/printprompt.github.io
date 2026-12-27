@@ -38,13 +38,29 @@
     <details class="bm66"><summary aria-label="Abrir el menú"><i></i></summary><nav aria-label="Menú"><a href="../es/idee.html">Ideas</a><a href="../es/#come">Cómo funciona</a><a href="../es/diventa-maker.html">Hazte maker</a><a href="../es/guide/">Guías</a><a href="../es/calcolatrici.html">Calculadoras</a><a href="../app/?lang=es#/">Encuentra un maker</a></nav></details>
   </div>
 </header>
-<section class="hero h66">
+<section class="hero h66 uno82" id="uno82">
   <div class="hero-in">
   <div>
     <h1><span class="su69"><span style="--i:0">Encuentra</span></span> <span class="su69"><span style="--i:1">quién</span></span> <span class="su69"><span style="--i:2">imprime</span></span> <em><span class="su69"><span style="--i:3">cerca</span></span> <span class="su69"><span style="--i:4">de</span></span> <span class="su69"><span style="--i:5">ti</span></span></em></h1>
+    <form class="find64" action="../app/" method="get" role="search" id="find"><input type="hidden" name="lang" value="es"><input type="search" name="q" maxlength="80" aria-label="¿Qué necesitas?" placeholder="¿Qué necesitas?"><button class="btn">Buscar</button></form>
+  </div>
+  </div>
+</section>
+<section class="hero h66 mio82" id="mio82" hidden data-sent="El maker aún no ha respondido" data-offered="Hay una oferta: mírala y decide" data-accepted="Confirmado: el maker está a punto de empezar" data-printing="Lo están imprimiendo" data-ready="Está listo: puedes ir a recogerlo" data-spedito="Ya va de camino a tu casa"><div class="hero-in"><div><p class="small">Tu pedido</p><h1></h1><p class="chi82" translate="no"></p>
+  <p class="row"><a class="btn hot66" href="../app/?lang=es#/richieste">Abrir el pedido</a><a class="btn ghost" href="../app/?lang=es#/cosa-stampare">Imprimir otra cosa</a></p><p class="small"><button type="button" class="via82">No soy yo: ocultar</button></p></div></div></section>
+<script>
+(function () { try {
+  var o = JSON.parse(localStorage.getItem("pp_torna82") || "null"), m = document.getElementById("mio82"), u = document.getElementById("uno82"); if (!o || !/^[0-9a-f-]{36}$/i.test(o.id) || Date.now() - o.at > 30 * 864e5) return;
+  var f = m.getAttribute("data-" + (o.stato === "ready" && o.spedito ? "spedito" : o.stato)); if (!f) return;
+  m.querySelector("h1").textContent = f; m.querySelector(".chi82").textContent = [o.nome, o.chi].filter(Boolean).join(" · "); m.querySelector("a").href = "../app/?lang=es#/chat/" + o.id; m.hidden = false; u.hidden = true;
+  m.querySelector("button").onclick = function () { localStorage.removeItem("pp_torna82"); m.hidden = true; u.hidden = false; };
+} catch (e) { /* senza memoria si vede la presentazione */ } })();
+</script>
+<section class="hero h66 giu82">
+  <div class="hero-in">
+  <div>
     <p class="parola69" id="parola69"><span>Por ejemplo</span> <span class="gira"><b data-k="vaso" class="ora">un jarrón</b><b data-k="lampada">una lámpara</b><b data-k="penne">un portalápices</b><b data-k="manopola">un mando</b><b data-k="cuore">una caja en forma de corazón</b></span></p>
     <p>Ganchos, recambios, regalos, jarrones: elige una idea o trae tu archivo, y un maker de tu zona lo imprime para ti.</p>
-    <form class="find64" action="../app/" method="get" role="search" id="find"><input type="hidden" name="lang" value="es"><input type="search" name="q" maxlength="80" aria-label="¿Qué necesitas?" placeholder="¿Qué necesitas?"><button class="btn">Buscar</button></form>
     <p class="esempi70"><span>Prueba con:</span> <a href="../app/?lang=es#/cerca?q=Gancho">Gancho</a> <a href="../app/?lang=es#/cerca?q=Jarr%C3%B3n">Jarrón</a> <a href="../app/?lang=es#/cerca?q=Perilla">Perilla</a> <a href="../app/?lang=es#/cerca?q=Llavero">Llavero</a></p>
     <div class="row"><a class="btn hot66" href="../app/?lang=es#/cosa-stampare">Elige qué imprimir</a><a class="btn ghost" href="../app/?lang=es#/">Encuentra un maker</a></div>
     <p class="small">Funciona directamente en el navegador, sin descargar nada. La app Android está en fase de prueba: por ahora solo la descargan los testers.</p>
@@ -146,7 +162,7 @@ document.getElementById("find").addEventListener("submit", function (e) { e.prev
 </script>
 <!--68--><p class="url68">https://printpromptapp.com/es/</p><script type="module" src="../pagine68.js"></script><!--/68--></main>
 <footer class="foot f66">
-  <div class="cols66"><nav aria-label="Para quien busca"><h2>Para quien busca</h2><a href="../es/idee.html">¿Qué puedo encargar?</a><a href="../app/?lang=es#/">Encuentra un maker</a><a href="../app/?lang=es#/crea">Crear con IA</a><a href="../app/?lang=es#/materiali">Guía de materiales</a></nav><nav aria-label="Para makers"><h2>Para makers</h2><a href="../es/diventa-maker.html">Hazte maker</a><a href="../es/calcolatrici.html">Calculadoras para impresión 3D</a><a href="../es/dizionario.html">Diccionario</a><a href="../app/?lang=es#/pubblicita">Anúnciate en PrintPrompt</a></nav><nav aria-label="Ayuda y normas"><h2>Ayuda y normas</h2><a href="../app/?lang=es#/aiuto">Ayuda</a><a href="../es/privacy.html">Política de privacidad</a><a href="../es/termini.html">Condiciones de uso</a><a href="../es/elimina-account.html">Eliminar la cuenta y los datos</a></nav></div>
+  <div class="cols66"><nav aria-label="Para quien busca"><h2>Para quien busca</h2><a href="../es/idee.html">¿Qué puedo encargar?</a><a href="../app/?lang=es#/">Encuentra un maker</a><a href="../app/?lang=es#/crea">Crear con IA</a><a href="../app/?lang=es#/materiali">Guía de materiales</a><a href="../es/recambios.html">Recambios</a><a href="../es/empresas.html">Para empresas</a></nav><nav aria-label="Para makers"><h2>Para makers</h2><a href="../es/diventa-maker.html">Hazte maker</a><a href="../es/calcolatrici.html">Calculadoras para impresión 3D</a><a href="../es/dizionario.html">Diccionario</a><a href="../app/?lang=es#/pubblicita">Anúnciate en PrintPrompt</a></nav><nav aria-label="Ayuda y normas"><h2>Ayuda y normas</h2><a href="../app/?lang=es#/aiuto">Ayuda</a><a href="../es/privacy.html">Política de privacidad</a><a href="../es/termini.html">Condiciones de uso</a><a href="../es/elimina-account.html">Eliminar la cuenta y los datos</a></nav></div>
   <p>PrintPrompt es un proyecto de Simone Mancini, en fase de prueba.</p>
   <p>Contacto: <a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a></p>
   <p>Este sitio no usa cookies ni estadísticas.</p>
