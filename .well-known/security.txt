@@ -4,3 +4,4 @@ Expires: 2027-12-31T23:00:00.000Z
 Preferred-Languages: it, en
 Canonical: https://printpromptapp.com/.well-known/security.txt
 Policy: https://printpromptapp.com/it/termini.html
+Acknowledgments: https://printpromptapp.com/app/#/protezione

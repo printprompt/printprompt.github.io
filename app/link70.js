@@ -1,0 +1,1 @@
+import{esc as n}from"./core.js";export function linkaHtml(e){return String(e??"").split(/(https?:\/\/[^\s<>"']+)/g).map((r,o)=>{if(!(o%2))return n(r);let t;try{t=new URL(r)}catch{return n(r)}return`<a href="${t.hostname==="printpromptapp.com"&&t.pathname.startsWith("/app/")&&t.hash?n(t.hash):"#/esci?u="+encodeURIComponent(t.href)}">${n(r)}</a>`}).join("")}

@@ -1,0 +1,21 @@
+Caratteri della vetrina componibile (Migliorie 71)
+Scaricati da Google Fonts (fonts.google.com) il 26 dicembre 2026, solo i segni latini, senza modifiche.
+Copyright dei rispettivi autori: i dati completi sono dentro ogni file.
+
+SIL Open Font License 1.1 (https://openfontlicense.org):
+  atkinson, atkinsonb  Atkinson Hyperlegible (Braille Institute)
+  baloo                Baloo 2 (Ek Type)
+  bungee               Bungee (David Jonathan Ross)
+  caveat               Caveat Brush (Impallari Type)
+  dmserif              DM Serif Display (Colophon Foundry, Frank Grießhammer)
+  lora                 Lora (Cyreal)
+  nunito               Nunito (Vernon Adams e altri)
+  oswald               Oswald (Vernon Adams e altri)
+  plexmono, plexmonob  IBM Plex Mono (IBM Corp.)
+  righteous            Righteous (Astigmatic)
+  silkscreen           Silkscreen (Jason Kottke)
+  syne                 Syne (Bonjour Monde)
+  unbounded            Unbounded (NaN)
+
+Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0):
+  elite                Special Elite (Astigmatic)

@@ -1,0 +1,178 @@
+=== ordinare | tutti | scatola | Einen Druck bestellen | 1.0 | 2026-12-26 | Erste Version
+> Von der Datei oder Idee bis zum fertigen Teil in der Hand.
+## Womit du anfängst | #/crea | crea
+- Du hast eine STL- oder 3MF-Datei: lade sie hoch.
+- Du hast eine Idee: beschreibe sie dem Assistenten, er erstellt das Modell.
+- Du hast ein kaputtes Teil: fotografiere es neben einer Münze.
+- Du weißt noch nicht, was du suchst: schau dir die fertigen Objekte der Maker an.
+## Einen Maker finden | #/ | esplora
+1. Öffne die Karte und gib deine Stadt ein.
+2. Schau auf Bewertung, Materialien und Lieferzeit.
+3. Frag nach einem Preis und nenne Maße, Farbe und Menge.
+Das Angebot ist kostenlos und unverbindlich.
+## Annehmen und bezahlen | #/richieste | richieste
+1. Der Maker schickt dir Preis und Termin.
+2. Wenn es passt, nimm an und zahle mit Karte.
+3. Das Geld bleibt gesperrt, bis du das Teil hast.
+! Zahle nur in PrintPrompt. Außerhalb können wir dich nicht schützen.
+## Erhalten und prüfen | #/garanzia | garanzia
+1. Hol das Teil ab oder warte auf den Paketdienst.
+2. Prüfe es, bevor du bestätigst.
+3. Wenn etwas nicht stimmt, melde es in der Anfrage mit einem Foto.
+4. Wenn alles passt, bestätige und schreib eine Bewertung.
+
+=== diventare-maker | tutti | stampante | Maker werden | 1.0 | 2026-12-26 | Erste Version
+> Profil, Drucker, Preise und erster Auftrag.
+## Das Profil | #/maker/profilo | profilo
+1. Schreib den Namen, unter dem man dich kennen soll, und deine Gegend. Die genaue Adresse sieht niemand.
+2. Erzähl in zwei Sätzen, was du gern druckst.
+3. Füge ein Foto von einem echten Druck hinzu.
+## Drucker und Preise | #/maker/tariffe | tariffe
+1. Füge den Drucker hinzu: wähle das Modell aus dem Katalog.
+2. Gib an, welche Materialien und Farben du hast.
+3. Lege den Preis pro Gramm und pro Stunde fest. Du kannst ihn jederzeit ändern.
+## Geld erhalten | #/maker/guadagni | guadagni
+1. Verbinde Stripe unter Einnahmen. Du brauchst einen Ausweis und ein Bankkonto.
+2. Der Kunde zahlt in der App, du bekommst das Geld nach der Lieferung, abzüglich der Provision.
+3. Bei deinen ersten 3 Aufträgen geht die Überweisung nach 7 Tagen raus.
+## Der erste Auftrag | #/richieste | richieste
+1. Antworte schnell: Wer in wenigen Stunden antwortet, wird öfter gewählt.
+2. Sieh dir die Datei an, bevor du einen Preis nennst.
+3. Versprich einen Termin, den du halten kannst.
+4. Schick ein Foto, wenn der Druck fertig ist.
+! Wenn du in Italien regelmäßig druckst, brauchst du vielleicht eine Umsatzsteuernummer: frag einen Steuerberater.
+
+=== creare-ai | tutti | scintille | Ein Objekt mit KI erstellen | 1.0 | 2026-12-26 | Erste Version
+> Wie du es beschreibst, typische Fehler und was du prüfen solltest.
+## Gut beschreiben | #/crea | crea
+- Wofür es ist: „Haken für einen Rucksack“.
+- Maße in Millimetern: „40 breit, 60 tief“.
+- Wo es hinkommt: „an eine 35 dicke Tür“.
+- Was es halten muss: „drei Kilo“.
+! Beispiel: „Ein Türhaken, Türstärke 35 mm, für einen Rucksack von 5 kg, mit runden Ecken“.
+## Typische Fehler | #/crea | crea
+- Keine Maße: Das Teil sieht gut aus, passt aber nicht.
+- Zu viel auf einmal: Bitte immer nur um eine Änderung.
+- Dünne Wände: Unter 1,2 mm brechen sie.
+## Vor dem Bestellen prüfen | #/crea | crea
+1. Dreh das Modell und sieh es dir von unten an.
+2. Lies die Maße und vergleiche sie mit dem Lineal.
+3. Wenn es irgendwo hineinpassen muss, lass 0,2 oder 0,3 mm Spiel.
+4. Im Zweifel frag den Maker: Er sieht Dinge, die die KI nicht sieht.
+
+=== materiali | tutti | bobina | Das Material wählen | 1.0 | 2026-12-26 | Erste Version
+> PLA, PETG, TPU, ABS, ASA und Resin auf einer Seite.
+## Welches ist das richtige | #/materiali | materiali
+- PLA: Dinge für den Schreibtisch, Geschenke, Modelle. Günstig und genau. Nicht im heißen Auto lassen.
+- PETG: Ersatzteile, Küche, Bad. Robust und wasserfest.
+- TPU: Teile, die sich biegen, wie Hüllen und Füße. Fühlt sich an wie Gummi.
+- ABS: Teile in der Nähe von Hitze. Stark, aber schwerer zu drucken.
+- ASA: alles, was draußen ist. Hält Sonne aus.
+- Resin: Miniaturen und winzige Details. Zerbrechlicher.
+## Drei Fragen zur Entscheidung | #/materiali | materiali
+1. Steht es in der Sonne oder in der Hitze? Draußen ASA, bei Hitze ABS oder PETG.
+2. Muss es sich biegen? TPU.
+3. Ist es nur zum Anschauen? PLA, oder Resin, wenn es sehr klein ist.
+## Lebensmittel und Kinder | #/materiali | materiali
+! Ein Druck hat feine Rillen, in denen Bakterien bleiben. Für Lebensmittel frag den Maker nach einem geeigneten Material und einer passenden Behandlung. Für kleine Kinder vermeide Teile, die sich lösen.
+
+=== misurare | tutti | righello | Ein kaputtes Teil messen | 1.0 | 2026-12-26 | Erste Version
+> Lineal, Messschieber und die richtigen Fotos.
+## Was du brauchst | #/misure | misurare
+Für große Teile reicht ein Lineal. Für Löcher und Steckverbindungen brauchst du einen Messschieber, auch einen günstigen. Leg eine Ein-Euro-Münze daneben: Sie misst 23,25 mm.
+## Die wichtigen Maße | #/misure | misurare
+1. Breite, Höhe und Tiefe in Millimetern.
+2. Der Durchmesser der Löcher, von Rand zu Rand.
+3. Der Abstand zwischen zwei Löchern: miss von Mitte zu Mitte.
+4. Die Wandstärke.
+! Miss zweimal. Wenn die Zahlen abweichen, miss ein drittes Mal.
+## Die richtigen Fotos | #/misure | misurare
+- Eins von oben, eins von der Seite, eins von der Bruchstelle.
+- Das Handy gerade über dem Teil, nicht schräg.
+- Die Münze daneben, auf gleicher Höhe.
+- Licht vom Fenster, kein Blitz.
+## Auch die Stelle, wo es hingehört | #/misure | misurare
+Fotografiere auch die Stelle, von der es kommt. Oft versteht der Maker daran mehr als am Teil.
+
+=== pagare-sicuri | tutti | scudo | Sicher bezahlen | 1.0 | 2026-12-26 | Erste Version
+> Wo das Geld ist, Rückgaben und Betrug erkennen.
+## Wo das Geld ist | #/garanzia | garanzia
+1. Du zahlst in der App mit Karte. PrintPrompt sieht die Nummer nicht.
+2. Das Geld bleibt gesperrt, bis du das Teil hast.
+3. Der Maker bekommt es erst nach der Lieferung.
+## Wenn etwas nicht stimmt | #/garanzia | garanzia
+1. Bestätige die Lieferung nicht.
+2. Melde das Problem in der Anfrage, mit einem Foto.
+3. Der Maker kann neu drucken oder dir einen Rabatt anbieten.
+4. Wenn das nicht reicht, entscheidet ein Mensch bei PrintPrompt.
+## Wenn du es dir anders überlegst | #/recesso | garanzia
+Bei fertigen Objekten von gewerblichen Verkäufern hast du meist 14 Tage Zeit. Bei einem Teil, das nach deinen Maßen gemacht wurde, nicht, außer es ist fehlerhaft.
+## Betrug erkennen | #/sicurezza | garanzia
+- „Wir zahlen außerhalb, dann gibt es Rabatt“. Mach das nicht.
+- „Schick mir den Code, den du bekommen hast“. Niemand bei PrintPrompt fragt danach.
+- Eine eilige E-Mail mit einem seltsamen Link. Geh über die Website, nicht über die E-Mail.
+
+=== app-android | tutti | telefono | Die Android-App benutzen | 1.0 | 2026-12-26 | Erste Version
+> Die wichtigsten Bildschirme, einer nach dem anderen.
+## Entdecken | #/ | esplora
+Die Karte der Maker und die fertigen Objekte. Schreib oben, was du suchst, oder deine Stadt.
+## Erstellen | #/crea | crea
+Beschreibe das Objekt, lade eine Datei hoch oder mach ein Foto.
+## Anfragen und Chat | #/richieste | richieste
+Jede Anfrage zeigt, wie weit sie ist. Darin findest du Chat, Preis, Zahlung und das Foto des fertigen Teils.
+## Profil | #/profilo | profilo
+Daten, Benachrichtigungen, Sicherheit und Sprache. Wenn du einen Drucker hast, wirst du hier Maker.
+## Benachrichtigungen | #/disturbo | profilo
+Wähle, welche du bekommst und wann du nicht gestört werden willst. Wenn keine ankommen, prüfe die Android-Berechtigungen für PrintPrompt.
+
+=== vetrina-che-vende | tutti | stella | Ein Schaufenster, das verkauft | 1.0 | 2026-12-26 | Erste Version
+> Für Maker: Foto, Titel, Preis und Beschreibung.
+## Das Foto | #/maker/vetrina | vetrina-maker
+1. Am Fenster, bei Tag, ohne Blitz.
+2. Heller, leerer Hintergrund.
+3. Ein Foto vom Objekt im Einsatz: So sieht man die Größe.
+4. Immer ein echter Druck, nie nur die Zeichnung.
+## Der Titel | #/maker/vetrina | vetrina-maker
+Name und Zweck: „Türhaken für Rucksäcke“. Nicht „Wunderschöner 3D-Haken TOP“.
+## Der Preis | #/maker/vetrina | vetrina-maker
+Sieh dir ähnliche Objekte an. Rechne Material, Stunden, Verpackung und Provision mit. Bei einem zu niedrigen Preis denkt man, dass etwas nicht stimmt.
+## Die Beschreibung | #/maker/vetrina | vetrina-maker
+- Wofür es ist, in einem Satz.
+- Maße in Millimetern.
+- Material und Farben.
+- In wie vielen Tagen du lieferst.
+- Wie man es reinigt, falls nötig.
+
+=== guadagni-maker | tutti | banca | Preise und Einnahmen für Maker | 1.0 | 2026-12-26 | Erste Version
+> Kosten, Provision, Überweisungen und Ausgaben.
+## Was dich ein Teil kostet | #/calcola | tariffe
+1. Filament: Gramm mal Kilopreis, geteilt durch tausend.
+2. Strom: ein paar Cent pro Stunde.
+3. Verschleiß: Düsen, Druckplatte, Wartung.
+4. Deine Zeit: vorbereiten, säubern, verpacken.
+5. Fehldrucke: rechne 10 % dazu.
+## Die Provision | #/come-guadagniamo | guadagni
+Meist sind es 12 % des in der App bezahlten Preises. Von einem Auftrag über 20 Euro bekommst du 17,60. Auf der Seite Wie wir Geld verdienen steht immer der heutige Satz.
+## Wann das Geld kommt | #/maker/guadagni | guadagni
+- Nach der Lieferung, auf das Konto, das du mit Stripe verbunden hast.
+- Bei deinen ersten 3 Aufträgen geht die Überweisung nach 7 Tagen raus.
+- Wenn du E-Mail, Passwort oder Konto änderst, sind Auszahlungen zu deinem Schutz 72 Stunden gesperrt.
+## Buch führen | #/maker/spese | guadagni
+Trag deine Ausgaben jede Woche ein. Am Jahresende lädst du eine Datei für den Steuerberater herunter.
+
+=== spedire | tutti | cassetta | Verpacken und verschicken | 1.0 | 2026-12-26 | Erste Version
+> Karton, Schutz, Etikett und persönliche Übergabe.
+## Der Karton | #/richieste | richieste
+1. Auf jeder Seite zwei Finger breiter als das Teil.
+2. Papier oder Luftpolster unten, oben und rundherum.
+3. Schüttle ihn: Wenn sich etwas bewegt, leg Papier nach.
+4. Wickle dünne Teile einzeln ein.
+## Das Etikett | #/richieste | richieste
+1. Erstelle es aus der Anfrage: Die Adresse stimmt schon.
+2. Klebe durchsichtiges Band nur auf die Ränder, nicht auf den Strichcode.
+3. Trag die Sendungsnummer in die Anfrage ein: Der Kunde verfolgt sie dort.
+## Persönliche Übergabe | #/richieste | richieste
+- Such einen öffentlichen Ort aus, bei Tag.
+- Zeig den QR-Code: Der Kunde scannt ihn und die Übergabe ist erfasst.
+- Lass das Teil prüfen, bevor ihr euch verabschiedet.
+! Mach ein Foto vom Teil, bevor du den Karton schließt, und eins vom geschlossenen Karton. Wenn unterwegs etwas kaputtgeht, brauchst du sie.

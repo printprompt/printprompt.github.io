@@ -1,0 +1,457 @@
+# Guide di PrintPrompt, in italiano. Unico posto dove si scrivono: poi "node strumenti/tutorial70.mjs" crea pagine e PDF.
+# === nome | admin o tutti | icona | titolo | versione | data | cosa è cambiato
+# ## capitolo | pagina da provare | figura     1. passo     - punto     ! attenzione     testo libero = paragrafo
+
+=== primi-passi-admin | admin | bandiera | Primi passi nell'Admin | 1.0 | 2026-12-26 | Prima versione
+> Entrare, trovare le cose e sapere cosa guardare ogni mattina.
+## Entrare | #/admin-general | general
+1. Accedi al sito con il tuo account e apri Profilo, poi Admin.
+2. Scrivi il codice a due fattori dell'app sul telefono. Senza codice l'Admin non si apre.
+3. A ogni ingresso ricevi un'email con giorno e dispositivo. Se non eri tu, cambia subito la password.
+! Un Admin appena aggiunto aspetta 24 ore prima di poter usare i suoi permessi, e tutti gli altri lo sanno per email.
+## Le sezioni | #/admin-general | general
+- Sito: pubblicità, colori, avvisi e contenuti.
+- App: errori, interruttori e assistente AI.
+- General: persone, ordini, soldi, legge e assistenza.
+- Negozio: gli oggetti in vendita, le vendite e gli sconti.
+- Investimenti: cassa, scenari e documenti per chi potrebbe investire.
+- Tutorial: queste guide.
+## Ogni mattina, in cinque minuti | #/admin-coda | coda
+1. Apri la lista di lavoro. In cima c'è sempre quello che scade prima.
+2. Fai le righe rosse: scadono oggi o sono già scadute.
+3. Rimanda quello che non puoi chiudere: torna da solo il giorno che scegli.
+4. Guarda i numeri: se una lineetta scende da giorni, apri la pagina.
+## Arrivare prima | #/admin-cerca | general
+- Premi G e poi una lettera: G P apre Pagamenti, G U apre Utenti.
+- Premi il punto di domanda per vedere tutti i tasti.
+- Con Ctrl e K cerchi una pagina per nome.
+
+=== negozio | admin | negozio | Gestire il negozio | 1.0 | 2026-12-26 | Prima versione
+> Approvare, mettere in evidenza, correggere e nascondere un oggetto.
+## Guardare come va | #/admin-negozio | negozio
+In alto ci sono venduto di oggi, ordini, oggetti in vendita e cose da sistemare. La linea grigia tratteggiata è il periodo prima: se quella piena sta sopra, stai crescendo.
+Se non hai ancora vendite, scegli "Guarda la pagina piena con dati finti": è segnata come prova e non cambia niente.
+## Approvare gli oggetti nuovi | #/admin-negozio?v=approva | approva
+1. Apri "Da approvare". Vedi un oggetto alla volta.
+2. Freccia destra se va bene, freccia sinistra se è da correggere.
+3. Per una correzione scegli una frase pronta: il maker la riceve con il collegamento al suo oggetto.
+## Correggere e nascondere | #/admin-negozio?v=oggetti | oggetti
+- Verde è in vendita, giallo ha qualcosa da guardare, rosso è bloccato, grigio è in bozza.
+- Tocca un oggetto: a destra si apre la sua scheda con foto, prezzi, ordini e cosa è cambiato.
+- Nascondere non cancella. L'oggetto sparisce dal sito e il maker legge il motivo.
+- Con le caselle scegli più oggetti e li sistemi insieme.
+! Se ritagli o schiarisci una foto, il maker viene avvisato e la foto di prima resta nella storia.
+## Mettere in evidenza | #/admin-negozio?v=vetrina | vetrina
+1. Apri Vetrina e scegli "Nuova raccolta".
+2. Cerca gli oggetti e trascinali nell'ordine giusto.
+3. Guarda l'anteprima su telefono e computer, poi accendi la raccolta.
+Con le date, una raccolta per Natale o per l'inizio della scuola si accende e si spegne da sola.
+## Offerta del giorno | #/admin-negozio?v=sconti | sconti
+Tu proponi un prezzo, il maker dice sì o no. L'offerta parte solo con il suo sì e alla fine il prezzo torna quello di prima.
+
+=== pagamenti | admin | soldi | Pagamenti, rimborsi e bonifici | 1.0 | 2026-12-26 | Prima versione
+> Dove sono i soldi, come si rimborsa, cosa fare se qualcosa si ferma.
+## Il viaggio dei soldi | #/admin-conto | conto
+1. Il cliente paga con la carta. I soldi arrivano su Stripe.
+2. Restano fermi finché il cliente non riceve il pezzo.
+3. PrintPrompt tiene la commissione.
+4. Il resto va sul conto del maker.
+Nell'estratto conto tocca "Dov'è" accanto a un pagamento per vedere a che punto si trova.
+## Rimborsare | #/admin/pagamenti | conto
+1. Apri Pagamenti e trova l'ordine.
+2. Scegli il rimborso completo o di una parte.
+3. Conferma. I soldi tornano sulla stessa carta in pochi giorni.
+! Un rimborso non si annulla. Controlla nome, ordine e cifra prima di confermare.
+## Se un bonifico è fermo | #/admin-pagamenti | conto
+- Primi ordini di un maker: il trasferimento parte dopo 7 giorni, è normale.
+- Il maker ha cambiato email, password o conto: i prelievi si fermano 72 ore per sicurezza.
+- Hai fermato tu tutti i bonifici: l'interruttore si trova in App, Interruttori.
+- Manca un dato su Stripe: il maker deve completare il suo profilo.
+## Fine mese | #/admin-conto?v=fine | fine
+Una lista di dieci passi, dalla quadratura al file per il commercialista. Spunti i passi e il giorno resta scritto.
+
+=== contestazioni | admin | bilancia | Contestazioni e segnalazioni | 1.0 | 2026-12-26 | Prima versione
+> Come leggere un caso, decidere e rispondere.
+## Leggere un caso | #/admin-coda?tipo=contestazione | bilancia
+1. Apri la contestazione dalla lista di lavoro.
+2. A sinistra c'è il cliente, a destra il maker: leggi tutti e due prima di farti un'idea.
+3. Apri "tutta la storia" per foto, chat e date.
+4. Guarda come si è deciso nei casi simili.
+## Decidere | #/admin-coda?tipo=contestazione | bilancia
+- Rimborso completo: il pezzo non è arrivato o non si può usare.
+- Rimborso di una parte: si può usare, ma non è come promesso.
+- Ristampa: il maker può rimediare in fretta.
+- Accordo: le due parti hanno già deciso.
+- Respinta: dalle prove il pezzo è giusto.
+Sotto ogni scelta c'è scritto chi riceve cosa.
+## Rispondere | #/admin-coda?tipo=contestazione | bilancia
+Le due lettere sono già scritte. Cambiale con parole tue, poi decidi: partono insieme. Entrambi possono chiedere un riesame.
+## Segnalazioni | #/admin/segnalazioni | coda
+1. Leggi la segnalazione e apri il contenuto.
+2. Se il contenuto è pericoloso, nascondilo subito e decidi dopo.
+3. Scrivi il motivo con parole semplici: lo legge la persona.
+! Se vedi qualcosa che mette in pericolo una persona, chiama prima il 112 e poi compila il resto.
+
+=== emergenza | admin | sirena | Cosa fare in emergenza | 1.0 | 2026-12-26 | Prima versione
+> Una pagina per caso. Tienila stampata: se cade il sito, deve restarti questa.
+## Il sito è giù | | |
+1. Prova dal telefono senza wifi: forse è solo la tua connessione.
+2. Prova l'indirizzo printprompt.github.io. Se si apre, il problema è il dominio: guarda Cloudflare.
+3. Guarda status.supabase.com e githubstatus.com. Se il guasto è loro, aspetta.
+4. Scrivi sui social che ci stai lavorando.
+5. Quando torna, apri Salute del progetto e i pagamenti a metà.
+## Una chiave è stata rubata | | |
+1. Spegni la chiave sul sito del servizio: Supabase, Stripe, Resend o Anthropic. Prima questo, poi il resto.
+2. Se è quella di Stripe, accendi la pausa dei pagamenti e quella dei bonifici.
+3. Crea una chiave nuova e mettila nei segreti di Supabase.
+4. Controlla il registro degli ultimi giorni.
+5. Scrivi cosa è successo e quando.
+## Sono usciti dei dati | | |
+1. Scrivi l'ora in cui l'hai scoperto: da lì partono 72 ore.
+2. Chiudi la falla: spegni la chiave, la funzione o il sito.
+3. Apri Violazioni di dati nell'Admin e compila cosa, quando e quante persone.
+4. Se c'è un rischio per le persone, avvisa il Garante entro 72 ore.
+5. Se il rischio è alto, avvisa anche le persone, con parole chiare.
+## Pagamenti strani | | |
+1. In App, Interruttori accendi la pausa dei pagamenti e la pausa dei bonifici.
+2. Metti l'avviso in alto: "I pagamenti sono in pausa, gli ordini in corso continuano".
+3. In Stripe guarda le ultime ore e segna gli importi strani.
+4. Rimborsa quello che non torna e poi riaccendi.
+## Qualcuno è entrato nel tuo account | | |
+1. Cambia la password da un altro dispositivo.
+2. In Sicurezza scegli "Esci da tutti i dispositivi".
+3. Rifai il codice a due fattori.
+4. Accendi "Sito in sola lettura" finché non hai finito.
+5. Controlla la lista degli Admin: se c'è un nome che non conosci, toglilo.
+## Stai male o sei via | | |
+La persona di fiducia può accendere l'avviso, le pause e rispondere alle email. Le istruzioni per lei si trovano nel file ACCESSO_EMERGENZA.
+
+=== ordinare | tutti | scatola | Ordinare una stampa | 1.0 | 2026-12-26 | Prima versione
+> Dal file o dall'idea fino al pezzo in mano.
+## Scegli da dove partire | #/crea | crea
+- Hai un file STL o 3MF: caricalo.
+- Hai un'idea: descrivila all'assistente e lui crea il modello.
+- Hai un pezzo rotto: fotografalo accanto a una moneta.
+- Non sai cosa cercare: guarda gli oggetti già pronti dei maker.
+## Trova un maker | #/ | esplora
+1. Apri la mappa e scrivi la tua città.
+2. Guarda voto, materiali e giorni di consegna.
+3. Tocca "Chiedi un prezzo" e aggiungi misure, colore e quantità.
+Il preventivo è gratis e non ti impegna.
+## Accetta e paga | #/richieste | richieste
+1. Il maker ti manda prezzo e data.
+2. Se ti va bene, accetta e paga con la carta.
+3. I soldi restano fermi finché non hai il pezzo.
+! Paga solo dentro PrintPrompt. Fuori non possiamo proteggerti.
+## Ricevi e controlla | #/garanzia | garanzia
+1. Ritira il pezzo o aspetta il corriere.
+2. Controllalo prima di confermare.
+3. Se qualcosa non va, segnalalo dalla richiesta con una foto.
+4. Se va tutto bene, conferma e lascia una recensione.
+
+=== diventare-maker | tutti | stampante | Diventare maker | 1.0 | 2026-12-26 | Prima versione
+> Profilo, stampante, tariffe e primo ordine.
+## Il profilo | #/maker/profilo | profilo
+1. Scrivi il nome con cui vuoi farti conoscere e la zona. L'indirizzo preciso non si vede.
+2. Racconta in due frasi cosa ti piace stampare.
+3. Aggiungi una foto di una tua stampa vera.
+## Stampante e tariffe | #/maker/tariffe | tariffe
+1. Aggiungi la stampante: scegli il modello dal catalogo.
+2. Segna i materiali e i colori che hai.
+3. Metti il prezzo al grammo e all'ora. Puoi cambiarli quando vuoi.
+## Per ricevere i soldi | #/maker/guadagni | guadagni
+1. Collega Stripe da Guadagni. Serve un documento e il conto bancario.
+2. Il cliente paga nell'app, tu ricevi dopo la consegna, meno la commissione.
+3. Per i primi 3 ordini il trasferimento parte dopo 7 giorni.
+## Il primo ordine | #/richieste | richieste
+1. Rispondi presto: chi risponde in poche ore viene scelto più spesso.
+2. Guarda il file prima di dare un prezzo.
+3. Prometti una data che puoi rispettare.
+4. Manda una foto a stampa finita.
+! Se stampi in modo abituale potresti dover aprire la partita IVA: chiedi al tuo commercialista.
+
+=== utenti-maker | admin | persone | Utenti e maker | 1.0 | 2026-12-26 | Prima versione
+> Cercare, avvertire, sospendere, riattivare, certificare.
+## Cercare una persona | #/admin/utenti | persona
+1. Cerca per nome in Utenti e apri la scheda.
+2. Leggi la storia: ordini, contestazioni, assistenza e decisioni, in ordine di tempo.
+3. L'email è coperta. Se ti serve, tocca Mostra: resta scritto nel registro.
+## Avvertire e sospendere | #/admin/utenti | persona
+1. Parti dall'avvertimento: spesso basta.
+2. Scrivi il motivo e la durata. La persona li legge.
+3. La sospensione finisce da sola il giorno scelto.
+4. La persona può chiedere un riesame: rispondi con calma, da capo.
+## Certificare un maker | #/admin-certificazioni | persona
+Controlla nome, data e scadenza sul documento. Il segno compare sul profilo fino alla scadenza.
+## Etichette e gruppi | #/admin-gruppi | gruppi
+Metti un'etichetta alle persone che vuoi ritrovare, per esempio "Cliente fedele". Con le etichette e i filtri crei un gruppo che si aggiorna da solo.
+
+=== pubblicita | admin | megafono | Pubblicità e annunci | 1.0 | 2026-12-26 | Prima versione
+> Dal contatto dell'azienda all'annuncio in onda e all'incasso.
+## Il contatto | #/admin-pubblicita?v=richieste | pubblicita
+Le aziende scrivono dalla pagina Pubblicità. Rispondi con prezzo, posto e date. Rifiuta quello che non metteresti in casa tua.
+## Creare l'annuncio | #/admin-annuncio | pubblicita
+1. Scrivi titolo, frase e indirizzo. Aggiungi un'immagine leggera.
+2. Scegli dove si vede e in quali lingue.
+3. Metti la data di inizio e quella di fine.
+4. Guarda l'anteprima, poi accendi.
+! Ogni annuncio porta scritto "Pubblicità" e il nome di chi paga. È un obbligo di legge.
+## Risultati e incasso | #/admin-pubblicita | pubblicita
+Guarda viste e tocchi. Quando l'azienda paga, segna l'incasso: finisce nei conti del mese.
+
+=== aspetto | admin | sole | Aspetto del sito | 1.0 | 2026-12-26 | Prima versione
+> Colori, avvisi, feste e manutenzione.
+## Avviso in alto | #/admin-aspetto | aspetto
+1. Scrivi una frase corta.
+2. Scegli quando inizia e quando finisce.
+3. Guarda l'anteprima e pubblica.
+## Colori e feste | #/admin-aspetto | aspetto
+Il colore principale cambia pulsanti e collegamenti. Le feste aggiungono un tocco per pochi giorni e si spengono da sole.
+## Manutenzione | #/admin-aspetto?v=manutenzione | aspetto
+Chiude il sito con un messaggio. Gli ordini e i soldi non si fermano. Scrivi sempre a che ora riapri.
+## Se hai sbagliato | #/admin-aspetto | aspetto
+Ogni modifica si annulla entro un'ora, dalla riga "Hai cambiato idea?".
+
+=== messaggi | admin | busta | Messaggi e notifiche | 1.0 | 2026-12-26 | Prima versione
+> Scrivere a tutti o a un gruppo senza disturbare.
+## Scegliere a chi | #/admin-gruppi | gruppi
+1. Filtra per ruolo, ordini, città o etichetta.
+2. Leggi quante persone sono e qualche nome.
+3. Salva il gruppo se ti serve ancora.
+## Scrivere bene | #/admin-gruppi | gruppi
+- Un messaggio, una cosa sola.
+- La cosa importante sta nel titolo.
+- Niente urgenze finte.
+- Al massimo uno a settimana alla stessa persona.
+## Provare e mandare | #/admin-gruppi | gruppi
+1. Mandalo prima solo a te.
+2. Scegli l'ora: di sera e di notte no.
+3. Fino a quell'ora lo puoi fermare.
+4. Dopo qualche giorno guarda quanti lo hanno aperto e quanti hanno ordinato.
+
+=== legge-privacy | admin | pergamena | Legge e privacy | 1.0 | 2026-12-26 | Prima versione
+> Dati fiscali, richieste sui dati, le 72 ore, diritto d'autore.
+## Richieste sui dati | #/admin/conformita | coda
+Chi ha un account può scaricare o cancellare i suoi dati da solo. Se ti scrive, rispondi entro un mese. La scadenza è nella lista di lavoro.
+## Dati fiscali dei maker | #/admin/legge | coda
+Oltre certi importi o numero di vendite, i dati dei maker vanno comunicati all'Agenzia delle Entrate una volta l'anno, di solito entro gennaio. La pagina Obblighi di legge dice chi manca.
+## Se escono dei dati | #/admin-violazioni | coda
+1. Segna l'ora in cui lo scopri.
+2. Chiudi la falla.
+3. Compila il registro.
+4. Se c'è un rischio per le persone, avvisa il Garante entro 72 ore.
+## Diritto d'autore | #/admin-diritto-autore | coda
+1. Leggi la richiesta e guarda le due opere.
+2. Se è chiara, nascondi il contenuto e avvisa chi l'ha pubblicato.
+3. Chi l'ha pubblicato può rispondere: leggi e decidi.
+! Questa guida aiuta a orientarsi, non sostituisce un avvocato o un commercialista.
+
+=== numeri | admin | grafico | Leggere i numeri | 1.0 | 2026-12-26 | Prima versione
+> Cosa vuol dire ogni grafico e quando preoccuparsi.
+## Piena e tratteggiata | #/admin-general | general
+La linea piena è adesso, quella tratteggiata è il periodo prima. Conta la direzione di una settimana, non il singolo giorno.
+## I quattro numeri | #/admin-general | general
+- Iscritti: persone con un account nuovo.
+- Ordini: richieste mandate a un maker.
+- Transato: tutto quello che i clienti pagano.
+- Commissioni: quello che resta a PrintPrompt, prima dei costi della carta.
+## Dalla vista all'ordine | #/admin-negozio | negozio
+Quante persone vedono un oggetto, quante lo salvano, quante lo comprano. Molte viste e pochi salvataggi: la foto non convince. Molti salvataggi e pochi ordini: forse è il prezzo.
+## Quando preoccuparsi | #/admin-salute | general
+- Gli ordini scendono per due settimane di fila.
+- Le contestazioni superano 1 ordine su 20.
+- Le richieste senza un maker superano 1 su 4.
+- I bonifici fermi aumentano.
+! Con pochi ordini le percentuali saltano. Sotto i trenta ordini guarda i casi, non le percentuali.
+
+=== investimenti | admin | crescita | Investimenti | 1.0 | 2026-12-26 | Prima versione
+> Cassa, scenari, presentazione e documenti.
+## Quanto dura la cassa | #/admin-investimenti | investimenti
+1. Aggiorna i soldi in cassa una volta al mese.
+2. La pagina divide per la spesa media e ti dice quanti mesi bastano.
+3. Sotto i sei mesi, taglia le spese o cerca soldi.
+## Scenari | #/admin-investimenti?v=scenari | scenari
+Cambia iscritti, ordini e spese e guarda un anno avanti. Decidi con lo scenario prudente, non con quello ottimista.
+## Prima una prova piccola | #/admin-investimenti?v=scenari | scenari
+1. Scrivi quanto spendi, dove, per quanti giorni e quanti ordini ti aspetti.
+2. Alla fine scrivi quanti sono arrivati.
+3. Ripeti solo quello che ha funzionato.
+## Presentazione e documenti | #/admin-investimenti?v=documenti | documenti
+La presentazione nasce con i numeri di oggi. La stanza dei documenti è un link con una scadenza: vedi quante volte è stato aperto e lo spegni quando vuoi.
+! Le stime non sono promesse. Prima di prendere soldi da qualcuno parla con un commercialista e un avvocato.
+
+=== app-errori | admin | telefono | App ed errori | 1.0 | 2026-12-26 | Prima versione
+> Interruttori, versione minima, errori e avvisi sul telefono.
+## Gli errori | #/admin/crash | funzioni
+1. Guarda prima quelli che toccano più persone.
+2. Apri l'errore: versione, telefono e pagina.
+3. Quando è risolto, segnalo. Se torna, si riapre.
+## Interruttori | #/admin/funzioni | funzioni
+Accendono e spengono una funzione senza aggiornare l'app. Per una funzione nuova parti da poche persone e poi allarga.
+## Versione minima | #/admin/funzioni | funzioni
+Chi ha un'app più vecchia deve aggiornare. Usala solo per un errore grave: chi non può aggiornare resta fuori.
+## Avvisi sul telefono | #/admin-notifiche | funzioni
+Guarda quanti telefoni li ricevono e quanti li hanno spenti. Se in tanti li spengono, ne stai mandando troppi.
+
+=== ai-costi | admin | robot | Assistente AI e costi | 1.0 | 2026-12-26 | Prima versione
+> Cosa può fare, quanto costa, come si mette un limite.
+## Cosa può fare | #/admin/ai | ai
+Descrive un oggetto e ne crea il modello, consiglia il materiale, traduce, guarda le foto e prepara bozze di risposta. Può sbagliare: su soldi e persone decide sempre una persona.
+## Quanto costa | #/admin-ai-costi | ai
+Ogni domanda costa poco, ma si somma. La pagina divide la spesa per funzione e per giorno.
+## Mettere un limite | #/admin-ai-costi | ai
+1. Scegli il tetto del giorno e del mese.
+2. Vicino al tetto ricevi un avviso.
+3. Al tetto l'assistente si ferma da solo fino al giorno dopo.
+## Se qualcosa va storto | #/admin/funzioni | funzioni
+Accendi la pausa dell'AI. Il resto del sito continua a funzionare.
+
+=== collaboratore | admin | cappello | Manuale per un nuovo collaboratore | 1.0 | 2026-12-26 | Prima versione
+> Solo quello che ti serve, in base al tuo ruolo.
+## Prima di iniziare | #/staff | coda
+1. Attiva il codice a due fattori.
+2. Usa un computer tuo, con il blocco schermo.
+3. Non copiare mai dati delle persone fuori dall'Admin.
+## Cosa vedi | #/staff | coda
+Vedi solo le pagine del tuo ruolo. L'accesso può avere una data di fine. Se ti manca una pagina, chiedila: non usare l'account di un altro.
+## Rispondere alle persone | #/staff | assistenza
+- Leggi tutto prima di rispondere.
+- Una risposta, un passo da fare.
+- Se non sai, dillo e chiedi. Non promettere rimborsi.
+## Cosa resta scritto | #/staff | coda
+Ogni azione finisce in un registro che non si può cambiare. Protegge le persone e protegge anche te.
+
+=== creare-ai | tutti | scintille | Creare un oggetto con l'AI | 1.0 | 2026-12-26 | Prima versione
+> Come descriverlo, gli errori tipici e cosa controllare.
+## Descrivilo bene | #/crea | crea
+- A cosa serve: "gancio per appendere uno zaino".
+- Le misure in millimetri: "largo 40, profondo 60".
+- Dove si attacca: "su una porta spessa 35".
+- Cosa deve reggere: "tre chili".
+! Esempio: "Un gancio da porta, spessore 35 mm, che regge uno zaino da 5 kg, con gli angoli arrotondati".
+## Errori tipici | #/crea | crea
+- Nessuna misura: il pezzo viene bello ma non entra.
+- Troppe cose insieme: chiedi una modifica alla volta.
+- Pareti sottili: sotto 1,2 mm si rompono.
+## Controlla prima di ordinare | #/crea | crea
+1. Gira il modello e guardalo da sotto.
+2. Leggi le misure e confrontale con il righello.
+3. Se deve incastrarsi, lascia 0,2 o 0,3 mm di aria.
+4. Nel dubbio, chiedi al maker: vede cose che l'AI non vede.
+
+=== materiali | tutti | bobina | Scegliere il materiale | 1.0 | 2026-12-26 | Prima versione
+> PLA, PETG, TPU, ABS, ASA e resina, in una pagina.
+## Qual è quello giusto | #/materiali | materiali
+- PLA: oggetti da tavolo, regali, modelli. Economico e preciso. Non lasciarlo in auto al sole.
+- PETG: ricambi, cucina, bagno. Robusto e resiste all'acqua.
+- TPU: pezzi che si piegano, come custodie e piedini. È gommoso.
+- ABS: pezzi vicini al calore. Forte, ma più difficile da stampare.
+- ASA: tutto quello che sta all'aperto. Resiste al sole.
+- Resina: miniature e dettagli piccolissimi. Più fragile.
+## Tre domande per decidere | #/materiali | materiali
+1. Sta al sole o al caldo? ASA fuori, ABS o PETG vicino al calore.
+2. Deve piegarsi? TPU.
+3. È solo da guardare? PLA, oppure resina se è molto piccolo.
+## Cibo e bambini | #/materiali | materiali
+! Una stampa ha solchi sottili dove restano i batteri. Per il cibo chiedi al maker un materiale e un trattamento adatti. Per i bambini piccoli evita pezzi che si staccano.
+
+=== misurare | tutti | righello | Misurare un pezzo rotto | 1.0 | 2026-12-26 | Prima versione
+> Righello, calibro e foto giuste.
+## Cosa ti serve | #/misure | misurare
+Un righello va bene per i pezzi grandi. Per fori e incastri serve un calibro, anche economico. Tieni vicina una moneta da un euro: misura 23,25 mm.
+## Le misure che contano | #/misure | misurare
+1. Larghezza, altezza e profondità, in millimetri.
+2. Il diametro dei fori, da bordo a bordo.
+3. La distanza fra due fori: misura da centro a centro.
+4. Lo spessore delle pareti.
+! Misura due volte. Se i numeri sono diversi, misura una terza volta.
+## Le foto giuste | #/misure | misurare
+- Una da sopra, una di lato, una del punto rotto.
+- Telefono dritto sopra il pezzo, non inclinato.
+- La moneta accanto, alla stessa altezza.
+- Luce della finestra, senza flash.
+## Anche dove va montato | #/misure | misurare
+Fotografa anche il posto da cui viene. Spesso il maker capisce più da lì che dal pezzo.
+
+=== pagare-sicuri | tutti | scudo | Pagare in sicurezza | 1.0 | 2026-12-26 | Prima versione
+> Dove stanno i soldi, i resi e le truffe da riconoscere.
+## Dove stanno i soldi | #/garanzia | garanzia
+1. Paghi nell'app con la carta. PrintPrompt non vede il numero.
+2. I soldi restano fermi finché non hai il pezzo.
+3. Il maker li riceve solo dopo la consegna.
+## Se qualcosa non va | #/garanzia | garanzia
+1. Non confermare la consegna.
+2. Segnala il problema dalla richiesta, con una foto.
+3. Il maker può ristampare o proporti uno sconto.
+4. Se non basta, decide una persona di PrintPrompt.
+## Ripensamenti | #/recesso | garanzia
+Per gli oggetti già pronti comprati da un venditore professionale di solito hai 14 giorni per ripensarci. Per un pezzo fatto su misura per te no, a meno che non sia sbagliato.
+## Truffe da riconoscere | #/sicurezza | garanzia
+- "Paghiamo fuori, ti faccio lo sconto". Non farlo.
+- "Mandami il codice che ti è arrivato". Nessuno di PrintPrompt lo chiede.
+- Un'email con fretta e un collegamento strano. Entra dal sito, non dall'email.
+
+=== app-android | tutti | telefono | Usare l'app Android | 1.0 | 2026-12-26 | Prima versione
+> Le schermate principali, una per una.
+## Esplora | #/ | esplora
+La mappa dei maker e gli oggetti già pronti. Scrivi in alto cosa cerchi o la tua città.
+## Crea | #/crea | crea
+Descrivi l'oggetto, carica un file o scatta una foto.
+## Richieste e chat | #/richieste | richieste
+Ogni richiesta dice a che punto è. Dentro trovi la chat, il prezzo, il pagamento e la foto del pezzo finito.
+## Profilo | #/profilo | profilo
+Dati, avvisi, sicurezza e lingua. Se hai una stampante, da qui diventi maker.
+## Gli avvisi | #/disturbo | profilo
+Scegli quali ricevere e in quali ore non vuoi essere disturbato. Se non arrivano, controlla i permessi di Android per PrintPrompt.
+
+=== vetrina-che-vende | tutti | stella | Una vetrina che vende | 1.0 | 2026-12-26 | Prima versione
+> Per i maker: foto, titolo, prezzo e descrizione.
+## La foto | #/maker/vetrina | vetrina-maker
+1. Vicino a una finestra, di giorno, senza flash.
+2. Fondo chiaro e vuoto.
+3. Una foto con l'oggetto in uso: fa capire quanto è grande.
+4. Sempre una stampa vera, mai solo il disegno.
+## Il titolo | #/maker/vetrina | vetrina-maker
+Nome e uso: "Gancio da porta per zaini". Non "Bellissimo gancio 3D TOP".
+## Il prezzo | #/maker/vetrina | vetrina-maker
+Guarda oggetti simili. Conta materiale, ore, imballaggio e commissione. Un prezzo troppo basso fa pensare che qualcosa non va.
+## La descrizione | #/maker/vetrina | vetrina-maker
+- A cosa serve, in una frase.
+- Misure in millimetri.
+- Materiale e colori.
+- In quanti giorni lo consegni.
+- Come si pulisce, se serve.
+
+=== guadagni-maker | tutti | banca | Prezzi e guadagni del maker | 1.0 | 2026-12-26 | Prima versione
+> Costi, commissione, bonifici e spese.
+## Quanto ti costa un pezzo | #/calcola | tariffe
+1. Filamento: grammi per il prezzo al chilo, diviso mille.
+2. Corrente: pochi centesimi all'ora.
+3. Usura: ugelli, piatto, manutenzione.
+4. Il tuo tempo: preparare, pulire, imballare.
+5. I pezzi venuti male: aggiungi il 10%.
+## La commissione | #/come-guadagniamo | guadagni
+Di solito è il 12% del prezzo pagato nell'app. Su un ordine da 20 euro ne ricevi 17,60. Nella pagina Come guadagniamo trovi sempre la percentuale di oggi.
+## Quando arrivano i soldi | #/maker/guadagni | guadagni
+- Dopo la consegna, sul conto che hai collegato a Stripe.
+- Per i primi 3 ordini il trasferimento parte dopo 7 giorni.
+- Se cambi email, password o conto, i prelievi si fermano 72 ore per proteggerti.
+## Tenere i conti | #/maker/spese | guadagni
+Segna le spese ogni settimana. A fine anno scarichi un file per il commercialista.
+
+=== spedire | tutti | cassetta | Imballare e spedire | 1.0 | 2026-12-26 | Prima versione
+> Scatola, protezione, etichetta e ritiro a mano.
+## La scatola | #/richieste | richieste
+1. Due dita più grande del pezzo da ogni lato.
+2. Carta o bolle sotto, sopra e ai lati.
+3. Scuotila: se senti muovere, aggiungi carta.
+4. Avvolgi da sole le parti sottili.
+## L'etichetta | #/richieste | richieste
+1. Creala dalla richiesta: l'indirizzo è già giusto.
+2. Copri con nastro trasparente solo i bordi, non il codice a barre.
+3. Scrivi il numero di spedizione nella richiesta: il cliente la segue da lì.
+## Il ritiro a mano | #/richieste | richieste
+- Scegli un posto pubblico, di giorno.
+- Mostra il codice QR: il cliente lo legge e la consegna è registrata.
+- Fate controllare il pezzo prima di salutarvi.
+! Fai una foto al pacco chiuso e una al pezzo prima di chiuderlo. Se si rompe in viaggio, servono.

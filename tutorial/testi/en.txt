@@ -1,0 +1,178 @@
+=== ordinare | tutti | scatola | Ordering a print | 1.0 | 2026-12-26 | First version
+> From a file or an idea to the part in your hands.
+## Choose where to start | #/crea | crea
+- You have an STL or 3MF file: upload it.
+- You have an idea: describe it to the assistant and it creates the model.
+- You have a broken part: photograph it next to a coin.
+- You are not sure what you want: look at the items makers already have ready.
+## Find a maker | #/ | esplora
+1. Open the map and type your city.
+2. Look at rating, materials and delivery days.
+3. Ask for a price and add size, colour and quantity.
+The quote is free and you are not committed to anything.
+## Accept and pay | #/richieste | richieste
+1. The maker sends you a price and a date.
+2. If you are happy, accept and pay by card.
+3. The money is held until you have the part.
+! Only pay inside PrintPrompt. We can't protect you anywhere else.
+## Receive and check | #/garanzia | garanzia
+1. Pick the part up or wait for the courier.
+2. Check it before you confirm.
+3. If something is wrong, report it from the request with a photo.
+4. If all is well, confirm and leave a review.
+
+=== diventare-maker | tutti | stampante | Becoming a maker | 1.0 | 2026-12-26 | First version
+> Profile, printer, rates and first order.
+## Your profile | #/maker/profilo | profilo
+1. Write the name you want to be known by and your area. Your exact address is not shown.
+2. Say in two sentences what you like to print.
+3. Add a photo of something you really printed.
+## Printer and rates | #/maker/tariffe | tariffe
+1. Add your printer: pick the model from the catalogue.
+2. List the materials and colours you have.
+3. Set your price per gram and per hour. You can change them at any time.
+## Getting paid | #/maker/guadagni | guadagni
+1. Connect Stripe from Earnings. You need an ID document and a bank account.
+2. The customer pays in the app and you are paid after delivery, minus the commission.
+3. For your first 3 orders the transfer leaves after 7 days.
+## Your first order | #/richieste | richieste
+1. Answer quickly: makers who reply within a few hours are chosen more often.
+2. Look at the file before giving a price.
+3. Promise a date you can keep.
+4. Send a photo when the print is finished.
+! If you print regularly in Italy you may need a VAT number: ask an accountant.
+
+=== creare-ai | tutti | scintille | Creating an object with AI | 1.0 | 2026-12-26 | First version
+> How to describe it, common mistakes and what to check.
+## Describe it well | #/crea | crea
+- What it is for: "a hook to hang a backpack".
+- Size in millimetres: "40 wide, 60 deep".
+- Where it goes: "on a door 35 thick".
+- What it has to hold: "three kilos".
+! Example: "A door hook, 35 mm thick door, holds a 5 kg backpack, with rounded corners".
+## Common mistakes | #/crea | crea
+- No measurements: the part looks good but doesn't fit.
+- Too many things at once: ask for one change at a time.
+- Thin walls: below 1.2 mm they break.
+## Check before you order | #/crea | crea
+1. Turn the model around and look at it from below.
+2. Read the measurements and compare them with a ruler.
+3. If it has to fit into something, leave 0.2 or 0.3 mm of play.
+4. If in doubt, ask the maker: they see things the AI doesn't.
+
+=== materiali | tutti | bobina | Choosing the material | 1.0 | 2026-12-26 | First version
+> PLA, PETG, TPU, ABS, ASA and resin on one page.
+## Which one is right | #/materiali | materiali
+- PLA: desk items, gifts, models. Cheap and precise. Don't leave it in a hot car.
+- PETG: spare parts, kitchen, bathroom. Tough and water-resistant.
+- TPU: parts that bend, such as cases and feet. It feels like rubber.
+- ABS: parts near heat. Strong, but harder to print.
+- ASA: anything that lives outdoors. It stands up to the sun.
+- Resin: miniatures and tiny details. More fragile.
+## Three questions to decide | #/materiali | materiali
+1. Will it be in the sun or near heat? ASA outdoors, ABS or PETG near heat.
+2. Does it have to bend? TPU.
+3. Is it only to look at? PLA, or resin if it is very small.
+## Food and children | #/materiali | materiali
+! A print has fine grooves where bacteria can stay. For food, ask the maker for a suitable material and finish. For small children, avoid parts that can come off.
+
+=== misurare | tutti | righello | Measuring a broken part | 1.0 | 2026-12-26 | First version
+> Ruler, calipers and the right photos.
+## What you need | #/misure | misurare
+A ruler is fine for large parts. For holes and joints you need calipers, even cheap ones. Keep a one euro coin close by: it is 23.25 mm wide.
+## The measurements that matter | #/misure | misurare
+1. Width, height and depth, in millimetres.
+2. The diameter of the holes, edge to edge.
+3. The distance between two holes: measure from centre to centre.
+4. The thickness of the walls.
+! Measure twice. If the numbers differ, measure a third time.
+## The right photos | #/misure | misurare
+- One from above, one from the side, one of the broken spot.
+- Phone straight above the part, not tilted.
+- The coin next to it, at the same height.
+- Light from a window, no flash.
+## The place it fits into, too | #/misure | misurare
+Photograph the place it came from as well. Makers often learn more from that than from the part.
+
+=== pagare-sicuri | tutti | scudo | Paying safely | 1.0 | 2026-12-26 | First version
+> Where the money is, returns and scams to spot.
+## Where the money is | #/garanzia | garanzia
+1. You pay in the app by card. PrintPrompt never sees the number.
+2. The money is held until you have the part.
+3. The maker receives it only after delivery.
+## If something is wrong | #/garanzia | garanzia
+1. Don't confirm the delivery.
+2. Report the problem from the request, with a photo.
+3. The maker can reprint it or offer you a discount.
+4. If that isn't enough, a person at PrintPrompt decides.
+## Changing your mind | #/recesso | garanzia
+For ready-made items bought from a professional seller you usually have 14 days to change your mind. Not for a part made to measure for you, unless it is wrong.
+## Scams to spot | #/sicurezza | garanzia
+- "Let's pay outside, I'll give you a discount". Don't.
+- "Send me the code you just received". Nobody at PrintPrompt asks for it.
+- An urgent email with a strange link. Go in from the site, not from the email.
+
+=== app-android | tutti | telefono | Using the Android app | 1.0 | 2026-12-26 | First version
+> The main screens, one by one.
+## Explore | #/ | esplora
+The map of makers and the ready-made items. At the top, type what you need or your city.
+## Create | #/crea | crea
+Describe the object, upload a file or take a photo.
+## Requests and chat | #/richieste | richieste
+Each request tells you how far along it is. Inside are the chat, the price, the payment and the photo of the finished part.
+## Profile | #/profilo | profilo
+Your details, notifications, security and language. If you own a printer, this is where you become a maker.
+## Notifications | #/disturbo | profilo
+Choose which ones you get and at what times you don't want to be disturbed. If they don't arrive, check Android's permissions for PrintPrompt.
+
+=== vetrina-che-vende | tutti | stella | A shop window that sells | 1.0 | 2026-12-26 | First version
+> For makers: photo, title, price and description.
+## The photo | #/maker/vetrina | vetrina-maker
+1. Near a window, in daylight, no flash.
+2. A light, empty background.
+3. One photo with the object in use: it shows how big it is.
+4. Always a real print, never just the drawing.
+## The title | #/maker/vetrina | vetrina-maker
+Name and use: "Door hook for backpacks". Not "Beautiful 3D hook TOP".
+## The price | #/maker/vetrina | vetrina-maker
+Look at similar items. Count material, hours, packaging and commission. A price that is too low makes people think something is wrong.
+## The description | #/maker/vetrina | vetrina-maker
+- What it is for, in one sentence.
+- Size in millimetres.
+- Material and colours.
+- How many days until delivery.
+- How to clean it, if needed.
+
+=== guadagni-maker | tutti | banca | Prices and earnings for makers | 1.0 | 2026-12-26 | First version
+> Costs, commission, transfers and expenses.
+## What a part costs you | #/calcola | tariffe
+1. Filament: grams times the price per kilo, divided by a thousand.
+2. Electricity: a few cents per hour.
+3. Wear: nozzles, plate, maintenance.
+4. Your time: preparing, cleaning, packing.
+5. Failed prints: add 10%.
+## The commission | #/come-guadagniamo | guadagni
+It is usually 12% of the price paid in the app. On a 20 euro order you receive 17.60. The How we make money page always shows today's rate.
+## When the money arrives | #/maker/guadagni | guadagni
+- After delivery, in the account you connected to Stripe.
+- For your first 3 orders the transfer leaves after 7 days.
+- If you change your email, password or bank account, payouts stop for 72 hours to protect you.
+## Keeping track | #/maker/spese | guadagni
+Write down your expenses every week. At the end of the year you download one file for your accountant.
+
+=== spedire | tutti | cassetta | Packing and shipping | 1.0 | 2026-12-26 | First version
+> Box, protection, label and hand delivery.
+## The box | #/richieste | richieste
+1. Two fingers bigger than the part on every side.
+2. Paper or bubble wrap below, above and around.
+3. Shake it: if you hear it move, add paper.
+4. Wrap thin parts on their own.
+## The label | #/richieste | richieste
+1. Create it from the request: the address is already right.
+2. Put clear tape on the edges only, not on the barcode.
+3. Write the tracking number in the request: the customer follows it from there.
+## Hand delivery | #/richieste | richieste
+- Choose a public place, in daylight.
+- Show the QR code: the customer scans it and the delivery is recorded.
+- Let them check the part before you say goodbye.
+! Take a photo of the part before you close the box and one of the closed box. You will need them if it breaks on the way.

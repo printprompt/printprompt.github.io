@@ -1,0 +1,1 @@
+const s={},t=o=>s[o]||=new Promise(n=>{const e=document.createElement("link");e.rel="stylesheet",e.href=o,e.onload=n,e.onerror=n,document.head.append(e)});export const stileAdmin70=()=>t("admin70.css"),stileNegozio70=()=>t("negozio70.css");

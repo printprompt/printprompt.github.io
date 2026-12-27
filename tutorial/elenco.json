@@ -1,0 +1,691 @@
+{
+ "guide": [
+  {
+   "slug": "primi-passi-admin",
+   "per": "admin",
+   "titolo": "Primi passi nell'Admin",
+   "frase": "Entrare, trovare le cose e sapere cosa guardare ogni mattina.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Entrare",
+    "Le sezioni",
+    "Ogni mattina, in cinque minuti",
+    "Arrivare prima"
+   ],
+   "pagine": 4,
+   "copertina": "copertine/primi-passi-admin.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "general70": "2d6e96b4775b",
+    "admin61": "29cf3c5fb256"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "negozio",
+   "per": "admin",
+   "titolo": "Gestire il negozio",
+   "frase": "Approvare, mettere in evidenza, correggere e nascondere un oggetto.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Guardare come va",
+    "Approvare gli oggetti nuovi",
+    "Correggere e nascondere",
+    "Mettere in evidenza",
+    "Offerta del giorno"
+   ],
+   "pagine": 6,
+   "copertina": "copertine/negozio.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "negozio70": "a802b396ca11"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "pagamenti",
+   "per": "admin",
+   "titolo": "Pagamenti, rimborsi e bonifici",
+   "frase": "Dove sono i soldi, come si rimborsa, cosa fare se qualcosa si ferma.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Il viaggio dei soldi",
+    "Rimborsare",
+    "Se un bonifico è fermo",
+    "Fine mese"
+   ],
+   "pagine": 4,
+   "copertina": "copertine/pagamenti.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "general70": "2d6e96b4775b",
+    "admin": "6a327c0c3888",
+    "admin61": "29cf3c5fb256"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "contestazioni",
+   "per": "admin",
+   "titolo": "Contestazioni e segnalazioni",
+   "frase": "Come leggere un caso, decidere e rispondere.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Leggere un caso",
+    "Decidere",
+    "Rispondere",
+    "Segnalazioni"
+   ],
+   "pagine": 4,
+   "copertina": "copertine/contestazioni.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "general70": "2d6e96b4775b",
+    "admin": "6a327c0c3888"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "emergenza",
+   "per": "admin",
+   "titolo": "Cosa fare in emergenza",
+   "frase": "Una pagina per caso. Tienila stampata: se cade il sito, deve restarti questa.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Il sito è giù",
+    "Una chiave è stata rubata",
+    "Sono usciti dei dati",
+    "Pagamenti strani",
+    "Qualcuno è entrato nel tuo account",
+    "Stai male o sei via"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/emergenza.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {},
+   "vecchia": ""
+  },
+  {
+   "slug": "ordinare",
+   "per": "tutti",
+   "titolo": "Ordinare una stampa",
+   "frase": "Dal file o dall'idea fino al pezzo in mano.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Scegli da dove partire",
+    "Trova un maker",
+    "Accetta e paga",
+    "Ricevi e controlla"
+   ],
+   "pagine": 5,
+   "copertina": "copertine/ordinare.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "create": "dd920b883ff0",
+    "explore": "74846cf70e77",
+    "requests": "60e5c9fc1934",
+    "extra59": "3f34100bf784"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "diventare-maker",
+   "per": "tutti",
+   "titolo": "Diventare maker",
+   "frase": "Profilo, stampante, tariffe e primo ordine.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Il profilo",
+    "Stampante e tariffe",
+    "Per ricevere i soldi",
+    "Il primo ordine"
+   ],
+   "pagine": 5,
+   "copertina": "copertine/diventare-maker.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "maker": "ee2ac8b79c4e",
+    "requests": "60e5c9fc1934"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "utenti-maker",
+   "per": "admin",
+   "titolo": "Utenti e maker",
+   "frase": "Cercare, avvertire, sospendere, riattivare, certificare.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Cercare una persona",
+    "Avvertire e sospendere",
+    "Certificare un maker",
+    "Etichette e gruppi"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/utenti-maker.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "admin": "6a327c0c3888",
+    "admin60": "8fbf3f09b16b",
+    "general70": "2d6e96b4775b"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "pubblicita",
+   "per": "admin",
+   "titolo": "Pubblicità e annunci",
+   "frase": "Dal contatto dell'azienda all'annuncio in onda e all'incasso.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Il contatto",
+    "Creare l'annuncio",
+    "Risultati e incasso"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/pubblicita.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "admin64": "b4a845824df8"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "aspetto",
+   "per": "admin",
+   "titolo": "Aspetto del sito",
+   "frase": "Colori, avvisi, feste e manutenzione.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Avviso in alto",
+    "Colori e feste",
+    "Manutenzione",
+    "Se hai sbagliato"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/aspetto.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "admin64": "b4a845824df8"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "messaggi",
+   "per": "admin",
+   "titolo": "Messaggi e notifiche",
+   "frase": "Scrivere a tutti o a un gruppo senza disturbare.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Scegliere a chi",
+    "Scrivere bene",
+    "Provare e mandare"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/messaggi.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "general70": "2d6e96b4775b"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "legge-privacy",
+   "per": "admin",
+   "titolo": "Legge e privacy",
+   "frase": "Dati fiscali, richieste sui dati, le 72 ore, diritto d'autore.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Richieste sui dati",
+    "Dati fiscali dei maker",
+    "Se escono dei dati",
+    "Diritto d'autore"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/legge-privacy.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "extra52": "81e9586c1672",
+    "extra54": "1fd2b56df4f5",
+    "admin58": "0f9a2159247e"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "numeri",
+   "per": "admin",
+   "titolo": "Leggere i numeri",
+   "frase": "Cosa vuol dire ogni grafico e quando preoccuparsi.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Piena e tratteggiata",
+    "I quattro numeri",
+    "Dalla vista all'ordine",
+    "Quando preoccuparsi"
+   ],
+   "pagine": 4,
+   "copertina": "copertine/numeri.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "general70": "2d6e96b4775b",
+    "negozio70": "a802b396ca11",
+    "extra57": "6ba7422a410d"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "investimenti",
+   "per": "admin",
+   "titolo": "Investimenti",
+   "frase": "Cassa, scenari, presentazione e documenti.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Quanto dura la cassa",
+    "Scenari",
+    "Prima una prova piccola",
+    "Presentazione e documenti"
+   ],
+   "pagine": 4,
+   "copertina": "copertine/investimenti.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "investimenti70": "d362ca73f75f"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "app-errori",
+   "per": "admin",
+   "titolo": "App ed errori",
+   "frase": "Interruttori, versione minima, errori e avvisi sul telefono.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Gli errori",
+    "Interruttori",
+    "Versione minima",
+    "Avvisi sul telefono"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/app-errori.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "admin": "6a327c0c3888",
+    "admin61": "29cf3c5fb256"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "ai-costi",
+   "per": "admin",
+   "titolo": "Assistente AI e costi",
+   "frase": "Cosa può fare, quanto costa, come si mette un limite.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Cosa può fare",
+    "Quanto costa",
+    "Mettere un limite",
+    "Se qualcosa va storto"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/ai-costi.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "admin": "6a327c0c3888",
+    "admin60": "8fbf3f09b16b"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "collaboratore",
+   "per": "admin",
+   "titolo": "Manuale per un nuovo collaboratore",
+   "frase": "Solo quello che ti serve, in base al tuo ruolo.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Prima di iniziare",
+    "Cosa vedi",
+    "Rispondere alle persone",
+    "Cosa resta scritto"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/collaboratore.jpg",
+   "lingue": [
+    "it"
+   ],
+   "video": "",
+   "file": {
+    "extra51": "23fe6bf62014"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "creare-ai",
+   "per": "tutti",
+   "titolo": "Creare un oggetto con l'AI",
+   "frase": "Come descriverlo, gli errori tipici e cosa controllare.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Descrivilo bene",
+    "Errori tipici",
+    "Controlla prima di ordinare"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/creare-ai.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "create": "dd920b883ff0"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "materiali",
+   "per": "tutti",
+   "titolo": "Scegliere il materiale",
+   "frase": "PLA, PETG, TPU, ABS, ASA e resina, in una pagina.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Qual è quello giusto",
+    "Tre domande per decidere",
+    "Cibo e bambini"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/materiali.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "materiali66": "cae92b03c1b1"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "misurare",
+   "per": "tutti",
+   "titolo": "Misurare un pezzo rotto",
+   "frase": "Righello, calibro e foto giuste.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Cosa ti serve",
+    "Le misure che contano",
+    "Le foto giuste",
+    "Anche dove va montato"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/misurare.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "extra60": "ec23176b7770"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "pagare-sicuri",
+   "per": "tutti",
+   "titolo": "Pagare in sicurezza",
+   "frase": "Dove stanno i soldi, i resi e le truffe da riconoscere.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Dove stanno i soldi",
+    "Se qualcosa non va",
+    "Ripensamenti",
+    "Truffe da riconoscere"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/pagare-sicuri.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "extra59": "3f34100bf784",
+    "extra54": "1fd2b56df4f5",
+    "account": "dbff6ec15bc0"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "app-android",
+   "per": "tutti",
+   "titolo": "Usare l'app Android",
+   "frase": "Le schermate principali, una per una.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Esplora",
+    "Crea",
+    "Richieste e chat",
+    "Profilo",
+    "Gli avvisi"
+   ],
+   "pagine": 4,
+   "copertina": "copertine/app-android.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "explore": "74846cf70e77",
+    "create": "dd920b883ff0",
+    "requests": "60e5c9fc1934",
+    "account": "dbff6ec15bc0",
+    "avvisi69": "18cbe70fe74f"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "vetrina-che-vende",
+   "per": "tutti",
+   "titolo": "Una vetrina che vende",
+   "frase": "Per i maker: foto, titolo, prezzo e descrizione.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "La foto",
+    "Il titolo",
+    "Il prezzo",
+    "La descrizione"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/vetrina-che-vende.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "maker": "ee2ac8b79c4e"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "guadagni-maker",
+   "per": "tutti",
+   "titolo": "Prezzi e guadagni del maker",
+   "frase": "Costi, commissione, bonifici e spese.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "Quanto ti costa un pezzo",
+    "La commissione",
+    "Quando arrivano i soldi",
+    "Tenere i conti"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/guadagni-maker.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "lists": "9e0aa21f96f8",
+    "extra58": "b695e980358e",
+    "maker": "ee2ac8b79c4e",
+    "extra55": "18d2502bdc1c"
+   },
+   "vecchia": ""
+  },
+  {
+   "slug": "spedire",
+   "per": "tutti",
+   "titolo": "Imballare e spedire",
+   "frase": "Scatola, protezione, etichetta e ritiro a mano.",
+   "versione": "1.0",
+   "data": "2026-12-26",
+   "novita": "Prima versione",
+   "capitoli": [
+    "La scatola",
+    "L'etichetta",
+    "Il ritiro a mano"
+   ],
+   "pagine": 3,
+   "copertina": "copertine/spedire.jpg",
+   "lingue": [
+    "it",
+    "en",
+    "es",
+    "fr",
+    "de"
+   ],
+   "video": "",
+   "file": {
+    "requests": "60e5c9fc1934"
+   },
+   "vecchia": ""
+  }
+ ]
+}

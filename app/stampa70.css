@@ -1,0 +1,10 @@
+/* Migliorie 70 · documenti A4: presentazione, lettera agli investitori, file per il commercialista. */
+@page { size: A4; margin: 16mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 11pt/1.5 Inter, "Segoe UI", Roboto, Arial, sans-serif; color: #16181d; }
+h1 { font-size: 26pt; line-height: 1.1; margin: 0 0 8mm; } h2 { font-size: 16pt; line-height: 1.2; margin: 6mm 0 3mm; } p { margin: 0 0 3mm; }
+.pagina { page-break-after: always; min-height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+.pagina:last-child { page-break-after: auto; }
+.pagina b.n { display: block; font-size: 40pt; line-height: 1.1; color: #c2410c; }
+table { width: 100%; border-collapse: collapse; font-size: 10pt; } td, th { text-align: left; padding: 2mm; border-bottom: .3mm solid #dcdfe5; }
+small, .piede { color: #4a4f5a; font-size: 9pt; }
