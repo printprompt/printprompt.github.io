@@ -446,3 +446,5 @@ main > section:nth-of-type(n+4), .ideas66 li:nth-child(n+13), .f66 { content-vis
 /* 396 · trame di stampa vere, solo in tre punti: piano (piè di pagina), strati (ultimo invito), nido d'ape (dove sono i soldi) */
 .home64 .end64, .cash66 { position: relative; isolation: isolate; } .home64 .end64 { overflow: hidden; } .home64 .end64::before, .cash66::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #ffffff; opacity: .1; -webkit-mask: url(img/trame/strati.svg); mask: url(img/trame/strati.svg); } .cash66::after { background: var(--text); opacity: .07; border-radius: 16px; -webkit-mask: url(img/trame/nido.svg); mask: url(img/trame/nido.svg); }
 @media print { .lampada109, .luce109, .velo109, .rumore109, .fermo109, .foto109 ul { display: none !important; } .f66 { position: static !important; } .strati109 { color: inherit; } .strati109 canvas { display: none; } }
+/* 72 (495): passando da una pagina all'altra il guscio resta e cambia il contenuto */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
