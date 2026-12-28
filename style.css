@@ -448,3 +448,5 @@ main > section:nth-of-type(n+4), .ideas66 li:nth-child(n+13), .f66 { content-vis
 @media print { .lampada109, .luce109, .velo109, .rumore109, .fermo109, .foto109 ul { display: none !important; } .f66 { position: static !important; } .strati109 { color: inherit; } .strati109 canvas { display: none; } }
 /* 72 (495): passando da una pagina all'altra il guscio resta e cambia il contenuto */
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+/* 102 · informativa a strati: prima la frase corta, poi il dettaglio */
+p.strato { line-height: 1.6; font-weight: 600; margin: 0 0 4px; } details.strato { border-inline-start: 2px solid var(--line); padding-inline-start: 16px; margin-bottom: 24px; } details.strato summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
