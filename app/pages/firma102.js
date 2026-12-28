@@ -1,0 +1,1 @@
+import{rpcOr as n}from"../core.js";import{segna102 as o}from"../regole102dati.js";export async function firma102(a,r){try{const t=await n("file_mark102",{p_path:a},null);return t?o(r,t).buf:r}catch{return r}}

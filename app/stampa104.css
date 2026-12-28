@@ -1,0 +1,14 @@
+/* PrintPrompt: migliorie 72, gruppo 33 (392) · una griglia sola per ricevute, preventivi e guide. Si carica solo dove c'è qualcosa da stampare. */
+@page { margin: 16mm; }
+@media print {
+  html:not([data-carta88], [data-foglio68]) body { font: 14px/1.5 var(--font); color: #0f1115; zoom: 1; }
+  html, body { background: #ffffff !important; }
+  main { padding: 0; } main::before { content: "PrintPrompt"; display: block; font: 700 16px/1.25 var(--font-title); padding-bottom: 8px; margin-bottom: 24px; border-bottom: 2px solid #0f1115; } main:has(.testa-f68, #lab59, .a4v68)::before { content: none; }
+  main :is(h1, h2) { font-size: 24px; line-height: 1.25; margin: 0 0 16px; } main h3 { font-size: 16px; margin: 24px 0 4px; } main p { margin: 0 0 8px; max-width: 160mm; }
+  .testa-f68 { font-size: 16px; padding-bottom: 8px; margin-bottom: 24px; } .testa-f68 img { width: 24px; height: 24px; }
+  main .card:not(#lab59) { border: 0; border-radius: 0; padding: 0; margin: 0 0 24px; box-shadow: none; background: none; }
+  main table { width: 100%; border-collapse: collapse; margin: 0 0 16px; } main :is(th, td) { padding: 8px 8px 8px 0; border: 0; border-bottom: 1px solid #999; text-align: left; vertical-align: top; } main tr > th:first-child:not(:last-child) { width: 34%; font-weight: 400; color: #2a2a2a; } main td { font-variant-numeric: tabular-nums; }
+  main :is(.small, .muted, small) { font-size: 12px; color: #2a2a2a; }
+  main :is(.narrow, .foglio68.a4-68) { max-width: none; } main:has(.testa-f68) .backbar { display: none; }
+  .crumbs, #briciole68, .backbar button { display: none !important; }
+}

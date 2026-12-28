@@ -1,0 +1,11 @@
+/* Migliorie 72, gruppo 31: modulo di riparazione, fascicolo, leggi, avvisi europei, testi da rivedere, coperchi. */
+.p102 > .card, .p102 > .notice { margin: 0 0 16px; } .p102 h2 { margin: 0 0 12px; } .p102 > .btn { margin: 8px 0; } .riga102 { margin: 0; }
+.righe102 { margin: 0; } .righe102 > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); } .righe102 > div:first-child { border-top: 0; } .righe102 dt { color: var(--muted); } .righe102 dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.due102 { display: flex; flex-wrap: wrap; gap: 8px 20px; border: 0; padding: 0; margin: 0 0 12px; } .due102 legend { font-weight: 600; margin: 0 0 8px; }
+.apri102 { margin: 8px 0 0; } .apri102 label { display: block; margin: 12px 0 0; } .apri102 input { width: 100%; }
+.lista102 { display: grid; gap: 16px; margin: 16px 0; } .lista102 > .card { margin: 0; overflow-wrap: anywhere; } .lista102 h2, .lista102 h3 { margin: 0 0 4px; } .lista102 .row { flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.legge102 { border-left: 4px solid var(--line); } .legge102.urgente { border-left-color: var(--warn, #b45309); } .legge102.fatta { border-left-color: var(--good); } .legge102 time { font-weight: 600; }
+.ogg102 { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; } .ogg102 > img, .ogg102 > .ph { width: 112px; height: 112px; object-fit: cover; border-radius: 12px; background: var(--chip); } .avvisi102 { padding-left: 20px; margin: 8px 0; } .avvisi102 li { margin: 0 0 8px; }
+.uno102 { max-width: 720px; } .uno102 > img { display: block; width: 100%; max-height: 400px; object-fit: contain; border-radius: 12px; background: var(--chip); margin: 0 0 16px; } .uno102 ul { padding-left: 20px; }
+.prima102 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px 16px; margin: 8px 0; } .prima102 > div { min-width: 0; }
+@media (max-width: 480px) { .righe102 > div { grid-template-columns: minmax(0, 1fr); } .ogg102 { grid-template-columns: 72px minmax(0, 1fr); } .ogg102 > img, .ogg102 > .ph { width: 72px; height: 72px; } }

@@ -111,7 +111,7 @@ a.riq70:hover { background: var(--chip); }
 .libro70 { display: grid; gap: 8px; text-decoration: none; align-content: start; }
 .libro70 img { width: 100%; aspect-ratio: 210 / 297; object-fit: cover; object-position: top; border-radius: 8px; border: 1px solid var(--line); background: #ffffff; }
 .lettore70 { width: 100%; height: min(80vh, 1100px); border: 1px solid var(--line); border-radius: 12px; background: #ffffff; }
-.telefono70 { width: 260px; border: 8px solid #16181d; border-radius: 16px; padding: 16px 12px; background: var(--bg); }
+.telefono70 { width: 260px; max-width: 100%; border: 8px solid #16181d; border-radius: 16px; padding: 16px 12px; background: var(--bg); }
 .telefono70 .avviso70 { border-radius: 12px; background: var(--chip); padding: 12px; font-size: 14px; display: grid; gap: 4px; }
 .sez70nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .sez70nav a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; text-decoration: none; font-weight: 600; font-size: 14px; border: 1px solid var(--line); white-space: nowrap; border-bottom: 3px solid var(--c70, var(--line)); }

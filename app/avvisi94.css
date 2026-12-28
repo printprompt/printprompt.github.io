@@ -1,0 +1,6 @@
+/* Migliorie 72, gruppo 23: link delle email, tipi di avviso, più tempo per un'offerta, telefonate. */
+.cosa94 { font-size: 16px; } .cosa94 strong { font-size: 20px; overflow-wrap: anywhere; } .esito94:focus, #ba94:focus, #cn94:focus { outline: none; }
+.tipi94 label.check { align-items: flex-start; padding: 8px 0; min-height: 44px; } .tipi94 h2:not(:first-child) { margin-top: 24px; }
+.piu94 { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; } .piu94 p { margin: 0 0 8px; }
+#rf94 fieldset, #rs94 fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; } #rf94 legend, #rs94 legend { font-weight: 700; padding: 0; margin-bottom: 8px; } .scelte94 { display: flex; flex-wrap: wrap; gap: 8px; } .scelte94 .chip { min-height: 44px; }
+.tel94 h3 { overflow-wrap: anywhere; }

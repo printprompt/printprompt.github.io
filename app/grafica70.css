@@ -65,7 +65,7 @@ em { font-weight: 600; }
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fg) 28%, transparent) transparent; }
 /* 281: iniziali colorate, sempre lo stesso colore per la stessa persona */
 .avatar[data-c70="0"] { background: #FDEBE2; color: #9A3412; } .avatar[data-c70="1"] { background: #E5F4EC; color: #046C3A; } .avatar[data-c70="2"] { background: #eef0f3; color: #1D4E89; }
-.avatar[data-c70="3"] { background: #e3ebff; color: #5B2FB0; } .avatar[data-c70="4"] { background: #FFF3D6; color: #7A4E00; } .avatar[data-c70="5"] { background: #ffe4ea; color: #9B1C4B; }
+.avatar[data-c70="3"] { background: #e3ebff; color: #5B2FB0; } .avatar[data-c70="4"] { background: #FFF3D6; color: #855000; } .avatar[data-c70="5"] { background: #ffe4ea; color: #9B1C4B; }
 /* 283: le decorazioni non ricevono tocchi e stanno dietro ai testi */
 [class*="neve"], [class*="coriand"] { pointer-events: none !important; }
 /* 285: testata più bassa sui portatili piccoli */

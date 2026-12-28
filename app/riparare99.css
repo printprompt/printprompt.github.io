@@ -1,0 +1,17 @@
+/* Migliorie 72, gruppo 28: riparare, e materiali difficili. */
+.p99 > .card, .p99 > .caffe99 + a, .p99 > nav, .p99 > .searchbar { margin: 0 0 16px; } .p99 > .caffe99 + a { display: inline-block; } .p99 h2 { margin: 24px 0 8px; } .p99 h2:first-child, .p99 .card :is(h2, h3) { margin-top: 0; }
+.p99 a.chip { text-decoration: none; } .p99 > nav { gap: 8px; }
+.lista99, .mat99 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; margin: 16px 0; } .chi99 { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; overflow-wrap: anywhere; } .chi99 :is(p, h3) { margin: 0; } .chi99 > .row { width: 100%; } .chi99 > .row:last-child, .chi99 > .btn:last-child { margin-top: auto; }
+.mat99 .card { margin: 0; } .mat99 h3 { margin: 0 0 8px; }
+:is(.chi99, .prova99) img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 12px; } :is(.chi99, .prova99) .zoombtn { flex: none; width: auto; padding: 0; border: 0; background: none; }
+.prova99 { display: flex; align-items: center; gap: 16px; margin: 0 0 16px; } .prova99 > div { min-width: 0; overflow-wrap: anywhere; }
+.scelte99 { border: 0; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; } .scelte99 legend { font-weight: 600; margin: 0 0 8px; }
+.tre99 { border: 0; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; align-items: end; max-width: 480px; } .tre99 :is(p, legend) { grid-column: 1 / -1; font-weight: 600; margin: 0; } .tre99 input { width: 100%; margin: 4px 0 0; }
+.rischio99 { display: block; margin: 8px 0 16px; } .rischio99 p { margin: 4px 0 8px; } .rischio99 .btn { background: transparent; color: inherit; border-color: currentColor; }
+.gia99 ul, .caffe99 { list-style: none; padding: 0; margin: 12px 0; } .gia99 li, .caffe99 li { padding: 12px 0; border-top: 1px solid var(--line); } .monta99 { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.attr99 { margin: 0 0 16px; } .grande99 { font-size: 20px; margin: 0 0 8px; } h2.grande99 { font-size: 24px; } .link99 code { overflow-wrap: anywhere; font-size: 14px; }
+.dieci99 { display: flex; gap: 4px; margin: 0 0 12px; max-width: 400px; } .dieci99 i { flex: 1; height: 12px; border-radius: 4px; background: var(--line); } .dieci99 i.si { background: var(--good); }
+.dura99 dl { margin: 12px 0 0; } .dura99 dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); } .dura99 dd { margin: 0; font-weight: 600; }
+.storia99 { list-style: none; padding: 0; margin: 16px 0 24px; } .storia99 li { padding: 0 0 20px 20px; border-left: 2px solid var(--line); position: relative; overflow-wrap: anywhere; } .storia99 li::before { content: ""; position: absolute; left: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); } .storia99 time { display: block; font-size: 14px; color: var(--muted); } .storia99 p { margin: 4px 0; }
+.quadro99 { position: relative; overflow: hidden; border-radius: 12px; background: var(--chip); max-height: 56vh; max-width: 100%; margin: 12px auto; } .quadro99 > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .quadro99 canvas { touch-action: none; cursor: grab; } .ombra99 { pointer-events: none; }
+.sola99 { display: block; max-width: 100%; max-height: 48vh; margin: 12px auto; border-radius: 12px; } .cursore99 { display: block; margin: 0 0 12px; } .cursore99 input { width: 100%; }
