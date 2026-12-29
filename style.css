@@ -450,3 +450,5 @@ main > section:nth-of-type(n+4), .ideas66 li:nth-child(n+13), .f66 { content-vis
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 /* 102 · informativa a strati: prima la frase corta, poi il dettaglio */
 p.strato { line-height: 1.6; font-weight: 600; margin: 0 0 4px; } details.strato { border-inline-start: 2px solid var(--line); padding-inline-start: 16px; margin-bottom: 24px; } details.strato summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+/* 343: meno trasparenza, niente sfocature. */
+@media (prefers-reduced-transparency: reduce) { *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } .t66, .cta67 { background: var(--bg) !important; } }
