@@ -33,8 +33,8 @@ import{sb as x,state as b,t as o,T as i,esc as s,rpc as y,rpcOr as v,toast as u,
     ${m("Non paghiamo e non premiamo le recensioni, e il maker non può cancellarle: può solo rispondere.")}
     ${m("Le recensioni vengono mostrate tutte, dalla più recente. Nascondiamo solo quelle che violano le regole (insulti, dati personali, pubblicità) o che i nostri controlli segnalano come sospette. Chi le ha scritte può fare ricorso.")}
     ${m("Il voto medio è la media semplice di tutte le recensioni visibili.")}`)}export function rankingInfo(){A(o("Perché vedo questi maker per primi?"),"#/legale",`${m("Nella ricerca l'ordine lo scegli tu: più vicini (di partenza), prezzo, voto, chi risponde prima, qualità/prezzo. I filtri tolgono i maker che non corrispondono.")}
-    ${m(`I maker "In evidenza" hanno pagato per comparire in cima per qualche giorno: sono sempre segnati con l'etichetta "In evidenza" e dopo di loro l'ordine resta quello che hai scelto.`)}
-    ${m('Non compaiono i maker sospesi o in pausa. Il segno "Verificato" dipende dai controlli sui dati, non da un pagamento.')}
+    ${m("I maker «In evidenza» hanno pagato per comparire in cima per qualche giorno: sono sempre segnati con l'etichetta «In evidenza» e dopo di loro l'ordine resta quello che hai scelto.")}
+    ${m("Non compaiono i maker sospesi o in pausa. Il segno «Verificato» dipende dai controlli sui dati, non da un pagamento.")}
     ${m("Nella classifica degli oggetti l'ordine dipende da quante volte sono stati ordinati nelle ultime settimane.")}`)}export async function giftRulesPage(){const n=await v("gift_rules",{},{months:0});A(o("Buoni regalo e credito: quando scadono"),"#/legale",`${n.months>0?`<p>${i("I buoni regalo comprati da adesso valgono {0} mesi dal giorno dell'acquisto. La data è scritta sul buono.",n.months)}</p>`:m("I buoni regalo non scadono.")}
     ${m("30 giorni prima della scadenza mandiamo un avviso a chi ha comprato il buono, così può ricordarlo a chi l'ha ricevuto.")}
     ${m("I buoni comprati prima di questa regola restano senza scadenza.")}

@@ -35,3 +35,4 @@ figure { margin: 16px 0; } figure img { width: 100%; height: auto; border: 1px s
   .parte { break-before: page; } .parte h1 { font-size: 26pt; } .parte .prova { display: none; }
   .indice.libro ol { list-style: none; padding: 0; } .indice.libro a { display: flex; justify-content: space-between; border-bottom: .3mm dotted var(--linea); text-decoration: none; color: var(--testo); }
 }
+.fine { margin-top: 32px; padding-top: 16px; border-top: 1px solid #DCDFE5; font-size: 14px; }
