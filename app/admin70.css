@@ -118,7 +118,7 @@ a.riq70:hover { background: var(--chip); }
 .sez70nav a[aria-current] { background: color-mix(in srgb, var(--c70, var(--accent)) 14%, var(--bg)); }
 .sez70nav .foto { width: 24px; height: 24px; }
 .barra-admin70 { display: none; }
-@media (max-width: 700px) {
+@media (max-width: 699px) {
   .riq70.grande { grid-column: 1 / -1; }
   .riquadri70 { grid-template-columns: 1fr 1fr; }
   .scaffale70 { grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -129,7 +129,7 @@ a.riq70:hover { background: var(--chip); }
   .tab70 td::before { content: attr(data-l); color: var(--muted); font-size: 12px; text-align: left; flex: none; }
   .tab70 td[data-l=""] { justify-content: flex-end; }
   .calore70 tr { display: table-row; } .calore70 td { display: table-cell; } .calore70 td::before { content: none; } .calore70 thead { display: table-header-group; }
-  .barra-admin70 { position: sticky; bottom: 72px; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 16px; background: var(--bg); border: 1px solid var(--line); box-shadow: var(--o2); }
+  .barra-admin70 { position: sticky; bottom: 72px; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 16px; background: var(--bg); border: 1px solid var(--line); box-shadow: var(--o2); }
   .barra-admin70 a { display: grid; justify-items: center; gap: 4px; padding: 8px; font-size: 12px; font-weight: 600; text-decoration: none; }
   .barra-admin70 .foto { width: 24px; height: 24px; }
 }

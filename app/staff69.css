@@ -1,6 +1,6 @@
 /* PrintPrompt web: migliorie 69 · area admin (258–267, 286, 287). Si scarica solo lì. */
 .diretta69 { display: grid; gap: 16px; } .mappa69 { height: 320px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--chip); }
-@media (min-width: 1000px) { .diretta69 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } .mappa69 { height: 560px; } }
+@media (min-width: 900px) { .diretta69 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } .mappa69 { height: 560px; } }
 .pinlive69 { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #ffffff; background: #C2410C; box-shadow: var(--o1); } .pinlive69.k-open { background: #7C3AED; } .pinlive69.k-pay { background: #1f8a4c; }
 .pinlive69.nuovo::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; background: inherit; animation: onda69s 1.2s var(--entra) 3; } @keyframes onda69s { from { transform: scale(1); opacity: .6; } to { transform: scale(3.4); opacity: 0; } } :root[data-moto="spento"] .pinlive69::after { animation: none; }
 .due69 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 12px 0; } .due69 .card { margin: 0; } .due69 p { margin: 2px 0; }

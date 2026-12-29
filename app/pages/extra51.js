@@ -5,7 +5,7 @@ export{clearPrivateCaches}from"../avvio81.js";import{sb as P,state as q,t,T as e
     <div class="card" id="pp-consents"><h2>${e("Età e termini")}</h2>
       <p>${i.adult?"✓ "+e("Hai confermato di essere maggiorenne."):e("Per pagare con carta serve avere almeno 18 anni.")}</p>
       ${i.adult?"":`<button class="btn ghost small" data-act="adult">${e("Confermo di avere 18 anni o più")}</button>`}
-      ${i.maker?`<p style="margin-top:12px">${i.maker_terms?"✓ "+e("Hai accettato i Termini per i maker (versione {0}).",i.terms_version||""):e("Per ricevere pagamenti accetta i Termini per i maker.")}
+      ${i.maker?`<p class="u0">${i.maker_terms?"✓ "+e("Hai accettato i Termini per i maker (versione {0}).",i.terms_version||""):e("Per ricevere pagamenti accetta i Termini per i maker.")}
         <a href="../termini-maker.html" target="_blank" rel="noopener">${e("Leggi i termini")}</a></p>
         ${i.maker_terms?"":`<button class="btn small" data-act="terms">${e("Accetto i Termini per i maker")}</button>`}
         ${i.order_cap?`<p class="small muted">${e("Da maker nuovo puoi fare offerte fino a {0}: il limite sale con le recensioni e sparisce dopo 3 ordini pagati.",S(i.order_cap))}</p>`:""}`:""}

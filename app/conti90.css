@@ -4,4 +4,4 @@
 .chiavi90 details { border-bottom: 1px solid var(--line); } .chiavi90 summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 64px; padding: 8px 0; cursor: pointer; } .chiavi90 code { font-size: 12px; overflow-wrap: anywhere; } .chiavi90 li { margin: 4px 0; } .chiavi90 .row { margin: 12px 0 16px; } .eta90 b { font-variant-numeric: tabular-nums; }
 .umore90 { display: inline-block; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); font-size: 12px; font-weight: 500; } .umore90.u2 { border-color: var(--bad); }
 .promessa90 { margin: 8px 0 16px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--chip); border-radius: 8px; } .promessa90 p { margin: 0 0 8px; } .promessa90 p:last-child { margin: 8px 0 0; } .promessa90 img { width: 24px; height: 24px; vertical-align: text-bottom; }
-@media (max-width: 560px) { .barre90 > div { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 479px) { .barre90 > div { grid-template-columns: 1fr; gap: 4px; } }

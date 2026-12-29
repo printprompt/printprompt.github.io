@@ -1,5 +1,5 @@
 /* PrintPrompt web: il compositore della vetrina occupa tutto lo schermo; menu, barra e piè di pagina tornano appena si esce. */
-:root:is([data-pagina68="maker-componi"], [data-nuda71]) :is(.top, #tabbar, #foot64, #lato68, #briciole68, #destra68, .skip) { display: none !important; }
+:root:is([data-pagina68="maker-componi"], [data-nuda71]) :is(.top, #tabbar, #foot64, #lato68, #briciole68, #destra68, .skip) { display: none; }
 :root[data-pagina68="maker-componi"] :is(#scena68, #centro68, main), :root[data-nuda71] :is(#scena68, #centro68, main) { display: block; max-width: none; margin: 0; padding: 0 !important; }
 :root[data-nuda71] body { background: none; }
 .cmp71 { display: grid; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--fg); grid-template: auto minmax(0, 1fr) / 132px 340px minmax(0, 1fr); grid-template-areas: "b b b" "s p v"; }
@@ -18,10 +18,10 @@
 .riga71 { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--line); } .riga71.scelta71 { background: var(--chip); } .riga71 button { min-width: 44px; min-height: 48px; padding: 0 8px; border: 0; background: none; color: var(--fg); font: 500 14px var(--font); cursor: pointer; } .riga71 .nome71 { flex: 1; min-width: 0; font-size: 16px; text-align: start; overflow-wrap: anywhere; } .riga71.off71 .nome71 { color: var(--muted); }
 .riga71 .man71 { cursor: grab; touch-action: none; } .man71 i { display: block; width: 16px; height: 12px; margin: auto; background: repeating-linear-gradient(var(--muted) 0 2px, transparent 2px 5px); } .dett71 { padding: 12px 12px 4px; background: var(--chip); } .dett71 .op71 > button, .dett71 input { background: var(--bg); } .dett71 .voce71 { margin-bottom: 16px; }
 .scena71 { grid-area: v; overflow: auto; padding: 24px; background: var(--line); } #foglio71 { margin: 0 auto; overflow: clip; border-radius: 12px; --alto71: 0px; } #foglio71.tel { width: 390px; max-width: 100%; border: 8px solid #16181d; border-radius: 28px; /*fuori-scala*/ } .nota71 { max-width: 640px; margin: 16px auto 0; text-align: center; }
-@media (min-width: 861px) { #int71 { display: none; } }
-@media (max-width: 860px) {
+@media (min-width: 900px) { #int71 { display: none; } }
+@media (max-width: 899px) {
   .cmp71 { grid-template: auto minmax(0, 1fr) auto minmax(0, 44dvh) / minmax(0, 1fr); grid-template-areas: "b" "v" "s" "p"; } .cmp71.intera71 { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "b" "v"; } .intera71 :is(.sch71, .pan71) { display: none; }
   .barra71 { padding: 8px; gap: 8px; } .barra71 h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #st71 { flex: 1 1 60px; font-size: 12px; line-height: 1.2; } .barra71 #pub71 { order: 1; } .barra71 h1 ~ .gr71 ~ :not(#pub71) { order: 2; } .barra71 .btn { padding: 0 8px; font-size: 14px; } .barra71 #pro71 { flex: 1; }
   .sch71 { flex-direction: row; padding: 4px 8px; border: 0; border-block: 1px solid var(--line); } .pan71 { padding: 12px 16px; border: 0; } .scena71 { padding: 8px; }
 }
-@media (max-width: 860px) and (max-height: 620px) { .cmp71 { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 38dvh); } }
+@media (max-width: 899px) and (max-height: 620px) { .cmp71 { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 38dvh); } }

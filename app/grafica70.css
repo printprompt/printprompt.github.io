@@ -40,7 +40,7 @@ em { font-weight: 600; }
 /* 262, 263: foto con angoli giusti e un filo di bordo, così un pezzo bianco non sparisce */
 :is(.item, .item64) img { outline: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); outline-offset: -1px; }
 /* 261, 264: griglie quadrate, stesso fondo caldo */
-:is(.shop, .its67) .item img, .item64 img { aspect-ratio: 1; height: auto; object-fit: cover; background: #ffffff; }
+:is(.shop, .its67) .item img, .item64 img { aspect-ratio: 1; height: auto; object-fit: cover; background: var(--c-ffffff); }
 :is(.shop, .its67) .item .ph { aspect-ratio: 1; height: auto; }
 /* 266, 267: icone uguali; piena quando è attiva */
 .btn svg, .chip svg { flex: none; }
@@ -64,8 +64,8 @@ em { font-weight: 600; }
 @media (hover: hover) { #view tbody tr:hover { background: color-mix(in srgb, var(--fg) 4%, transparent); } }
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fg) 28%, transparent) transparent; }
 /* 281: iniziali colorate, sempre lo stesso colore per la stessa persona */
-.avatar[data-c70="0"] { background: #FDEBE2; color: #9A3412; } .avatar[data-c70="1"] { background: #E5F4EC; color: #046C3A; } .avatar[data-c70="2"] { background: #eef0f3; color: #1D4E89; }
-.avatar[data-c70="3"] { background: #e3ebff; color: #5B2FB0; } .avatar[data-c70="4"] { background: #FFF3D6; color: #855000; } .avatar[data-c70="5"] { background: #ffe4ea; color: #9B1C4B; }
+.avatar[data-c70="0"] { background: var(--c-fdebe2); color: #9A3412; } .avatar[data-c70="1"] { background: #E5F4EC; color: #046C3A; } .avatar[data-c70="2"] { background: var(--c-eef0f3); color: #1D4E89; }
+.avatar[data-c70="3"] { background: var(--c-e3ebff); color: #5B2FB0; } .avatar[data-c70="4"] { background: var(--c-fff3d6); color: #855000; } .avatar[data-c70="5"] { background: #ffe4ea; color: #9B1C4B; }
 /* 283: le decorazioni non ricevono tocchi e stanno dietro ai testi */
 [class*="neve"], [class*="coriand"] { pointer-events: none !important; }
 /* 285: testata più bassa sui portatili piccoli */
@@ -80,4 +80,4 @@ em { font-weight: 600; }
 .fine70 { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin-top: 16px; } .fine70 a { display: inline-flex; align-items: center; gap: 8px; } .fine70 .luce { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .fine70 .luce.si { background: var(--good); } .fine70 .luce.no { background: var(--bad); }
 .carte70 { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; } .carte70 li { display: grid; place-content: center; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: #ffffff; color: #16181D; font: 700 12px var(--font); }
 .nov70 { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); } .nov70 form { flex: 1 1 320px; max-width: 560px; }
-.domande70 { max-width: 720px; margin: 40px 0 0; } .domande70 .card { margin-bottom: 8px; } .qr70 { max-width: 240px; margin: 16px auto; padding: 12px; background: #ffffff; border-radius: 12px; } .qr70 svg { display: block; width: 100%; height: auto; }
+.domande70 { max-width: 720px; margin: 40px 0 0; } .domande70 .card { margin-bottom: 8px; } .qr70 { max-width: 240px; margin: 16px auto; padding: 12px; background: var(--c-ffffff); border-radius: 12px; } .qr70 svg { display: block; width: 100%; height: auto; }

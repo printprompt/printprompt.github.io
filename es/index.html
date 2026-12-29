@@ -46,13 +46,13 @@
   </div>
   </div>
 </section>
-<section class="hero h66 mio82" id="mio82" hidden data-sent="El maker aún no ha respondido" data-offered="Hay una oferta: mírala y decide" data-accepted="Confirmado: el maker está a punto de empezar" data-printing="Lo están imprimiendo" data-ready="Está listo: puedes ir a recogerlo" data-spedito="Ya va de camino a tu casa"><div class="hero-in"><div><p class="small">Tu pedido</p><h1></h1><p class="chi82" translate="no"></p>
+<section class="hero h66 mio82" id="mio82" hidden data-sent="El maker aún no ha respondido" data-offered="Hay una oferta: mírala y decide" data-accepted="Confirmado: el maker está a punto de empezar" data-printing="Lo están imprimiendo" data-ready="Está listo: puedes ir a recogerlo" data-spedito="Ya va de camino a tu casa"><div class="hero-in"><div><p class="small">Tu pedido</p><h2 class="t82"></h2><p class="chi82" translate="no"></p>
   <p class="row"><a class="btn hot66" href="../app/?lang=es#/richieste">Abrir el pedido</a><a class="btn ghost" href="../app/?lang=es#/cosa-stampare">Imprimir otra cosa</a></p><p class="small"><button type="button" class="via82">No soy yo: ocultar</button></p></div></div></section>
 <script>
 (function () { try {
   var o = JSON.parse(localStorage.getItem("pp_torna82") || "null"), m = document.getElementById("mio82"), u = document.getElementById("uno82"); if (!o || !/^[0-9a-f-]{36}$/i.test(o.id) || Date.now() - o.at > 30 * 864e5) return;
   var f = m.getAttribute("data-" + (o.stato === "ready" && o.spedito ? "spedito" : o.stato)); if (!f) return;
-  m.querySelector("h1").textContent = f; m.querySelector(".chi82").textContent = [o.nome, o.chi].filter(Boolean).join(" · "); m.querySelector("a").href = "../app/?lang=es#/chat/" + o.id; m.hidden = false; u.hidden = true;
+  m.querySelector(".t82").textContent = f; m.querySelector(".chi82").textContent = [o.nome, o.chi].filter(Boolean).join(" · "); m.querySelector("a").href = "../app/?lang=es#/chat/" + o.id; m.hidden = false; u.hidden = true;
   m.querySelector("button").onclick = function () { localStorage.removeItem("pp_torna82"); m.hidden = true; u.hidden = false; };
 } catch (e) { /* senza memoria si vede la presentazione */ } })();
 </script>

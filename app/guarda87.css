@@ -3,7 +3,7 @@
 .cubo87 [data-v]:hover { fill: var(--accent); } .cubo87 [data-v]:focus-visible { stroke: var(--accent); stroke-width: 4; }
 .lente87 { position: absolute; top: 0; left: 0; width: 132px; height: 132px; border-radius: 50%; border: 3px solid var(--accent); background: var(--bg); box-shadow: var(--o2, var(--o1)); pointer-events: none; }
 .aiuto87 { margin: 0 0 8px; } .full66 .aiuto87 { display: none; }
-.vbox66 .stlview[data-sfondo="chiaro"], .lente87[data-sfondo="chiaro"] { background: #ffffff; } .vbox66 .stlview[data-sfondo="scuro"], .lente87[data-sfondo="scuro"] { background: #16181d; }
+.vbox66 .stlview[data-sfondo="chiaro"], .lente87[data-sfondo="chiaro"] { background: var(--c-ffffff); } .vbox66 .stlview[data-sfondo="scuro"], .lente87[data-sfondo="scuro"] { background: var(--c-16181d); }
 .vbox66 .stlview[data-sfondo="legno"], .lente87[data-sfondo="legno"] { background: repeating-linear-gradient(90deg, rgb(90 50 20 / .16) 0 2px, transparent 2px 64px), repeating-linear-gradient(1deg, rgb(110 64 28 / .10) 0 3px, transparent 3px 11px), #d9ae77; }
 #forza87 figure { margin: 0; display: flex; gap: 16px; align-items: center; } #forza87 figure svg, #ord87 figure svg { flex: none; width: 96px; height: 96px; } .strati87 { fill: none; stroke: var(--muted); stroke-width: 1.5; } .freccia87 { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .sopra69 .tira87 { stroke-width: 4; } #ord87 figure { margin: 0; display: flex; gap: 16px; align-items: center; }

@@ -2,7 +2,7 @@
 @page { margin: 16mm; }
 @media print {
   html:not([data-carta88], [data-foglio68]) body { font: 14px/1.5 var(--font); color: #0f1115; zoom: 1; }
-  html, body { background: #ffffff !important; }
+  html, body { background: var(--c-ffffff) !important; }
   main { padding: 0; } main::before { content: "PrintPrompt"; display: block; font: 700 16px/1.25 var(--font-title); padding-bottom: 8px; margin-bottom: 24px; border-bottom: 2px solid #0f1115; } main:has(.testa-f68, #lab59, .a4v68)::before { content: none; }
   main :is(h1, h2) { font-size: 24px; line-height: 1.25; margin: 0 0 16px; } main h3 { font-size: 16px; margin: 24px 0 4px; } main p { margin: 0 0 8px; max-width: 160mm; }
   .testa-f68 { font-size: 16px; padding-bottom: 8px; margin-bottom: 24px; } .testa-f68 img { width: 24px; height: 24px; }
