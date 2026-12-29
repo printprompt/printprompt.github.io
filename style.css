@@ -452,3 +452,11 @@ main > section:nth-of-type(n+4), .ideas66 li:nth-child(n+13), .f66 { content-vis
 p.strato { line-height: 1.6; font-weight: 600; margin: 0 0 4px; } details.strato { border-inline-start: 2px solid var(--line); padding-inline-start: 16px; margin-bottom: 24px; } details.strato summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 /* 343: meno trasparenza, niente sfocature. */
 @media (prefers-reduced-transparency: reduce) { *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } .t66, .cta67 { background: var(--bg) !important; } }
+
+/* 494-495: nelle guide un filo d'aria in più tra le righe e righe di circa 70 lettere. */
+.prose :is(p, li), .guide :is(p, li) { line-height: calc(1.6em + 2px); max-width: 70ch; }
+/* 503: una scheda dentro un'altra non ha il doppio bordo, solo un filo sopra. */
+.card .card:not(.warn):not(.notice) { border-width: 1px 0 0; border-radius: 0; padding-inline: 0; box-shadow: none; }
+
+/* 448: didascalie tutte uguali. */
+figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }

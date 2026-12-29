@@ -9,7 +9,7 @@ import{racconta68 as ee,state as Q,adminIdleCheck as ae,esc as i,rpc as g,rpcOr 
       ${a(d("scudo"),"Eventi di sicurezza",o.security_events)}${a(d("sirena"),"Allarmi RLS",o.rls_alarms)}${a(d("interruttori"),"Interruttori spenti",o.flags_off)}</div>
     ${o.emergency_on?`<div class="card warn"><h3>${d("divieto")} Pausa di emergenza accesa: ${i(o.emergency_on)}</h3><p>Spegnila in <a href="#/admin-interruttori">Interruttori</a> quando il problema è risolto (docs/PIANO_GUASTI.md).</p></div>`:""}
     ${o.deadlines_soon?.length?`<div class="card warn"><h3>${d("calendario")} Scadenze entro 30 giorni</h3><ul>${o.deadlines_soon.map(c=>`<li>${i(w(c.due_on))} · ${i(c.title)}</li>`).join("")}</ul></div>`:""}
-    <div class="card"><h3>${d("scoppio")} Crash più frequenti</h3>${o.crash_top.length?`<ul>${o.crash_top.map(c=>`<li><code>${i(c.signature)}</code> × ${c.n}</li>`).join("")}</ul>`:`<p>Nessuno ${d("festa")}</p>`}</div>
+    <div class="card"><h3>${d("scoppio")} Crash più frequenti</h3>${o.crash_top.length?`<ul>${o.crash_top.map(c=>`<li><code translate="no">${i(c.signature)}</code> × ${c.n}</li>`).join("")}</ul>`:`<p>Nessuno ${d("festa")}</p>`}</div>
     <div class="card"><h3>${d("ingranaggio")} Errori delle funzioni</h3>${o.fn_errors_top.length?`<ul>${o.fn_errors_top.map(c=>`<li><strong>${i(c.fn)}</strong> · ${i(c.message)} × ${c.n}</li>`).join("")}</ul>`:`<p>Nessuno ${d("festa")}</p>`}
       <p class="small muted">Un utente ti dà un codice come K7QX2M? Cercalo nei log delle funzioni di Supabase (Edge Functions → Logs) scrivendo il codice nella ricerca.</p></div>
     <div class="card"><h3>${d("sirena")} Regole di accesso cambiate o spente</h3>${l.length?`<table class="table"><tr><th>Quando</th><th>Cosa</th><th>Tabella</th><th>Chi</th></tr>

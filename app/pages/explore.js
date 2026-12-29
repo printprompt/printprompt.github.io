@@ -90,7 +90,7 @@ import{sb as I,state as te,t as r,T as e,esc as u,u as Ke,view as se,$ as n,rpc 
         <input aria-label="${e("Prima e dopo")}" type="range" min="0" max="100" value="50" style="width:100%">${i.caption?`<figcaption class="small muted" translate="no">${u(i.caption)}</figcaption>`:""}</figure>`).join("")}</div>`:""}
     ${S.length&&!ee("lav")?`<h2>${e("I suoi lavori")}</h2><div class="mos67">${S.map(i=>`<img src="${u(U(i.photo_path))}" alt="${u(i.caption||"")}" loading="lazy" data-zoom="${u(U(i.photo_path))}">`).join("")}</div>`:""}
     <h2>${v.length===1?e("1 stampante"):e("{0} stampanti",v.length)}</h2>
-    ${v.length?`<div class="list">${v.map(i=>`<div class="maker">${i.photo_path?`<img class="avatar" style="border-radius:12px" src="${u(U(i.photo_path))}" alt="${e("Foto della stampante")}" data-zoom="${u(U(i.photo_path))}">`:`<div class="avatar">${N("printer")}</div>`}
+    ${v.length?`<div class="list">${v.map(i=>`<div class="maker">${i.photo_path?`<img width="56" height="56" class="avatar" style="border-radius:12px" src="${u(U(i.photo_path))}" alt="${e("Foto della stampante")}" data-zoom="${u(U(i.photo_path))}">`:`<div class="avatar">${N("printer")}</div>`}
       <div class="grow"><strong translate="no">${u(i.nickname||(i.model?i.model.brand+" "+i.model.model:i.model_id))}</strong>${i.model?.status==="pending"?" "+pe(e("Modello in attesa di verifica"),"warn"):""}
       <div class="small muted">${u((i.materials||[]).join(", "))}${i.colors?" · "+e("Colori: {0}",i.colors):""}</div>
       <div class="small">${e("{0} €/ora · {1} €/g",P(i.hourly_rate),P(i.gram_rate,3))}</div>

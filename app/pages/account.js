@@ -42,7 +42,7 @@ import{sb as u,state as x,t,T as a,esc as p,u as D,view as V,$ as s,edge as Ia,r
       <div class="row"><h2 class="grow">${a("Le mie stampanti")}</h2>${N("#/maker/stampante/nuova")?`<a class="btn ghost small" href="#/maker/stampante/nuova">${a("Aggiungi")}</a>`:""}</div>
       ${v.some(o=>o.photo_blocked)?`<div class="notice bad">${a("L'amministratore ha rimosso la foto di una tua stampante, che ora è in pausa. Tocca la matita sulla stampante segnata «Foto rimossa» e caricane una nuova per riattivarla.")}</div>`:v.some(o=>!o.photo_path)?`<div class="notice">${a("Ora ogni stampante deve avere la sua foto. Tocca la matita sulle stampanti segnate «Manca la foto» per aggiungerla.")}</div>`:""}
       ${v.length?`<div class="list">${v.map(o=>`<div class="maker">
-        ${o.photo_path?`<img class="avatar" style="border-radius:12px" src="${p(xa(o.photo_path))}" alt="">`:`<div class="avatar">${X("printer")}</div>`}
+        ${o.photo_path?`<img width="56" height="56" class="avatar" style="border-radius:12px" src="${p(xa(o.photo_path))}" alt="">`:`<div class="avatar">${X("printer")}</div>`}
         <div class="grow"><strong>${D(o.nickname||(o.model?o.model.brand+" "+o.model.model:o.model_id))}</strong>
           <div class="small muted">${D((o.materials||[]).join(", "))} · ${ha(o.hourly_rate)}/h · ${ha(o.gram_rate)}/g</div>
           <div class="row">${o.photo_blocked?H(a("Foto rimossa"),"bad"):o.photo_path?"":H(a("Manca la foto"),"bad")}${o.active?"":H(a("In pausa"))}
@@ -143,7 +143,7 @@ import{sb as u,state as x,t,T as a,esc as p,u as D,view as V,$ as s,edge as Ia,r
   </form>
 
   <div class="card"><h2>${a("Risposte salvate")}</h2><p class="small muted">${a("Frasi che scrivi spesso (prezzi, tempi, materiali): le trovi con un tocco in ogni chat.")}</p>
-    ${m.map(e=>`<div class="row"><span class="grow">${D(e.body)}</span><button class="btn ghost small" data-act="delReply" data-id="${p(e.id)}">✕</button></div>`).join("")}
+    ${m.map(e=>`<div class="row"><span class="grow">${D(e.body)}</span><button aria-label="${a("Elimina")}" class="btn ghost small" data-act="delReply" data-id="${p(e.id)}">✕</button></div>`).join("")}
     <div class="row"><input id="newReply" class="grow" maxlength="500" aria-label="${a("Es. Il PETG costa il 20% in più")}" placeholder="${a("Es. Il PETG costa il 20% in più")}"><button class="btn small" data-act="addReply">${a("Aggiungi")}</button></div></div>
 
   ${n?`
@@ -160,7 +160,7 @@ import{sb as u,state as x,t,T as a,esc as p,u as D,view as V,$ as s,edge as Ia,r
     ${_?`<p class="small">${a("Via fino al {0}",K(_))}</p>`:""}<button class="btn small" data-act="custAway">${a("Salva")}</button></div>
   ${n?`
   <div class="card"><h2>${a("Filamento riciclato o compostabile")}</h2><label class="row"><input type="checkbox" id="eco" ${i.eco?"checked":""}> ${a("Mostra il badge sostenibilità nel tuo profilo.")}</label></div>
-  <div class="card"><h2>${a("Domande frequenti")}</h2><div id="faq">${(i.faq||[]).map((e,c)=>`<div class="row"><span class="grow"><strong>${D(e.q)}</strong><br><span class="small">${D(e.a)}</span></span><button class="btn ghost small" data-act="delFaq" data-id="${c}">✕</button></div>`).join("")}</div>
+  <div class="card"><h2>${a("Domande frequenti")}</h2><div id="faq">${(i.faq||[]).map((e,c)=>`<div class="row"><span class="grow"><strong>${D(e.q)}</strong><br><span class="small">${D(e.a)}</span></span><button aria-label="${a("Elimina")}" class="btn ghost small" data-act="delFaq" data-id="${c}">✕</button></div>`).join("")}</div>
     <input id="fq" maxlength="140" aria-label="${a("Domanda (es. Fate spedizioni?)")}" placeholder="${a("Domanda (es. Fate spedizioni?)")}"><textarea id="fa" maxlength="500" aria-label="${a("Risposta")}" placeholder="${a("Risposta")}"></textarea><button class="btn small" data-act="addFaq">${a("Aggiungi domanda")}</button>
     <p class="small"><a href="#/maker/tariffe">${a("Calcola le tue tariffe")}</a> · <a href="#/maker/inventario">${a("Inventario filamento")}</a> · <a href="#/maker/tutorial">${a("Tutorial per nuovi maker")}</a></p></div>
   <div class="card"><h2>${a("I tuoi orari")}</h2><p class="small muted">${a("I clienti vedono quando rispondi di solito: niente ansia se scrivono la sera.")}</p>
