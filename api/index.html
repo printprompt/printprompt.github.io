@@ -166,7 +166,7 @@ $richiesta = json_decode(curl_exec($c), true);</pre></div></section>
 <section class="ep68 solo68">
 <div><h2 id="niente-doppioni-prove-e-descrizione-per-i-progra">Niente doppioni, prove e descrizione per i programmi</h2>
 <ul>
-<li><b>Niente doppioni:</b> manda l'intestazione <code>Idempotency-Key</code> con un codice tuo, per esempio il numero dell'ordine. Se la rete cade e ripeti la chiamata, ricevi la stessa risposta e non nasce una seconda richiesta.</li>
+<li><b>Niente doppioni:</b> manda l'intestazione <code>Idempotency-Key</code> con un codice tuo, per esempio il numero dell'ordine. Se la rete cade e ripeti la chiamata, ricevi la stessa risposta e non nasce una seconda richiesta. Vale per <code>/requests</code> e per <code>/files</code>.</li>
 <li><b>Chiave di prova:</b> in Profilo → API per negozi spunta "Di prova" sulla chiave. Le richieste vengono controllate come quelle vere, ma non arrivano a nessun maker.</li>
 <li><b>Descrizione OpenAPI:</b> <a href="openapi.json">openapi.json</a>, da aprire con Postman, Insomnia o un generatore di codice.</li>
 </ul></div>

@@ -284,7 +284,19 @@
        }
       }
      }
-    }
+    },
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "description": "Un codice tuo, diverso per ogni file: la stessa chiamata ripetuta entro 24 ore restituisce la prima risposta e non salva il file due volte.",
+      "schema": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 100
+      }
+     }
+    ]
    }
   }
  },

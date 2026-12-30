@@ -1,0 +1,1 @@
+const a=["IT","AT","BE","BG","CY","DE","EE","ES","FI","FR","GR","HR","IE","LT","LU","LV","MT","NL","PT","SI","SK"];function p(o="it"){let n=t=>t;try{const t=new Intl.DisplayNames([o],{type:"region"});n=e=>t.of(e)||e}catch{}const s=a.map(t=>[t,n(t)]);return[s[0],...s.slice(1).sort((t,e)=>t[1].localeCompare(e[1],o))]}export{p};

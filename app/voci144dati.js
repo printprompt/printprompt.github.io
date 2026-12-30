@@ -1,0 +1,1 @@
+export const PAESI144=["IT","AT","BE","BG","CY","DE","EE","ES","FI","FR","GR","HR","IE","LT","LU","LV","MT","NL","PT","SI","SK"];export function paesi144(o="it"){let n=t=>t;try{const t=new Intl.DisplayNames([o],{type:"region"});n=e=>t.of(e)||e}catch{}const r=PAESI144.map(t=>[t,n(t)]);return[r[0],...r.slice(1).sort((t,e)=>t[1].localeCompare(e[1],o))]}
