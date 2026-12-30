@@ -28,7 +28,7 @@ import{sb as S,state as A,t as n,T as o,esc as d,rpc as k,rpcOr as u,toast as g,
         ${m?`<div style="width:110px">${m}<p class="small">${o("Recensione su Google")}</p></div>`:""}</div>
       ${i?.material?`<p class="small">${o("Fatto in {0}.",n(i.material))} ${o(cura329(i.material))}</p>`:""}
       <p class="small muted">printpromptapp.com</p></div>
-    <div class="row wrap no-print"><button class="btn stampa143" id="pr">${v("printer")} ${o("Stampa")}</button>
+    <div class="row wrap no-print"><button class="btn stampa143" id="pr">${v("printer")} ${o("Stampa la pagina")}</button>
       ${a.google?"":`<a class="btn ghost" href="#/maker/google">${o("Aggiungi il link della scheda Google")}</a>`}</div>`),r("pr").onclick=()=>window.print()}export async function googleReviewPage(){if(T())return;const e=await u("my_google_review56",{},null);x(n("Recensioni su Google"),"#/altro",`<p class="muted">${o("Dopo una consegna andata bene (4 o 5 stelle su PrintPrompt) il cliente vede un link alla tua scheda Google. Il link è anche nel biglietto per il pacco.")}</p>
     <div class="card"><label>${o("Link «Chiedi recensioni» della tua scheda Google")} <input id="u" value="${d(e||"")}" placeholder="https://g.page/r/…/review"></label>
       <p class="small muted">${o("Lo trovi nel profilo dell'attività su Google: Chiedi recensioni → Copia link.")}</p>
