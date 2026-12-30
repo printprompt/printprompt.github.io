@@ -1738,3 +1738,7 @@ button.chip[aria-pressed="true"]::after { content: "✕"; position: absolute; ri
 /* 247: il piè di pagina parte sotto lo schermo: quando arrivano dati, foto e consigli non salta più sotto gli occhi */
 @media screen { #view { min-height: 100vh; min-height: 100dvh; } }
 @media screen { main #makers:empty, main #makers:has(> .load66) { min-height: 70vh; } }
+
+/* 141 · codice della consegna condivisa e storia di un ordine */
+.codice141 { font-size: var(--t-xl, 24px); letter-spacing: .12em; }
+.storia141 { padding-inline-start: 32px; } .storia141 li { margin: 8px 0; }
