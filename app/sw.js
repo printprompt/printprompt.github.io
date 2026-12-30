@@ -1,1 +1,142 @@
-const CACHE="printprompt-web-v77",ENGINE="printprompt-openscad-2025.01",SHELL=["./","./index.html","./offline.html","./bozze58.js","./soldichiaridati.js","./bozze92.js","./cercare93dati.js","./creare97dati.js","./pages/creare97.js","./boot.js","./vendor/supabase.js","./vendor/firebase.js","./vendor/maplibre-gl.js","./vendor/maplibre-gl.css","./app.css","./avvio81.js","./torna82dati.js","./telefono100dati.js","./telefono100.js","./esplora81.js","./glossario81.js","./grafica70.css","./pulito70.js","./ovunque70.js","./filevero70.js","./ritaglia70.js","./capisci70.js","./pages/chat.js","./app.js","./icons.js","./foto.js","./ui66.js","./ui67.js","./moto69.js","./moto69.css","./comandi69.js","./viaggio69.js","./chat69.js","./pezzo69.js","./geo69.js","./prove69.js","./foto69.js","./numeri69.js","./scene69.js","./giochi69.js","./disegni69.js","./ordini69.js","./suoni69.js","./sorprese69.js","./feste69.js","./sorprese69.css","./gira69.js","./conti69.js","./stile69.js","./nuovo69.css","./passo69.js","./icona69.js","./velocita69.js","./modello69.js","./conti3d69.js","./conti3d-worker.js","./comodo69.js","./comodo69.css","./copri69.js","./impronta69.js","./facile69.js","./idee67.js","./idee66.js","./idee64.js","./gl66.js","./fonts/inter.woff2","./fonts/space_grotesk.woff2","./core.js","./push.js","./crash.js","./uso57.js","./estimate.js","./guides.json","./pages/explore.js","./pages/extra61.js","./pages/maker67.js","./pages/extra52.js","./pages/requests.js","./pages/order.js","./pages/create.js","./creare78dati.js","./stile70.js","./creare78.css","./assistenza79.css","./pages/assistenza79.js","./ricambi79dati.js","./aiuto79dati.js","./pages/maker.js","./pages/community.js","./pages/maker2.js","./pages/extra59.js","./pages/extra60.js","./ui60.js","./rifiniture134.js","./tocchi135.js","./funzioni139.js","./voci141.js","./pages/voci141.js","./voci141dati.js","./disegno139.js","./pages/esempio294.js","./pages/banco138.js","./pages/lite195.js","./lezioni208.js","./controlli328.js","./listino135.js","./ui62.js","./emoji64.js","./feste64.js","./sito64.js","./annunci64.js","./calc65.js","./aiuto65.js","./pages/progetti65.js","./pages/ordini65.js","./pages/lavoro65.js","./adminmappa64.js","./pages/esplora64.js","./util62.js","./rapporti62.js","./calc62.js","./pages/tools62.js","./pages/sfoglia.js","./ai.js","./scad.js","./scad-worker.js","./stl.js","./normali03dati.js","./lavoro74dati.js","./stlcheck.js","./mp4clean.js","./native.js","./formats.js","./live.js","./embed.js","./idee.js","./aiphoto.js","./slicing.js","./layers.js","./slice-worker.js","./sliceui.js","./occt-worker.js","./pages/account.js","./pages/lists.js","./config.js","./i18n.js","./slicer.js","./i18n/en.json","./i18n/es.json","./i18n/fr.json","./i18n/de.json","./i18n/server.json","../icon.svg","./attrezzi68.js","./banco68.js","./bobine68.js","./disegni68.js","./disegni68parole.js","./foto3d68.js","./mappa68.js","./pages/account68.js","./pages/acquisti68.js","./pages/aiuto68.js","./pages/casa68.js","./pages/community68.js","./pages/maker68.js","./pages/oggi68.js","./pages/strumenti68.js","./pagine68.js","./pezzi68.js","./ui68.js","./accordo72carta.js","./accordo72dati.js","./affidabile80dati.js","./metodi83dati.js","./pagamento80.js","./foto68.js","./foto68dati.js"];self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(s=>s.addAll(SHELL)).then(()=>self.skipWaiting()))}),self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(s=>Promise.all(s.filter(t=>t!==CACHE&&t!==ENGINE&&t!=="printprompt-prefs"&&t!=="printprompt-share").map(t=>caches.delete(t)))).then(()=>self.clients.claim()))});async function trimCache(){const e=await caches.open(CACHE),s=await e.keys();s.length>250&&await Promise.all(s.slice(SHELL.length,SHELL.length+s.length-250).map(t=>e.delete(t)))}self.addEventListener("fetch",e=>{const s=new URL(e.request.url);if(e.request.method==="POST"&&s.origin===location.origin&&s.pathname.endsWith("/share-target")){e.respondWith((async()=>{const t=await e.request.formData().catch(()=>null),n=t?.get("file"),i=new URLSearchParams;for(const o of["title","text","url"])t?.get(o)&&i.set(o,String(t.get(o)).slice(0,500));return n&&typeof n!="string"&&n.size<=50*1048576&&await(await caches.open("printprompt-share")).put("shared-file",new Response(n,{headers:{"Content-Type":n.type||"application/octet-stream","x-name":encodeURIComponent(n.name||"modello.stl")}})),n&&typeof n!="string"&&n.size>50*1048576&&i.set("grande","1"),Response.redirect("./#/condividi"+(i.toString()?"?"+i:""),303)})());return}if(!(e.request.method!=="GET"||s.origin!==location.origin)){if(s.pathname.includes("/openscad/")||s.pathname.includes("/occt/")){e.respondWith(caches.open(ENGINE).then(t=>t.match(e.request).then(n=>n||fetch(e.request).then(i=>(i.ok&&t.put(e.request,i.clone()),i)))));return}if(/\/img\/(idee|vere|admin)\/[^/]+\.webp$/.test(s.pathname)&&(e.request.headers.get("accept")||"").includes("image/avif")){const t=e.request.url.replace(/\.webp(?=$|\?)/,".avif"),n=(i,o,p)=>(p.ok&&i.put(o,p.clone()),p);e.respondWith(caches.open(CACHE).then(async i=>await i.match(t)||await i.match(e.request)||fetch(t).then(o=>{if(!o.ok)throw new Error("manca");return n(i,t,o)}).catch(()=>fetch(e.request).then(o=>n(i,e.request,o)))));return}if(/\/(vendor|fonts|img\/admin|img\/idee)\//.test(s.pathname)){e.respondWith(caches.open(CACHE).then(t=>t.match(e.request).then(n=>n||fetch(e.request).then(i=>(i.ok&&t.put(e.request,i.clone()),i)))));return}e.respondWith(fetch(e.request).then(t=>{if(t.ok&&t.type==="basic"){const n=t.clone();e.waitUntil(caches.open(CACHE).then(i=>i.put(e.request,n)).then(trimCache).catch(()=>{}))}return t}).catch(()=>caches.match(e.request).then(t=>t||(e.request.mode==="navigate"?caches.match("./index.html").then(n=>n||caches.match("./offline.html")):void 0)).then(t=>t||new Response("",{status:504,statusText:"Offline"}))))}});const PREFS="printprompt-prefs";async function readPrefs(){try{const e=await(await caches.open(PREFS)).match("./__prefs");return e?await e.json():{}}catch{return{}}}async function loadJson(e){try{const s=await caches.match(e)||await fetch(e);return s&&s.ok!==!1?await s.json():null}catch{return null}}function makeTr(e,s){const t=(a,r)=>String(a).replace(/\{(\d)\}/g,(c,l)=>r[+l]!=null?String(r[+l]):c),n=(a,...r)=>t(e&&e[a]||a,r),i=new Set(s||[]),o=e?Object.keys(e).filter(a=>a.includes("{")&&i.has(a)).sort((a,r)=>r.length-a.length).map(a=>[new RegExp("^"+a.split(/(\{\d\})/).map(r=>/^\{\d\}$/.test(r)?"([\\s\\S]+?)":r.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("")+"$"),e[a]]):[];return{tr:n,trServer:a=>{if(!e||!a)return a||"";if(e[a])return e[a];for(const[r,c]of o){const l=String(a).match(r);if(l)return t(c,l.slice(1))}return a}}}async function showPush(e){const s=e&&e.type;if(!s)return;const t=e.id||"",n=await readPrefs();if(s==="request"&&(n.muted||[]).some(f=>{const[d,u]=String(f).split("|");return d===t&&(!+u||+u>Date.now())}))return;const i=["en","es","fr","de"].includes(n.lang)?n.lang:"it",[o,p]=i==="it"?[null,null]:await Promise.all([loadJson(`./i18n/${i}.json`),loadJson("./i18n/server.json")]),{tr:a,trServer:r}=makeTr(o,p);let c,l,j;if(s==="open"?(c=a("Nuova richiesta aperta vicino a te"),l=r(e.body),j="#/aperte"):s==="offer_expiring"?(c=a("Offerta in scadenza"),l=a("Un'offerta da {0} scade tra meno di 3 ore: rispondi in chat.",e.body||""),j="#/chat/"+t):s==="notice"?(c=r(e.title)||"PrintPrompt",l=a("Tocca per leggere l'avviso nel Profilo."),j="#/profilo"):(c=a(e.title||"PrintPrompt"),l=r(e.body),j="#/chat/"+t),(await self.clients.matchAll({type:"window",includeUncontrolled:!0})).some(f=>f.focused&&f.visibilityState==="visible"&&new URL(f.url).hash.split("?")[0]===j))return;const h=s==="notice"&&e.stop==="1"&&/^[0-9a-f-]{36}$/.test(t);await self.registration.showNotification(c,{body:l,tag:s+":"+t,renotify:!0,silent:e.silent==="1",icon:"./icon-192.png",lang:i,data:{hash:j,type:s,...h?{ferma:"#/spegni-avviso/"+t}:{},token:e.token||"",lang:i,tema:/^[a-z]{3,20}$/.test(e.topic||"")?e.topic:""},.../^https:\/\/[a-z0-9]+\.supabase\.co\/storage\//.test(e.image||"")?{image:e.image}:{},.../^[0-9a-f]{48}$/.test(e.token||"")?{requireInteraction:!0,actions:[{action:"si",title:a("Va bene")},{action:"no",title:a("Preferisco no")}]}:h?{actions:[{action:"basta",title:a("Non mandarmi più questo tipo")}]}:s==="request"?{actions:[{action:"r-ok",title:a("Va bene")},{action:"r-domani",title:a("Domani")}]}:{}})}self.addEventListener("push",e=>{let s={};try{s=e.data?e.data.json():{}}catch{s={}}e.waitUntil(showPush(s.data||s))});async function answerDate(e,s){const[t,n]=await Promise.all([e.lang==="it"?null:loadJson(`./i18n/${e.lang}.json`),fetch("./config.js").then(c=>c.text())]),{tr:i}=makeTr(t,[]),o=/SUPABASE_URL = "([^"]+)"/.exec(n)[1],p=/SUPABASE_KEY = "([^"]+)"/.exec(n)[1],a=await fetch(o+"/rest/v1/rpc/action_use69",{method:"POST",headers:{apikey:p,"content-type":"application/json"},body:JSON.stringify({p_token:e.token,p_yes:s})}).catch(()=>null),r=a&&a.ok;await self.registration.showNotification(i(r?s?"Data nuova confermata":"Risposta mandata: resta la data di prima":"Risposta non inviata"),{body:r?"":i("Apri la chat e riprova."),tag:"risposta69",icon:"./icon-192.png",lang:e.lang,data:{hash:e.hash}})}self.addEventListener("notificationclick",e=>{e.notification.close();const s=e.notification.data||{},t=e.action==="basta"&&s.ferma||s.hash||"#/";if(["si","no"].includes(e.action)&&s.token){e.waitUntil(answerDate(s,e.action==="si"));return}const n=e.action==="r-ok"?"?scrivi=ok":e.action==="r-domani"?"?scrivi=domani":"";e.waitUntil((async()=>{const o=(await self.clients.matchAll({type:"window",includeUncontrolled:!0})).find(p=>p.url.startsWith(self.registration.scope));if(o){await o.focus().catch(()=>{}),o.postMessage({type:"pp-open",hash:t+n,avviso:s.type||"",tema:s.tema||""});return}await self.clients.openWindow(self.registration.scope+(s.type?"?avviso="+s.type+(s.tema?"&tema="+s.tema:""):"")+t+n)})())});
+// PrintPrompt web: rende il sito installabile e lo apre anche con rete debole.
+// Le pagine del sito si prendono prima dalla rete (sempre aggiornate) e, se manca, dalla copia salvata.
+// I dati (Supabase) e le mappe non vengono mai salvati qui.
+const CACHE = "printprompt-web-v78";
+const ENGINE = "printprompt-openscad-2025.01";   // il motore 3D resta anche quando il sito si aggiorna
+const SHELL = ["./", "./index.html", "./offline.html", "./boot.js", "./vendor/supabase.js", "./app.css", "./grafica70.css", "./moto69.css", "./voci143.css", "./fonts/inter.woff2",
+  "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-eg2baazv.js", "./p-630bx3xb.js", "./p-kllq1qy6.js", "./p-wskdvwjn.js", "./p-r3dehp36.js", "./p-l8l30ki1.js",
+  "./p-e5fcff24.js", "./p-koziwba6.js", "./p-ka2wrmv6.js"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ENGINE && k !== "printprompt-prefs" && k !== "printprompt-share").map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+async function trimCache() {
+  const c = await caches.open(CACHE), keys = await c.keys();
+  if (keys.length > 250) await Promise.all(keys.slice(SHELL.length, SHELL.length + keys.length - 250).map((k) => c.delete(k)));
+}
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  // Migliorie 55 (40): "Condividi → PrintPrompt" dal telefono (Web Share Target). Il file resta qui finché la pagina lo prende.
+  if (e.request.method === "POST" && url.origin === location.origin && url.pathname.endsWith("/share-target")) {
+    e.respondWith((async () => {
+      const form = await e.request.formData().catch(() => null);
+      const f = form?.get("file");
+      const q = new URLSearchParams();
+      for (const k of ["title", "text", "url"]) if (form?.get(k)) q.set(k, String(form.get(k)).slice(0, 500));
+      if (f && typeof f !== "string" && f.size <= 50 * 1048576) {
+        const c = await caches.open("printprompt-share");
+        await c.put("shared-file", new Response(f, { headers: { "Content-Type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name || "modello.stl") } }));
+      }
+      if (f && typeof f !== "string" && f.size > 50 * 1048576) q.set("grande", "1");   // 61 (23): la pagina lo dice
+      return Response.redirect("./#/condividi" + (q.toString() ? "?" + q : ""), 303);
+    })());
+    return;
+  }
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;   // solo i file del sito
+  // il motore 3D (11 MB) non cambia: si scarica una volta e poi si prende dalla copia salvata
+  if (url.pathname.includes("/openscad/") || url.pathname.includes("/occt/")) {
+    e.respondWith(caches.open(ENGINE).then((c) => c.match(e.request).then((r) => r || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    return;
+  }
+  // Migliorie 69 (279): a chi apre AVIF arriva la copia più leggera; se manca, la foto WebP di sempre
+  if (/\/img\/(idee|vere|admin)\/[^/]+\.webp$/.test(url.pathname) && (e.request.headers.get("accept") || "").includes("image/avif")) {
+    const leggera = e.request.url.replace(/\.webp(?=$|\?)/, ".avif"), tieni = (c, k, res) => { if (res.ok) c.put(k, res.clone()); return res; };
+    e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(leggera)) || (await c.match(e.request)) || fetch(leggera).then((res) => { if (!res.ok) throw new Error("manca"); return tieni(c, leggera, res); }).catch(() => fetch(e.request).then((res) => tieni(c, e.request, res)))));
+    return;
+  }
+  // Migliorie 61 (88): librerie, caratteri e foto dell'admin cambiano solo con la versione qui sopra, quindi prima la copia salvata
+  if (/\/(vendor|fonts|img\/admin|img\/idee)\//.test(url.pathname)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((r) => r || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    return;
+  }
+  e.respondWith(
+    fetch(e.request)
+      // Migliorie 61 (10, 87): si salvano solo le risposte buone, al massimo 250 file
+      .then((res) => {
+        if (res.ok && res.type === "basic") { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)).then(trimCache).catch(() => { /* voluto: memoria del browser spenta o piena */ })); }
+        return res;
+      })
+      // 58 (105): senza rete e senza copia salvata, una pagina chiara invece di quella del browser
+      .catch(() => caches.match(e.request).then((r) => r || (e.request.mode === "navigate" ? caches.match("./index.html").then((i) => i || caches.match("./offline.html")) : undefined))
+        .then((r) => r || new Response("", { status: 504, statusText: "Offline" })))
+  );
+});
+
+// ---------------------------------------------------------------- 117 · avvisi (come Push.show nell'app)
+// La funzione "push" manda solo dati, con i testi in italiano: qui li traduciamo nella lingua scelta sul sito.
+const PREFS = "printprompt-prefs";
+async function readPrefs() {
+  try { const r = await (await caches.open(PREFS)).match("./__prefs"); return r ? await r.json() : {}; } catch (_) { return {}; }
+}
+async function loadJson(url) {
+  try { const r = (await caches.match(url)) || (await fetch(url)); return r && r.ok !== false ? await r.json() : null; } catch (_) { return null; }
+}
+function makeTr(table, server) {
+  const fill = (s, args) => String(s).replace(/\{(\d)\}/g, (m, i) => (args[+i] != null ? String(args[+i]) : m));
+  const tr = (key, ...args) => fill((table && table[key]) || key, args);
+  const known = new Set(server || []);
+  const pats = table ? Object.keys(table).filter((k) => k.includes("{") && known.has(k)).sort((a, b) => b.length - a.length)
+    .map((k) => [new RegExp("^" + k.split(/(\{\d\})/).map((x) => (/^\{\d\}$/.test(x) ? "([\\s\\S]+?)" : x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("") + "$"), table[k]]) : [];
+  const trServer = (text) => {
+    if (!table || !text) return text || "";
+    if (table[text]) return table[text];
+    for (const [re, tpl] of pats) { const m = String(text).match(re); if (m) return fill(tpl, m.slice(1)); }
+    return text;
+  };
+  return { tr, trServer };
+}
+async function showPush(d) {
+  const type = d && d.type;
+  if (!type) return;
+  const id = d.id || "";
+  const pr = await readPrefs();
+  if (type === "request" && (pr.muted || []).some((x) => { const [m, until] = String(x).split("|"); return m === id && (!+until || +until > Date.now()); })) return;   // chat silenziata
+  const lang = ["en", "es", "fr", "de"].includes(pr.lang) ? pr.lang : "it";
+  const [table, server] = lang === "it" ? [null, null] : await Promise.all([loadJson(`./i18n/${lang}.json`), loadJson("./i18n/server.json")]);
+  const { tr, trServer } = makeTr(table, server);
+  let title, body, hash;
+  if (type === "open") { title = tr("Nuova richiesta aperta vicino a te"); body = trServer(d.body); hash = "#/aperte"; }
+  else if (type === "offer_expiring") { title = tr("Offerta in scadenza"); body = tr("Un'offerta da {0} scade tra meno di 3 ore: rispondi in chat.", d.body || ""); hash = "#/chat/" + id; }
+  else if (type === "notice") { title = trServer(d.title) || "PrintPrompt"; body = tr("Tocca per leggere l'avviso nel Profilo."); hash = "#/profilo"; }
+  else { title = tr(d.title || "PrintPrompt"); body = trServer(d.body); hash = "#/chat/" + id; }
+  // chi ha già quella chat aperta davanti non ha bisogno dell'avviso
+  const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  if (wins.some((c) => c.focused && c.visibilityState === "visible" && new URL(c.url).hash.split("?")[0] === hash)) return;
+  const ferma = type === "notice" && d.stop === "1" && /^[0-9a-f-]{36}$/.test(id);   // 72 (444)
+  await self.registration.showNotification(title, {
+    body, tag: type + ":" + id, renotify: true, silent: d.silent === "1", icon: "./icon-192.png", lang, data: { hash, type, ...(ferma ? { ferma: "#/spegni-avviso/" + id } : {}), token: d.token || "", lang, tema: /^[a-z]{3,20}$/.test(d.topic || "") ? d.topic : "" },
+    // 69 (253, 254): la foto del pezzo e la risposta a una data nuova, senza aprire il sito
+    ...(/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\//.test(d.image || "") ? { image: d.image } : {}),
+    ...(/^[0-9a-f]{48}$/.test(d.token || "") ? { requireInteraction: true, actions: [{ action: "si", title: tr("Va bene") }, { action: "no", title: tr("Preferisco no") }] } : ferma ? { actions: [{ action: "basta", title: tr("Non mandarmi più questo tipo") }] } : type === "request" ? { actions: [{ action: "r-ok", title: tr("Va bene") }, { action: "r-domani", title: tr("Domani") }] } : {}),   // 336
+  });
+}
+self.addEventListener("push", (e) => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (_) { p = {}; }
+  e.waitUntil(showPush(p.data || p));   // Firebase: { data: {...}, from, ... }
+});
+/** 69 (253): risponde con il codice usa e getta arrivato nell'avviso, anche se il sito è chiuso. */
+async function answerDate(data, yes) {
+  const [table, conf] = await Promise.all([data.lang === "it" ? null : loadJson(`./i18n/${data.lang}.json`), fetch("./config.js").then((r) => r.text())]), { tr } = makeTr(table, []);
+  const url = /SUPABASE_URL = "([^"]+)"/.exec(conf)[1], key = /SUPABASE_KEY = "([^"]+)"/.exec(conf)[1];
+  const r = await fetch(url + "/rest/v1/rpc/action_use69", { method: "POST", headers: { apikey: key, "content-type": "application/json" }, body: JSON.stringify({ p_token: data.token, p_yes: yes }) }).catch(() => null);
+  const ok = r && r.ok;
+  await self.registration.showNotification(ok ? tr(yes ? "Data nuova confermata" : "Risposta mandata: resta la data di prima") : tr("Risposta non inviata"), { body: ok ? "" : tr("Apri la chat e riprova."), tag: "risposta69", icon: "./icon-192.png", lang: data.lang, data: { hash: data.hash } });
+}
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const dati = e.notification.data || {}, hash = (e.action === "basta" && dati.ferma) || dati.hash || "#/";
+  if (["si", "no"].includes(e.action) && dati.token) { e.waitUntil(answerDate(dati, e.action === "si")); return; }
+  // 336: la risposta rapida apre la chat con il testo già scritto: la manda la persona, con la sua sessione
+  const meta = e.action === "r-ok" ? "?scrivi=ok" : e.action === "r-domani" ? "?scrivi=domani" : "";
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const w = wins.find((c) => c.url.startsWith(self.registration.scope));
+    if (w) { await w.focus().catch(() => { /* voluto: se non riesce la pagina va avanti */ }); w.postMessage({ type: "pp-open", hash: hash + meta, avviso: dati.type || "", tema: dati.tema || "" }); return; }
+    await self.clients.openWindow(self.registration.scope + (dati.type ? "?avviso=" + dati.type + (dati.tema ? "&tema=" + dati.tema : "") : "") + hash + meta);   // 69 (256): il sito conta gli avvisi aperti
+  })());
+});
