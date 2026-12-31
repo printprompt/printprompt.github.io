@@ -1,11 +1,11 @@
 // PrintPrompt web: rende il sito installabile e lo apre anche con rete debole.
 // Le pagine del sito si prendono prima dalla rete (sempre aggiornate) e, se manca, dalla copia salvata.
 // I dati (Supabase) e le mappe non vengono mai salvati qui.
-const CACHE = "printprompt-web-v78";
+const CACHE = "printprompt-web-v79";
 const ENGINE = "printprompt-openscad-2025.01";   // il motore 3D resta anche quando il sito si aggiorna
-const SHELL = ["./", "./index.html", "./offline.html", "./boot.js", "./vendor/supabase.js", "./app.css", "./grafica70.css", "./moto69.css", "./voci143.css", "./fonts/inter.woff2",
-  "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-caxv6oyz.js", "./p-b3hcg5a0.js", "./p-h1j2dgzq.js", "./p-f9y8sinw.js", "./p-dlns2kww.js", "./p-dzf5j5gm.js",
-  "./p-hg5lxwfh.js", "./p-dx8b1nfk.js", "./p-getady30.js", "./p-koziwba6.js", "./p-edff2z6u.js"];
+const SHELL = ["./", "./index.html", "./offline.html", "./boot.js", "../stili/scegli.js", "./vendor/supabase.js", "./app.css", "./grafica70.css", "./moto69.css", "./voci143.css",
+  "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-b6b4cn41.js", "./p-f3yuzn2k.js", "./p-izezgzbz.js", "./p-ofk1sp1m.js",
+  "./p-dlns2kww.js", "./p-nrb83qwx.js", "./p-hg5lxwfh.js", "./p-cnpxoj2g.js", "./p-fkz57047.js", "./p-koziwba6.js", "./p-jowq6deq.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

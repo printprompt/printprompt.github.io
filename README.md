@@ -19,4 +19,4 @@ Pubblicato su GitHub Pages: https://printpromptapp.com
 - `admin/`: rimanda al pannello admin dentro l'app web
 - `.nojekyll`: dice a GitHub di pubblicare i file così come sono
 
-Ultima versione inviata: PrintPrompt cb73245, 30 dicembre 2026.
+Ultima versione inviata: PrintPrompt 247bfc5, 31 dicembre 2026.
