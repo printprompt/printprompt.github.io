@@ -4,8 +4,8 @@
 const CACHE = "printprompt-web-v79";
 const ENGINE = "printprompt-openscad-2025.01";   // il motore 3D resta anche quando il sito si aggiorna
 const SHELL = ["./", "./index.html", "./offline.html", "./boot.js", "../stili/scegli.js", "./vendor/supabase.js", "./app.css", "./grafica70.css", "./moto69.css", "./voci143.css",
-  "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-bvelm6v2.js", "./p-iwq9w5x6.js", "./p-hf1hkkcs.js", "./p-dn4hew92.js",
-  "./p-dlns2kww.js", "./p-dlcc80d7.js", "./p-hg5lxwfh.js", "./p-npgc4zqu.js", "./p-euu5g19r.js", "./p-koziwba6.js", "./p-im6vg9kr.js"];
+  "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-ccdjg2dg.js", "./p-5sapgjbs.js", "./p-ooq6a07i.js", "./p-jv6xic4x.js",
+  "./p-dlns2kww.js", "./p-ixl3dngj.js", "./p-hg5lxwfh.js", "./p-gm1tfnyi.js", "./p-m5uouogd.js", "./p-koziwba6.js", "./p-c5oh3fr6.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
