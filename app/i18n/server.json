@@ -2024,5 +2024,9 @@
  "Ritiro fissato: {0}",
  "Risposta automatica: sono in ferie fino al {0}.",
  "Offerta accettata automaticamente: {0}",
- "Ristampa della richiesta del {0}"
+ "Ristampa della richiesta del {0}",
+ "Nessun account con l'email {0}.",
+ "L'autorità ha chiesto di aspettare: si può avvisare dal {0}.",
+ "Puoi avere al massimo {0} foto nella galleria: togline una prima{1}.",
+ "La vetrina può avere al massimo {0} oggetti{1}."
 ]
