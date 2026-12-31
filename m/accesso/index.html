@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintPrompt</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<script src="../../stili/scegli.js"></script>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<main id="main" class="page"><article class="card prose"><h1 id="h">Torna all'app</h1><p id="p">Hai fatto l'accesso. Tocca il pulsante per tornare in PrintPrompt.</p><p><a class="btn" id="a" href="../../app/">Apri l'app</a></p></article></main>
+<script>
+// Voce 191: di solito questa pagina non si vede, Android apre subito l'app. Se succede, il codice passa all'app con il pulsante e sparisce dall'indirizzo.
+(function () {
+  var T = { en: ["Back to the app", "You're signed in. Tap the button to go back to PrintPrompt.", "Open the app"], es: ["Vuelve a la app", "Ya has entrado. Toca el botón para volver a PrintPrompt.", "Abrir la app"],
+    fr: ["Retourne dans l'appli", "C'est bon. Touche le bouton pour revenir dans PrintPrompt.", "Ouvrir l'appli"], de: ["Zurück zur App", "Du bist angemeldet. Tippe auf den Knopf, um zu PrintPrompt zurückzukehren.", "App öffnen"] };
+  var l = (navigator.language || "it").slice(0, 2), t = T[l] || (l === "it" ? null : T.en), c = new URLSearchParams(location.search).get("code") || "";
+  if (t) { document.documentElement.lang = T[l] ? l : "en"; document.getElementById("h").textContent = t[0]; document.getElementById("p").textContent = t[1]; document.getElementById("a").textContent = t[2]; }
+  if (/^[\w-]{10,200}$/.test(c)) document.getElementById("a").href = "printprompt://login?code=" + encodeURIComponent(c);
+  history.replaceState(null, "", location.pathname);
+})();
+</script>
+</body>
+</html>

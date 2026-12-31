@@ -40,7 +40,7 @@
   <p class="muted">Se qualcosa è rosso da più di qualche minuto scrivici dalla <a href="../app/#/aiuto">Guida dell'app</a>. <a href="../app/">Apri PrintPrompt</a></p>
 <!--68--><script type="module" src="../pagine68.js"></script><!--/68--></main>
 <!--109--></div><!--/109--><footer class="foot f66">
-  <div class="cols66"><nav aria-label="Per chi cerca"><h2>Per chi cerca</h2><a href="../it/idee.html">Cosa posso farmi stampare?</a><a href="../app/?lang=it#/">Trova un maker</a><a href="../app/?lang=it#/crea">Crea con l&#x27;AI</a><a href="../app/?lang=it#/materiali">Guida ai materiali</a><a href="../it/ricambi.html">Ricambi</a><a href="../it/aziende.html">Per le aziende</a></nav><nav aria-label="Per i maker"><h2>Per i maker</h2><a href="../it/diventa-maker.html">Diventa maker</a><a href="../it/calcolatrici.html">Calcolatrici per la stampa 3D</a><a href="../it/dizionario.html">Dizionario</a><a href="../app/?lang=it#/pubblicita">Fai pubblicità su PrintPrompt</a></nav><nav aria-label="Aiuto e regole"><h2>Aiuto e regole</h2><a href="../app/?lang=it#/aiuto">Aiuto</a><a href="../it/privacy.html">Informativa privacy</a><a href="../it/termini.html">Condizioni d&#x27;uso</a><a href="../it/crediti.html">Crediti delle foto</a><a href="../it/elimina-account.html">Eliminare l&#x27;account e i dati</a></nav></div>
+  <div class="cols66"><nav aria-label="Per chi cerca"><h2>Per chi cerca</h2><a href="../it/idee.html">Cosa posso farmi stampare?</a><a href="../app/?lang=it#/">Trova un maker</a><a href="../app/?lang=it#/crea">Crea con l&#x27;AI</a><a href="../app/?lang=it#/materiali">Guida ai materiali</a><a href="../it/ricambi.html">Ricambi</a><a href="../it/aziende.html">Per le aziende</a></nav><nav aria-label="Per i maker"><h2>Per i maker</h2><a href="../it/diventa-maker.html">Diventa maker</a><a href="../it/calcolatrici.html">Calcolatrici per la stampa 3D</a><a href="../it/dizionario.html">Dizionario</a><a href="../app/?lang=it#/pubblicita">Fai pubblicità su PrintPrompt</a></nav><nav aria-label="Aiuto e regole"><h2>Aiuto e regole</h2><a href="../app/?lang=it#/aiuto">Aiuto</a><a href="../it/privacy.html">Informativa privacy</a><a href="../it/termini.html">Condizioni d&#x27;uso</a><a href="../it/sicurezza.html">Sicurezza</a><a href="../it/crediti.html">Crediti delle foto</a><a href="../it/elimina-account.html">Eliminare l&#x27;account e i dati</a></nav></div>
   <p>PrintPrompt è un progetto di Simone Mancini, in fase di prova.</p>
   <p>Contatti: <a href="mailto:printprompt.app@gmail.com">printprompt.app@gmail.com</a></p>
   <p>Queste pagine non usano cookie né statistiche. Nella web app le statistiche sono anonime e le spegni quando vuoi.</p>
@@ -54,9 +54,8 @@ const CHECKS = [
       const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/service_status`, {
         method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" }, body: "{}" });
       if (!r.ok) throw new Error("errore " + r.status);
-      const s = await r.json();
-      window.__status = s;
-      return { ok: true, note: `${Math.round(performance.now() - t)} ms · ${s.makers_active} maker attivi · ${s.requests_24h} richieste nelle ultime 24 ore` };
+      window.__status = await r.json();
+      return { ok: true, note: `${Math.round(performance.now() - t)} ms` };
   } },
   { name: "Avvisi automatici (ogni 15 minuti)", run: async () => {
       const s = window.__status;

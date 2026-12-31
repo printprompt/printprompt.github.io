@@ -15,11 +15,25 @@ import base64, json, os, stat, tempfile, traceback, urllib.error, urllib.request
 import adsk.core
 import adsk.fusion
 
-API = "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/files"
 KEY_FILE = os.path.join(os.path.expanduser("~"), ".printprompt_key")
 CMD_ID = "PrintPromptSend"
 PANEL_ID = "SolidScriptsAddinsPanel"
 handlers = []
+
+
+API_DI_SERIE = "https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1"
+
+
+def indirizzo():
+    """L'indirizzo dell'API si legge dal sito, così se un giorno cambia questo file continua a funzionare. Vale solo un indirizzo di PrintPrompt."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://printpromptapp.com/api/indirizzo.json", headers={"User-Agent": "PrintPrompt-Plugin/2"}), timeout=8) as r:
+            u = str(json.loads(r.read(2000).decode("utf-8")).get("api", ""))
+        if u.startswith(("https://xedohxavgzvzupabnawr.supabase.co/", "https://printpromptapp.com/", "https://api.printpromptapp.com/")):
+            return u.rstrip("/")
+    except Exception:
+        pass
+    return API_DI_SERIE
 
 
 def _key(ui):
@@ -74,7 +88,7 @@ def _send(app, ui):
         ui.messageBox("Il file supera i 30 MB: riduci la qualità della mesh.", "PrintPrompt")
         return
     body = json.dumps({"file_name": name, "file_base64": base64.b64encode(data).decode("ascii"), "source": "fusion"}).encode("utf-8")
-    req = urllib.request.Request(API, data=body, method="POST",
+    req = urllib.request.Request(indirizzo() + "/files", data=body, method="POST",
                                  headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": "PrintPrompt-Fusion/1"})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:

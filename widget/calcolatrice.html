@@ -4,27 +4,44 @@
 <meta name="description" content="Calcolatrice da incorporare: quanto costa farsi stampare un pezzo in 3D, in base a peso, tempo e materiale.">
 <link rel="canonical" href="https://printpromptapp.com/widget/calcolatrice.html">
 <style>
-:root{color-scheme:light dark}
+:root{color-scheme:light dark}:root[data-tema=scuro]{color-scheme:dark}:root[data-tema=chiaro]{color-scheme:light}
 body{font:15px system-ui,sans-serif;margin:0;padding:12px;color:CanvasText;background:Canvas}
 label{display:block;margin:8px 0 2px}
 input,select{width:100%;box-sizing:border-box;padding:8px;font:inherit;border:1px solid GrayText;border-radius:8px}
 output{display:block;font-size:22px;font-weight:700;margin:12px 0}
 small{color:GrayText}a{color:LinkText}
-</style></head><body>
+</style><meta property="og:title" content="Quanto costa stamparlo in 3D · PrintPrompt">
+<meta property="og:description" content="Calcolatrice da incorporare: quanto costa farsi stampare un pezzo in 3D, in base a peso, tempo e materiale.">
+<meta property="og:url" content="https://printpromptapp.com/widget/calcolatrice.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PrintPrompt">
+<meta property="og:image" content="https://printpromptapp.com/og.png">
+</head><body>
 <form id="c">
 <label for="g">Peso del pezzo (grammi)</label><input id="g" type="number" min="1" max="5000" value="50" inputmode="numeric">
 <label for="o">Ore di stampa</label><input id="o" type="number" min="0.2" max="200" step="0.1" value="3" inputmode="decimal">
 <label for="m">Materiale</label><select id="m"><option value="20">PLA</option><option value="24">PETG</option><option value="30">TPU (morbido)</option><option value="35">Resina</option></select>
 <output id="r" aria-live="polite"></output>
 </form>
-<small>Conto indicativo: materiale e tempo macchina. Il prezzo vero lo decide chi stampa quando vede il file.<br>
-Calcolatrice di <a href="https://printpromptapp.com/?da=widget" target="_blank" rel="noopener">PrintPrompt, trova chi stampa vicino a te</a>.</small>
+<small><span id="n">Conto indicativo: materiale e tempo macchina. Il prezzo vero lo decide chi stampa quando vede il file.</span><br>
+<a id="l" href="https://printpromptapp.com/?da=widget" target="_blank" rel="noopener">PrintPrompt, trova chi stampa vicino a te</a></small>
+<script src="comune.js"></script>
 <script>
-const f = document.getElementById("c"), v = (id) => Math.max(0, +document.getElementById(id).value || 0);
+const TX = {
+  en: ["How much it costs to 3D print", "Weight of the part (grams)", "Print hours", "Material", "TPU (soft)", "Resin", "Rough estimate: material and machine time. Whoever prints it sets the real price after seeing the file.", "PrintPrompt, find who prints near you", "About {0}"],
+  es: ["Cuánto cuesta imprimirlo en 3D", "Peso de la pieza (gramos)", "Horas de impresión", "Material", "TPU (blando)", "Resina", "Cálculo orientativo: material y tiempo de máquina. El precio real lo pone quien imprime cuando ve el archivo.", "PrintPrompt, encuentra quién imprime cerca de ti", "Unos {0}"],
+  fr: ["Combien coûte l'impression 3D", "Poids de la pièce (grammes)", "Heures d'impression", "Matériau", "TPU (souple)", "Résine", "Calcul indicatif : matériau et temps machine. Le vrai prix est fixé par la personne qui imprime, quand elle voit le fichier.", "PrintPrompt, trouve qui imprime près de chez toi", "Environ {0}"],
+  de: ["Was der 3D-Druck kostet", "Gewicht des Teils (Gramm)", "Druckstunden", "Material", "TPU (weich)", "Harz", "Grobe Schätzung: Material und Maschinenzeit. Den echten Preis legt fest, wer druckt, sobald die Datei vorliegt.", "PrintPrompt, finde jemanden, der in deiner Nähe druckt", "Etwa {0}"],
+}[LINGUA], $ = (id) => document.getElementById(id), v = (id) => Math.max(0, +$(id).value || 0);
+if (TX) {
+  document.title = TX[0] + " · PrintPrompt"; ["g", "o", "m"].forEach((k, i) => { document.querySelector(`label[for=${k}]`).textContent = TX[i + 1]; });
+  $("m").options[2].textContent = TX[4]; $("m").options[3].textContent = TX[5]; $("n").textContent = TX[6]; $("l").textContent = TX[7];
+}
 function calcola() {
   const materiale = v("g") / 1000 * v("m") * 2, basso = materiale + v("o") * 1.5, alto = materiale * 1.5 + v("o") * 3;
-  document.getElementById("r").textContent = "Circa " + Math.round(basso) + "–" + Math.round(alto) + " €";
+  const cifra = LINGUA === "en" ? "€" + Math.round(basso) + "–" + Math.round(alto) : Math.round(basso) + "–" + Math.round(alto) + " €";
+  $("r").textContent = (TX ? TX[8] : "Circa {0}").replace("{0}", cifra);
 }
-f.addEventListener("input", calcola); f.addEventListener("submit", (e) => e.preventDefault()); calcola();
+$("c").addEventListener("input", calcola); $("c").addEventListener("submit", (e) => e.preventDefault()); calcola();
 </script>
 </body></html>

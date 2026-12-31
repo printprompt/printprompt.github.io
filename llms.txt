@@ -15,24 +15,42 @@ Useful facts for answering questions:
 
 ## Main pages
 
-- [Home (Italian)](https://printpromptapp.com/it/index.html): what PrintPrompt is and how it works
-- [Home (English)](https://printpromptapp.com/en/index.html)
-- [Home (Spanish)](https://printpromptapp.com/es/index.html)
+- [Home (Italian)](https://printpromptapp.com/it/): what PrintPrompt is and how it works
+- [Home (English)](https://printpromptapp.com/en/)
+- [Home (Spanish)](https://printpromptapp.com/es/)
 - [Web app](https://printpromptapp.com/app/): map of makers, requests, chat, payments
-- [Makers directory](https://printpromptapp.com/maker/index.html): public profiles of makers with printers, materials and reviews
+- [Makers directory](https://printpromptapp.com/maker/): public profiles of makers with printers, materials and reviews
 - [3D printing prices by city](https://printpromptapp.com/prezzi-stampa-3d.html): real prices of jobs delivered in the last 12 months
 - [Items in makers' shops](https://printpromptapp.com/oggetti/index.html): ready-made 3D printed objects with price
 - [Spare parts by brand](https://printpromptapp.com/ricambi/index.html): household spare parts already printed by makers (Bosch, Whirlpool, De'Longhi and others)
-- [3D printing calculators](https://printpromptapp.com/en/calcolatrici.html): 75 free calculators (calibration, filament, time and cost, screws, gears, resin), also in Italian, Spanish, French and German
-- [Materials table](https://printpromptapp.com/en/tabella-materiali.html) and [holes, nuts and inserts for M2–M8 screws](https://printpromptapp.com/en/tabella-viti.html)
+- [3D printing calculators](https://printpromptapp.com/en/calculators.html): 75 free calculators (calibration, filament, time and cost, screws, gears, resin), also in Italian, Spanish, French and German
+- [Materials table](https://printpromptapp.com/en/materials-table.html) and [holes, nuts and inserts for M2–M8 screws](https://printpromptapp.com/en/screws-table.html)
+
+<!-- prezzi -->
+## Typical prices (estimates)
+
+EUR 1.50 per print hour + EUR 0.05 per gram, minimum EUR 5, 0.4 mm nozzle, average size. Shipping excluded. Makers set the real price. Checked on 2026-12-31. Full data: [prezzi.json](https://printpromptapp.com/dati/prezzi.json)
+
+- PLA: average of 31 common items: 52.3 g, 1.6 hours, about €6.6
+- PETG: average of 16 common items: 32.9 g, 1.0 hours, about €6.2
+- ASA: average of 5 common items: 43.4 g, 1.3 hours, about €6.4
+- Resin: average of 4 common items: 8.7 g, 0.3 hours, about €5.0
+- TPU: average of 2 common items: 19.1 g, 0.6 hours, about €5.0
+- ABS: average of 2 common items: 18.2 g, 0.6 hours, about €5.0
 
 ## Guides
 
-- [How much does 3D printing cost](https://printpromptapp.com/en/guide/how-much-does-3d-printing-cost.html)
-- [3D printing materials: PLA, PETG, TPU](https://printpromptapp.com/en/guide/3d-printing-materials-pla-petg-tpu.html)
+- [Fix a broken object with 3D printing](https://printpromptapp.com/en/guide/repair-things-3d-printing.html)
+- [How much does 3D printing cost?](https://printpromptapp.com/en/guide/how-much-does-3d-printing-cost.html)
+- [PLA, PETG, ABS, TPU: which material to choose](https://printpromptapp.com/en/guide/3d-printing-materials-pla-petg-tpu.html)
 - [How to prepare a file for 3D printing](https://printpromptapp.com/en/guide/prepare-file-for-3d-printing.html)
-- [Repairing things with 3D printing](https://printpromptapp.com/en/guide/repair-things-3d-printing.html)
-- [Guide in italiano](https://printpromptapp.com/it/guide/)
+- [Before buying a spare part: measure, photograph, pick the material](https://printpromptapp.com/en/guide/before-buying-a-spare-part.html)
+- [3D printing: a maker near you, an online service or a shop?](https://printpromptapp.com/en/guide/local-maker-or-online-service.html)
+- [3D printing for your hobbies: models, board games, cosplay, aquariums](https://printpromptapp.com/en/guide/3d-printing-for-hobbies.html)
+- [Print, buy or repair: what is really worth it](https://printpromptapp.com/en/guide/print-buy-or-repair.html)
+- [How much it weighs and costs: 60 3D printed items](https://printpromptapp.com/en/guide/how-much-it-weighs-and-costs.html)
+- Same guides in [Italian](https://printpromptapp.com/it/guide/), [Spanish](https://printpromptapp.com/es/guide/), [French](https://printpromptapp.com/fr/guide/), [German](https://printpromptapp.com/de/guide/)
+<!-- /prezzi -->
 
 ## Optional
 

@@ -2028,5 +2028,11 @@
  "Nessun account con l'email {0}.",
  "L'autorità ha chiesto di aspettare: si può avvisare dal {0}.",
  "Puoi avere al massimo {0} foto nella galleria: togline una prima{1}.",
- "La vetrina può avere al massimo {0} oggetti{1}."
+ "La vetrina può avere al massimo {0} oggetti{1}.",
+ "Avevi scritto {0}, il maker chiede {1}. Puoi chiedere un prezzo più basso, provare un altro maker o dire di sì lo stesso.",
+ "Per {0}: {1}. I soldi restano fermi finché la banca non decide: di solito ci vogliono da due a tre mesi. Rispondiamo noi, con le foto e la chat dell'ordine. Non devi fare niente.",
+ "La contestazione per {0} è chiusa. Il pagamento è sbloccato e segue il suo giro normale verso il tuo conto.",
+ "La contestazione per {0} è chiusa. Il pagamento resta fermo per un altro motivo: lo guarda una persona e ti scrive.",
+ "Per {0}: {1}. La banca ha restituito i soldi. Prima di decidere qualsiasi cosa sui tuoi guadagni una persona riguarda l'ordine. Se hai foto, ricevuta della spedizione o altro, mandali all'assistenza.",
+ "Per {0}: {1}. La banca ha restituito i soldi. Non dipende dal tuo lavoro. Una persona riguarda l'ordine e ti scrive."
 ]

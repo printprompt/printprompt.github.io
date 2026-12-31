@@ -42,6 +42,12 @@
        }
       }
      },
+     "401": {
+      "$ref": "#/components/responses/NonAutorizzato"
+     },
+     "403": {
+      "$ref": "#/components/responses/Vietato"
+     },
      "404": {
       "description": "Errore: {error:{code,message}}",
       "content": {
@@ -51,6 +57,9 @@
         }
        }
       }
+     },
+     "429": {
+      "$ref": "#/components/responses/Troppe"
      }
     }
    }
@@ -69,6 +78,15 @@
         }
        }
       }
+     },
+     "401": {
+      "$ref": "#/components/responses/NonAutorizzato"
+     },
+     "403": {
+      "$ref": "#/components/responses/Vietato"
+     },
+     "429": {
+      "$ref": "#/components/responses/Troppe"
      }
     }
    }
@@ -118,6 +136,15 @@
         }
        }
       }
+     },
+     "401": {
+      "$ref": "#/components/responses/NonAutorizzato"
+     },
+     "403": {
+      "$ref": "#/components/responses/Vietato"
+     },
+     "429": {
+      "$ref": "#/components/responses/Troppe"
      }
     }
    },
@@ -172,6 +199,15 @@
        }
       }
      },
+     "401": {
+      "$ref": "#/components/responses/NonAutorizzato"
+     },
+     "403": {
+      "$ref": "#/components/responses/Vietato"
+     },
+     "409": {
+      "$ref": "#/components/responses/InCorso"
+     },
      "422": {
       "description": "Errore: {error:{code,message}}",
       "content": {
@@ -181,6 +217,9 @@
         }
        }
       }
+     },
+     "429": {
+      "$ref": "#/components/responses/Troppe"
      }
     }
    }
@@ -211,6 +250,12 @@
        }
       }
      },
+     "401": {
+      "$ref": "#/components/responses/NonAutorizzato"
+     },
+     "403": {
+      "$ref": "#/components/responses/Vietato"
+     },
      "404": {
       "description": "Errore: {error:{code,message}}",
       "content": {
@@ -220,6 +265,9 @@
         }
        }
       }
+     },
+     "429": {
+      "$ref": "#/components/responses/Troppe"
      }
     }
    }
@@ -274,6 +322,15 @@
        }
       }
      },
+     "401": {
+      "$ref": "#/components/responses/NonAutorizzato"
+     },
+     "403": {
+      "$ref": "#/components/responses/Vietato"
+     },
+     "409": {
+      "$ref": "#/components/responses/InCorso"
+     },
      "422": {
       "description": "Errore: {error:{code,message}}",
       "content": {
@@ -283,6 +340,9 @@
         }
        }
       }
+     },
+     "429": {
+      "$ref": "#/components/responses/Troppe"
      }
     },
     "parameters": [
@@ -441,6 +501,48 @@
        "phone": {
         "type": "string"
        }
+      }
+     }
+    }
+   }
+  },
+  "responses": {
+   "NonAutorizzato": {
+    "description": "Chiave mancante, sbagliata o revocata (codice unauthorized).",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Vietato": {
+    "description": "La chiave non ha questo permesso: lettura o scrittura (codice forbidden).",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "InCorso": {
+    "description": "Una chiamata con la stessa Idempotency-Key è ancora in corso: riprova tra poco (codice in_progress).",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Troppe": {
+    "description": "Troppe chiamate: massimo 30 al minuto e 300 l'ora per chiave (codice rate_limited).",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
       }
      }
     }

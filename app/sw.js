@@ -1,17 +1,25 @@
 // PrintPrompt web: rende il sito installabile e lo apre anche con rete debole.
 // Le pagine del sito si prendono prima dalla rete (sempre aggiornate) e, se manca, dalla copia salvata.
 // I dati (Supabase) e le mappe non vengono mai salvati qui.
-const CACHE = "printprompt-web-v79";
-const ENGINE = "printprompt-openscad-2025.01";   // il motore 3D resta anche quando il sito si aggiorna
+// 151 (162): i due numeri li scrive strumenti/leggero143.mjs dal contenuto dei file, a ogni pubblicazione. Qui restano "prova".
+const CACHE = "printprompt-web-e26df42759";
+const FOTO = "printprompt-web-foto-0bf2badf6c";   // librerie, caratteri e immagini: restano anche quando cambia solo il codice
+const ENGINE = "printprompt-openscad-3578df47f1";   // il motore 3D resta anche quando il sito si aggiorna
 const SHELL = ["./", "./index.html", "./offline.html", "./boot.js", "../stili/scegli.js", "./vendor/supabase.js", "./app.css", "./grafica70.css", "./moto69.css", "./voci143.css",
-  "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-j52l061e.js", "./p-i7r7c4o6.js", "./p-k7ieex8z.js", "./p-fb5qm80p.js",
-  "./p-dlns2kww.js", "./p-iackzm9d.js", "./p-hg5lxwfh.js", "./p-gbyw9zph.js", "./p-fzyys9vm.js", "./p-koziwba6.js", "./p-gra7k4k4.js"];
+  "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-ev4ebsp4.js", "./p-dz40whxo.js", "./p-o8c1ftwl.js", "./p-ewsar5zj.js",
+  "./p-dlns2kww.js", "./p-dermwnx0.js", "./p-bwce5mcp.js", "./p-h1g1syr4.js", "./p-l031vxzu.js", "./p-koziwba6.js", "./p-ct967fxn.js"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // 151 (159): un file alla volta. Se ne manca uno il resto vale lo stesso; servono per forza solo la pagina e quella "senza rete"
+  e.waitUntil(caches.open(CACHE).then(async (c) => {
+    const esiti = await Promise.allSettled(SHELL.map((u) => c.add(u))), persi = SHELL.filter((_, i) => esiti[i].status === "rejected");
+    if (persi.some((u) => u === "./index.html" || u === "./offline.html")) throw new Error("manca " + persi.join(", "));
+  }));
 });
+// 151 (160): si entra solo quando lo chiede la persona (ui60.js) o quando non c'è più nessuna pagina aperta
+self.addEventListener("message", (e) => { if (e.data?.type === "pp-entra") self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ENGINE && k !== "printprompt-prefs" && k !== "printprompt-share").map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== FOTO && k !== ENGINE && k !== "printprompt-prefs" && k !== "printprompt-share").map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 async function trimCache() {
@@ -45,12 +53,12 @@ self.addEventListener("fetch", (e) => {
   // Migliorie 69 (279): a chi apre AVIF arriva la copia più leggera; se manca, la foto WebP di sempre
   if (/\/img\/(idee|vere|admin)\/[^/]+\.webp$/.test(url.pathname) && (e.request.headers.get("accept") || "").includes("image/avif")) {
     const leggera = e.request.url.replace(/\.webp(?=$|\?)/, ".avif"), tieni = (c, k, res) => { if (res.ok) c.put(k, res.clone()); return res; };
-    e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(leggera)) || (await c.match(e.request)) || fetch(leggera).then((res) => { if (!res.ok) throw new Error("manca"); return tieni(c, leggera, res); }).catch(() => fetch(e.request).then((res) => tieni(c, e.request, res)))));
+    e.respondWith(caches.open(FOTO).then(async (c) => (await c.match(leggera)) || (await c.match(e.request)) || fetch(leggera).then((res) => { if (!res.ok) throw new Error("manca"); return tieni(c, leggera, res); }).catch(() => fetch(e.request).then((res) => tieni(c, e.request, res)))));
     return;
   }
-  // Migliorie 61 (88): librerie, caratteri e foto dell'admin cambiano solo con la versione qui sopra, quindi prima la copia salvata
+  // Migliorie 61 (88): librerie, caratteri e foto dell'admin cambiano solo con il numero di FOTO, quindi prima la copia salvata
   if (/\/(vendor|fonts|img\/admin|img\/idee)\//.test(url.pathname)) {
-    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request).then((r) => r || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    e.respondWith(caches.open(FOTO).then((c) => caches.match(e.request).then((r) => r || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
     return;
   }
   e.respondWith(

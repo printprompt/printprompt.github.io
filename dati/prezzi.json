@@ -1,0 +1,534 @@
+{
+ "title": "3D printing price estimates by PrintPrompt",
+ "checked_on": "2026-12-31",
+ "currency": "EUR",
+ "kind": "estimate",
+ "method": "EUR 1.50 per print hour + EUR 0.05 per gram, minimum EUR 5, 0.4 mm nozzle, average size. Shipping excluded. Makers set the real price.",
+ "by_material": [
+  {
+   "material": "PLA",
+   "items": 31,
+   "avg_grams": 52.3,
+   "avg_print_hours": 1.6,
+   "avg_estimate_eur": 6.6
+  },
+  {
+   "material": "PETG",
+   "items": 16,
+   "avg_grams": 32.9,
+   "avg_print_hours": 1.0,
+   "avg_estimate_eur": 6.2
+  },
+  {
+   "material": "ASA",
+   "items": 5,
+   "avg_grams": 43.4,
+   "avg_print_hours": 1.3,
+   "avg_estimate_eur": 6.4
+  },
+  {
+   "material": "Resin",
+   "items": 4,
+   "avg_grams": 8.7,
+   "avg_print_hours": 0.3,
+   "avg_estimate_eur": 5.0
+  },
+  {
+   "material": "TPU",
+   "items": 2,
+   "avg_grams": 19.1,
+   "avg_print_hours": 0.6,
+   "avg_estimate_eur": 5.0
+  },
+  {
+   "material": "ABS",
+   "items": 2,
+   "avg_grams": 18.2,
+   "avg_print_hours": 0.6,
+   "avg_estimate_eur": 5.0
+  }
+ ],
+ "items": [
+  {
+   "name": "Custom hook for shelves",
+   "name_it": "Gancio su misura per mensole",
+   "material": "PETG",
+   "grams": 8,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Bag clips",
+   "name_it": "Chiudi sacchetti",
+   "material": "PETG",
+   "grams": 3,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Wall spice rack",
+   "name_it": "Portaspezie da parete",
+   "material": "PLA",
+   "grams": 52,
+   "print_hours": 1.6,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Door stop",
+   "name_it": "Fermaporta",
+   "material": "TPU",
+   "grams": 33,
+   "print_hours": 1.0,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Cookie cutters with your drawing",
+   "name_it": "Formine per biscotti con il tuo disegno",
+   "material": "PETG",
+   "grams": 7,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Kitchen roll holder",
+   "name_it": "Portarotolo da cucina",
+   "material": "PLA",
+   "grams": 99,
+   "print_hours": 2.9,
+   "estimate_eur": 10
+  },
+  {
+   "name": "Oven or hob knob",
+   "name_it": "Manopola del forno o del gas",
+   "material": "ABS",
+   "grams": 10,
+   "print_hours": 0.4,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Furniture foot",
+   "name_it": "Piedino di un mobile",
+   "material": "PETG",
+   "grams": 12,
+   "print_hours": 0.4,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Dishwasher basket clip",
+   "name_it": "Gancio del cestello della lavastoviglie",
+   "material": "PETG",
+   "grams": 4,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Remote control battery cover",
+   "name_it": "Sportellino delle pile di un telecomando",
+   "material": "PLA",
+   "grams": 3,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Appliance gear",
+   "name_it": "Ingranaggio di un elettrodomestico",
+   "material": "PETG",
+   "grams": 6,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Hinge for glasses or a box",
+   "name_it": "Cerniera di un occhiale o di una scatola",
+   "material": "PETG",
+   "grams": 2,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Headphone stand",
+   "name_it": "Supporto per cuffie",
+   "material": "PLA",
+   "grams": 47,
+   "print_hours": 1.4,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Desk phone stand",
+   "name_it": "Porta telefono da tavolo",
+   "material": "PLA",
+   "grams": 22,
+   "print_hours": 0.7,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Cable organiser",
+   "name_it": "Raccogli cavi",
+   "material": "TPU",
+   "grams": 5,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Monitor or laptop stand",
+   "name_it": "Supporto per monitor o portatile",
+   "material": "PETG",
+   "grams": 116,
+   "print_hours": 3.3,
+   "estimate_eur": 11
+  },
+  {
+   "name": "Pen holder with your name",
+   "name_it": "Portapenne con il tuo nome",
+   "material": "PLA",
+   "grams": 41,
+   "print_hours": 1.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Keyring with a name",
+   "name_it": "Portachiavi con un nome",
+   "material": "PLA",
+   "grams": 4,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Lamp with your photo (lithophane)",
+   "name_it": "Lampada con la tua foto (litofania)",
+   "material": "PLA",
+   "grams": 50,
+   "print_hours": 1.5,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Raised map of your city",
+   "name_it": "Mappa in rilievo della tua città",
+   "material": "PLA",
+   "grams": 88,
+   "print_hours": 2.6,
+   "estimate_eur": 9
+  },
+  {
+   "name": "Medallion with your pet's paw print",
+   "name_it": "Medaglione con l'impronta del cucciolo",
+   "material": "Resin",
+   "grams": 6,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Box with a secret lock",
+   "name_it": "Scatola con incastro segreto",
+   "material": "PLA",
+   "grams": 61,
+   "print_hours": 1.8,
+   "estimate_eur": 6
+  },
+  {
+   "name": "Dice and score counters",
+   "name_it": "Dadi e segnapunti",
+   "material": "Resin",
+   "grams": 8,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Board game inserts",
+   "name_it": "Inserti per giochi da tavolo",
+   "material": "PLA",
+   "grams": 105,
+   "print_hours": 3.0,
+   "estimate_eur": 10
+  },
+  {
+   "name": "Miniatures to paint",
+   "name_it": "Miniature da dipingere",
+   "material": "Resin",
+   "grams": 7,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Interlocking puzzle",
+   "name_it": "Rompicapo a incastro",
+   "material": "PLA",
+   "grams": 25,
+   "print_hours": 0.8,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Articulated dragon",
+   "name_it": "Drago snodato",
+   "material": "PLA",
+   "grams": 39,
+   "print_hours": 1.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Self-watering pot",
+   "name_it": "Vaso con riserva d'acqua",
+   "material": "PETG",
+   "grams": 83,
+   "print_hours": 2.4,
+   "estimate_eur": 8
+  },
+  {
+   "name": "Garden labels",
+   "name_it": "Etichette per l'orto",
+   "material": "ASA",
+   "grams": 4,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Climbing plant support",
+   "name_it": "Tutore per piante rampicanti",
+   "material": "ASA",
+   "grams": 19,
+   "print_hours": 0.6,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Garden hose connector",
+   "name_it": "Raccordo per il tubo dell'acqua",
+   "material": "PETG",
+   "grams": 11,
+   "print_hours": 0.4,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Tag with name and phone number",
+   "name_it": "Medaglietta con nome e telefono",
+   "material": "PETG",
+   "grams": 2,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Slow feeder bowl",
+   "name_it": "Ciotola che rallenta il pasto",
+   "material": "PETG",
+   "grams": 94,
+   "print_hours": 2.7,
+   "estimate_eur": 9
+  },
+  {
+   "name": "Bag dispenser",
+   "name_it": "Dispenser per sacchetti",
+   "material": "PLA",
+   "grams": 21,
+   "print_hours": 0.7,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Car phone holder",
+   "name_it": "Supporto per telefono in auto",
+   "material": "ABS",
+   "grams": 27,
+   "print_hours": 0.8,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Door trim clip",
+   "name_it": "Clip del rivestimento della portiera",
+   "material": "PETG",
+   "grams": 2,
+   "print_hours": 0.1,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Bike mudguard or light mount",
+   "name_it": "Parafango o attacco per luci della bici",
+   "material": "PETG",
+   "grams": 23,
+   "print_hours": 0.7,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Tow bar cover",
+   "name_it": "Tappo per il gancio di traino",
+   "material": "ASA",
+   "grams": 30,
+   "print_hours": 1.0,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Made-to-measure mask or helmet",
+   "name_it": "Maschera o elmo a misura",
+   "material": "PLA",
+   "grams": 232,
+   "print_hours": 6.6,
+   "estimate_eur": 22
+  },
+  {
+   "name": "Buckles, gems and details",
+   "name_it": "Fibbie, gemme e dettagli",
+   "material": "Resin",
+   "grams": 14,
+   "print_hours": 0.5,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Cake toppers",
+   "name_it": "Decorazioni per torta",
+   "material": "PLA",
+   "grams": 8,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Wedding place cards",
+   "name_it": "Segnaposto per un matrimonio",
+   "material": "PLA",
+   "grams": 5,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Openwork lampshade",
+   "name_it": "Paralume traforato",
+   "material": "PETG",
+   "grams": 122,
+   "print_hours": 3.5,
+   "estimate_eur": 12
+  },
+  {
+   "name": "Raised house number",
+   "name_it": "Numero civico in rilievo",
+   "material": "ASA",
+   "grams": 36,
+   "print_hours": 1.1,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Photo or puzzle frame",
+   "name_it": "Cornice per foto o puzzle",
+   "material": "PLA",
+   "grams": 66,
+   "print_hours": 2.0,
+   "estimate_eur": 7
+  },
+  {
+   "name": "LED candle holder",
+   "name_it": "Portacandele a led",
+   "material": "PLA",
+   "grams": 28,
+   "print_hours": 0.9,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Model of the heart or brain",
+   "name_it": "Modello del cuore o del cervello",
+   "material": "PLA",
+   "grams": 72,
+   "print_hours": 2.1,
+   "estimate_eur": 7
+  },
+  {
+   "name": "Scale model of a mountain",
+   "name_it": "Plastico di una montagna",
+   "material": "PLA",
+   "grams": 110,
+   "print_hours": 3.2,
+   "estimate_eur": 11
+  },
+  {
+   "name": "Geometric solids",
+   "name_it": "Solidi geometrici",
+   "material": "PLA",
+   "grams": 44,
+   "print_hours": 1.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Prototype of your own idea",
+   "name_it": "Prototipo di un'idea tua",
+   "material": "PLA",
+   "grams": 55,
+   "print_hours": 1.6,
+   "estimate_eur": 6
+  },
+  {
+   "name": "Cup or medal for a tournament",
+   "name_it": "Coppa o medaglia per un torneo",
+   "material": "PLA",
+   "grams": 49,
+   "print_hours": 1.5,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Plaque with a logo",
+   "name_it": "Targa con logo",
+   "material": "PLA",
+   "grams": 40,
+   "print_hours": 1.2,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Badge holder",
+   "name_it": "Portabadge",
+   "material": "PLA",
+   "grams": 9,
+   "print_hours": 0.3,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Coffee pod holder",
+   "name_it": "Porta capsule del caffè",
+   "material": "PLA",
+   "grams": 91,
+   "print_hours": 2.7,
+   "estimate_eur": 9
+  },
+  {
+   "name": "Draining soap dish",
+   "name_it": "Portasapone che scola",
+   "material": "PETG",
+   "grams": 32,
+   "print_hours": 1.0,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Drawer dividers",
+   "name_it": "Divisori per cassetti",
+   "material": "PLA",
+   "grams": 77,
+   "print_hours": 2.3,
+   "estimate_eur": 8
+  },
+  {
+   "name": "Wall key holder",
+   "name_it": "Portachiavi da parete",
+   "material": "PLA",
+   "grams": 25,
+   "print_hours": 0.8,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Controller stand",
+   "name_it": "Supporto per controller",
+   "material": "PLA",
+   "grams": 51,
+   "print_hours": 1.5,
+   "estimate_eur": 5
+  },
+  {
+   "name": "Little bird house",
+   "name_it": "Casetta per uccellini",
+   "material": "ASA",
+   "grams": 127,
+   "print_hours": 3.7,
+   "estimate_eur": 12
+  },
+  {
+   "name": "Bookmark with your name",
+   "name_it": "Segnalibro con il tuo nome",
+   "material": "PLA",
+   "grams": 3,
+   "print_hours": 0.2,
+   "estimate_eur": 5
+  }
+ ],
+ "delivered_jobs_by_city": []
+}
