@@ -378,6 +378,10 @@
        "code": {
         "type": "string"
        },
+       "detail": {
+        "type": "string",
+        "description": "Motivo preciso, sempre lo stesso in ogni lingua (es. material, delivery, too_big)"
+       },
        "message": {
         "type": "string"
        }

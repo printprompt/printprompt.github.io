@@ -35,6 +35,14 @@
   </article>
 </main>
 <script>
+// 151 (234): un ordine o un'idea. Con l'app installata il telefono la apre da solo; qui si arriva solo senza app, e si va al sito
+(function () {
+  var q = new URLSearchParams(location.search), o = (q.get("ordine") || "").toLowerCase(), i = q.get("idea") || "";
+  if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(o)) location.replace("../app/#/chat/" + o);
+  else if (/^[a-z0-9-]{2,60}$/.test(i)) location.replace("../app/#/idea/" + i);
+})();
+</script>
+<script>
 (function () {
   var T = {"it": {"m_title": "Profilo maker su PrintPrompt", "m_h": "Apri il profilo nell'app", "m_p": "Questo link porta al profilo di un maker su PrintPrompt, l'app per trovare chi stampa in 3D vicino a te.", "m_open": "Apri nell'app", "m_no_app": "Non si apre niente? Installa PrintPrompt e tocca di nuovo il link. Oppure copia il link e incollalo nella ricerca di Esplora.", "m_copy": "Copia il link", "m_copied": "Link copiato", "m_bad": "Questo link non è completo: chiedi a chi te l'ha mandato di condividerlo di nuovo.", "get_app": "Scarica l'app", "beta_note": "PrintPrompt è per Android ed è in fase di prova: per ora la possono scaricare solo i tester."}, "en": {"m_title": "Maker profile on PrintPrompt", "m_h": "Open the profile in the app", "m_p": "This link leads to a maker's profile on PrintPrompt, the app for finding people who 3D print near you.", "m_open": "Open in the app", "m_no_app": "Nothing opens? Install PrintPrompt and tap the link again. Or copy the link and paste it into the Explore search.", "m_copy": "Copy the link", "m_copied": "Link copied", "m_bad": "This link is incomplete: ask whoever sent it to share it again.", "get_app": "Get the app", "beta_note": "PrintPrompt is for Android and is in beta: for now only testers can download it."}, "es": {"m_title": "Perfil de maker en PrintPrompt", "m_h": "Abre el perfil en la app", "m_p": "Este enlace lleva al perfil de un maker en PrintPrompt, la app para encontrar a quien imprime en 3D cerca de ti.", "m_open": "Abrir en la app", "m_no_app": "¿No se abre nada? Instala PrintPrompt y toca de nuevo el enlace. O copia el enlace y pégalo en la búsqueda de Explorar.", "m_copy": "Copiar el enlace", "m_copied": "Enlace copiado", "m_bad": "Este enlace no está completo: pide a quien te lo mandó que lo comparta de nuevo.", "get_app": "Descarga la app", "beta_note": "PrintPrompt es para Android y está en fase de prueba: por ahora solo pueden descargarla los testers."}};
   var langs = navigator.languages || [navigator.language || "it"], lang = "en";

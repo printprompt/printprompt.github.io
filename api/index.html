@@ -89,7 +89,7 @@ $dati = json_decode(curl_exec($c), true);</pre></div></section>
 <tr><td><code>material</code></td><td>Obbligatorio, uno di quelli del maker (vedi <code>GET /makers/{id}</code>).</td></tr>
 <tr><td><code>quantity</code></td><td>Da 1 a 50.</td></tr>
 <tr><td><code>delivery</code></td><td><code>pickup</code> (ritiro) o <code>shipping</code> (spedizione, serve <code>address</code> con CAP di 5 cifre).</td></tr>
-<tr><td><code>file_url</code> o <code>file_base64</code></td><td>Il file STL (binario o di testo), al massimo 30 MB. Il link deve essere https e pubblico.</td></tr>
+<tr><td><code>file_url</code> o <code>file_base64</code></td><td>Il file STL (binario o di testo) o 3MF, al massimo 30 MB. Il link deve essere https e pubblico.</td></tr>
 <tr><td><code>notes</code>, <code>color</code>, <code>file_name</code></td><td>Facoltativi.</td></tr>
 </table>
 <p>La risposta (<code>201</code>) contiene l'<code>id</code> della richiesta e le misure lette dal file (volume e ingombro). Il maker riceve un avviso e risponde con prezzo e data: controlla lo stato con <code>GET /requests/{id}</code>, ad esempio ogni ora.</p></div>
@@ -174,11 +174,13 @@ $richiesta = json_decode(curl_exec($c), true);</pre></div></section>
 </section>
 <section class="ep68">
 <div><h2 id="errori">Errori</h2>
-<p>Gli errori hanno la forma <code>{"error": {"code": "…", "message": "…"}}</code>: <code>401</code> chiave mancante o revocata, <code>400</code> dati o file non validi, <code>422</code> richiesta rifiutata (per esempio materiale non disponibile, oggetti vietati), <code>429</code> troppe chiamate.</p></div>
+<p>Gli errori hanno sempre la stessa forma. <code>code</code> dice il tipo e <code>detail</code> il motivo preciso: non cambiano mai, usa quelli nel tuo programma. <code>message</code> è in inglese; con l'intestazione <code>Accept-Language: it</code> arriva in italiano.</p>
+<p><code>401</code> chiave mancante o revocata, <code>400</code> dati o file non validi, <code>422</code> richiesta rifiutata (per esempio materiale non disponibile, oggetti vietati), <code>429</code> troppe chiamate.</p></div>
 <div class="cod68"><pre tabindex="0" data-nome="Errore">{
   "error": {
-    "code": "…",
-    "message": "…"
+    "code": "rejected",
+    "detail": "material",
+    "message": "Material not available on this printer."
   }
 }</pre></div></section>
 <section class="ep68 solo68">
@@ -187,7 +189,7 @@ $richiesta = json_decode(curl_exec($c), true);</pre></div></section>
 </section>
 <section class="ep68 solo68">
 <div><h2 id="en">English (short)</h2>
-<p>Create a key in the app (<b>Profile → API for shops</b>), then call <code>https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/</code> with <code>Authorization: Bearer pp_live_…</code>. Endpoints: <code>GET /makers/{id}</code>, <code>POST /requests</code> (fields as above, STL via <code>file_url</code> or <code>file_base64</code>, max 30 MB), <code>GET /requests</code>, <code>GET /requests/{id}</code>. Limit: 300 calls per hour per key. Requests appear in your account in the app, where you chat with the maker and accept the offer.</p></div>
+<p>Create a key in the app (<b>Profile → API for shops</b>), then call <code>https://xedohxavgzvzupabnawr.supabase.co/functions/v1/api/v1/</code> with <code>Authorization: Bearer pp_live_…</code>. Endpoints: <code>GET /makers/{id}</code>, <code>POST /requests</code> (fields as above, STL or 3MF via <code>file_url</code> or <code>file_base64</code>, max 30 MB), <code>GET /requests</code>, <code>GET /requests/{id}</code>. Limit: 300 calls per hour per key. Requests appear in your account in the app, where you chat with the maker and accept the offer.</p></div>
 </section>
 </article>
 <!--68--><p class="url68">https://printpromptapp.com/api/index.html</p><script type="module" src="../pagine68.js"></script><!--/68--></main>

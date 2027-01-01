@@ -80,7 +80,7 @@ import{mioMaker as aa,sb as b,state as ea,t as o,T as e,esc as u,u as da,view as
     <label for="iv">${e("Varianti (una per riga, es. «Rosso +2»)")}</label><textarea id="iv" rows="2" maxlength="400">${u((t.variants||[]).map(p=>p.extra>0?`${p.name} +${y(p.extra)}`:p.name).join(`
 `))}</textarea>
     <label for="ib">${e("Pacchetto: cosa contiene (facoltativo)")}</label><input id="ib" maxlength="400" value="${u(t.bundle_items||"")}">
-    <label for="irq">${e("Pezzi già stampati e pronti (per «Ritira oggi»)")}</label><input id="irq" type="number" inputmode="decimal" min="0" max="999" value="${u(t.ready_qty59??0)}" style="width:100px">
+    <label for="irq">${e("Pezzi già stampati e pronti (per «Ritira oggi»)")}</label><input id="irq" data-quanti type="number" inputmode="decimal" min="0" max="999" value="${u(t.ready_qty59??0)}" style="width:100px">
     ${t.section65!==void 0?`<label for="isc">${e("Reparto (facoltativo)")}</label><input id="isc" maxlength="40" value="${u(t.section65||"")}" placeholder="${e("Es. Cucina, Ricambi, Regali")}">
     <label for="icu">${e("Testo che sceglie il cliente (facoltativo)")}</label><div class="row"><input id="icu" class="grow" maxlength="60" value="${u(t.custom_label65||"")}" placeholder="${e("Es. Nome da scrivere")}"><input id="icm" type="number" inputmode="decimal" min="1" max="80" value="${t.custom_max65||20}" style="width:80px" aria-label="${e("Massimo caratteri")}"></div>`:""}
     <label class="check"><input type="checkbox" id="ia" ${t.active?"checked":""}> ${e("Visibile ai clienti")}</label>

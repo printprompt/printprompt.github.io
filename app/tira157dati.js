@@ -1,0 +1,1 @@
+export const MIN157=10,MAX157=400,scala157=(m,M,t)=>M>1?Math.max(10,Math.min(400,Math.round(m*(M+2*t)/M))):m,analisi157=(m,M)=>{const t=n=>n?.map?.(e=>e*M)??n;return{...m,x:m.x*M,y:m.y*M,z:m.z*M,cm3:m.cm3*M**3,baseMm2:m.baseMm2*M*M,...m.min?{min:t(m.min),max:t(m.max)}:{},...m.areaMm2!=null?{areaMm2:m.areaMm2*M*M}:{}}};
