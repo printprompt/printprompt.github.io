@@ -2,12 +2,12 @@
 // Le pagine del sito si prendono prima dalla rete (sempre aggiornate) e, se manca, dalla copia salvata.
 // I dati (Supabase) e le mappe non vengono mai salvati qui.
 // 151 (162): i due numeri li scrive strumenti/leggero143.mjs dal contenuto dei file, a ogni pubblicazione. Qui restano "prova".
-const CACHE = "printprompt-web-2189de6ae4";
+const CACHE = "printprompt-web-66bb1f34e2";
 const FOTO = "printprompt-web-foto-0bf2badf6c";   // librerie, caratteri e immagini: restano anche quando cambia solo il codice
 const ENGINE = "printprompt-openscad-3578df47f1";   // il motore 3D resta anche quando il sito si aggiorna
 const SHELL = ["./", "./index.html", "./offline.html", "./boot.js", "../stili/scegli.js", "./vendor/supabase.js", "./app.css", "./grafica70.css", "./moto69.css", "./voci143.css",
-  "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-lytlaoc4.js", "./p-eezbby86.js", "./p-ozpbeehi.js", "./p-ijp8rl3f.js",
-  "./p-ga1qm77f.js", "./p-dy7ypst5.js", "./p-dlns2kww.js", "./p-dbwcpk85.js", "./p-dlp919wd.js", "./p-o5g911vp.js", "./p-cl3twi7j.js", "./p-koziwba6.js", "./p-hze1hdkt.js"];
+  "./fonts/inter.woff2", "./fonts/space_grotesk.woff2", "../icon.svg", "./app.js", "./p-eavy50kl.js", "./p-hxa5xdu2.js", "./p-l597286i.js", "./p-nlwu7m1m.js",
+  "./p-ipr09fad.js", "./p-gq5taxw8.js", "./p-dqcato6r.js", "./p-m37jv6vc.js", "./p-ds2ttnze.js", "./p-cdk891kt.js", "./p-hhjanl9c.js", "./p-ji90c926.js", "./p-cd0gz9ya.js"];
 
 self.addEventListener("install", (e) => {
   // 151 (159): un file alla volta. Se ne manca uno il resto vale lo stesso; servono per forza solo la pagina e quella "senza rete"
