@@ -1,0 +1,1 @@
+import{H as o}from"./p-ofv8t7on.js";import{e as i}from"./p-b0m7u935.js";import"./p-fcejdye3.js";import"./vendor/supabase.js";async function m(a,r){try{const t=await o("file_mark102",{p_path:a},null);return t?i(r,t).buf:r}catch{return r}}export{m as firma102};
